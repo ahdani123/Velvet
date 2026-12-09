@@ -402,18 +402,12 @@
           </div>
           <div class="field">
             <label>Tema / Gaya</label>
-            <select id="suggestTheme">
-              <option value="auto">Campuran Editorial &amp; Moody</option>
-              <option value="bedroom">Indoor Moody / Bed / Lamp</option>
-              <option value="studio">Clean Editorial Studio / Rim</option>
-              <option value="street">Night Neon / Wet Asphalt</option>
-              <option value="cosplay">Fantasy / Cosplay / Sheer</option>
-              <option value="casual">Casual Domestic / Window</option>
-            </select>
+            <select id="suggestTheme" onchange="themeChanged()"></select>
+            <input type="text" id="suggestThemeCustom" placeholder="Tulis tema bebas: mis. perpustakaan tua, hujan di halte..." style="display:none;margin-top:6px;" oninput="localStorage.setItem('ps2_theme_custom',this.value)" />
           </div>
           <div class="field">
             <label>Jumlah</label>
-            <select id="suggestCount"><option value="3">3 Prompt</option><option value="5">5 Prompt</option></select>
+            <select id="suggestCount"><option value="3">3 Prompt</option><option value="5">5 Prompt</option><option value="8">8 Prompt</option><option value="10">10 Prompt</option></select>
           </div>
         </div>
 
@@ -1039,6 +1033,73 @@
     function setSavedCustomRequests(a){localStorage.setItem("ps2_saved_requests",JSON.stringify(a))}
     function renderSavedCustomRequests(){}
 
+    const THEME_GROUPS=[
+      ["Dalam ruangan",[
+        ["bedroom","Kamar moody (kasur, lampu)","moody bedroom with rumpled bed, warm bedside lamp, intimate low light"],
+        ["window","Domestik cahaya jendela","casual domestic scene by a window with soft natural daylight and sheer curtains"],
+        ["bathroom","Kamar mandi / uap cermin","bathroom with steamy mirror, towel and water droplets, soft diffused light"],
+        ["kitchen","Dapur tengah malam","late-night kitchen, fridge light glow, casual relaxed mood"],
+        ["sofa","Sofa & ruang tamu santai","cozy living room sofa, blanket, lazy weekend mood, warm lamp light"],
+        ["mirror","Selfie cermin / lemari","mirror selfie style in a bedroom or walk-in closet, phone-camera realism"],
+        ["gym","Gym & habis olahraga","gym or locker room after workout, sweat sheen, harsh overhead light"],
+        ["hotel","Kamar hotel","hotel room with crisp white sheets, city view through window, elegant mood"]]],
+      ["Studio",[
+        ["studio","Studio editorial (rim light)","clean editorial studio with rim light and plain backdrop"],
+        ["highkey","High-key putih bersih","high-key bright white studio, soft shadows, fresh minimal look"],
+        ["gel","Lampu gel warna (merah/biru)","studio with colored gel lighting, red and blue split light, cinematic mood"],
+        ["shadow","Permainan bayangan","dramatic hard shadows and window-blind or gobo patterns on skin and wall"],
+        ["noir","Film noir hitam putih","black and white film noir, high contrast, smoky atmosphere"],
+        ["flash","Flash langsung ala polaroid","direct on-camera flash, candid polaroid look, slightly grainy"]]],
+      ["Luar ruangan & kota",[
+        ["neon","Malam neon / aspal basah","night street with neon signs and wet asphalt reflections"],
+        ["rooftop","Rooftop golden hour","rooftop at golden hour with warm backlight and city skyline"],
+        ["parking","Parkiran / lorong beton","concrete parking garage or underpass, moody fluorescent light"],
+        ["station","Stasiun / halte malam","train station or bus stop at night, cold light, quiet urban mood"],
+        ["rain","Hujan & payung","rainy street, drizzle, umbrella, wet clothes and hair"],
+        ["beach","Pantai sunset","beach at sunset, wind in hair, warm orange sky"],
+        ["forest","Hutan berkabut","misty forest or highland morning, soft fog, cool green tones"],
+        ["pool","Kolam renang","poolside with water reflections, wet skin, bright summer light"],
+        ["balcony","Balkon lampu kota","apartment balcony at night with blurred city bokeh lights"]]],
+      ["Fantasi & karakter",[
+        ["cosplay","Fantasy / cosplay / sheer","fantasy cosplay with sheer fabrics and detailed costume pieces"],
+        ["gothic","Gothic / vampir","gothic vampire aesthetic, dark velvet, candlelight, pale skin"],
+        ["angel","Malaikat putih","angelic white aesthetic, flowing fabric, soft glowing light"],
+        ["cyber","Cyberpunk","cyberpunk look, neon rim light, techwear, futuristic city backdrop"],
+        ["anime","Gaya anime tapi realistis","anime-inspired outfit and pose rendered photorealistically"],
+        ["samurai","Tradisional modern (kimono/batik)","modern take on traditional clothing such as kimono, batik or hanbok, relaxed and open"]]],
+      ["Era & film",[
+        ["y2k","Y2K / 90an","1990s to Y2K fashion, digicam flash look, nostalgic"],
+        ["seventies","70an film grain","1970s film photography, warm grain, faded colors"],
+        ["vintage","Vintage klasik","classic vintage portrait, soft focus, timeless styling"]]],
+      ["Mood & gaya busana",[
+        ["romantic","Romantis lilin","romantic candlelit scene, soft warm glow, tender mood"],
+        ["lowkey","Gelap low-key","low-key dark moody portrait, deep shadows, single light source"],
+        ["dreamy","Dreamy soft focus","dreamy soft-focus haze, pastel tones, glowing highlights"],
+        ["sleepy","Pagi baru bangun","sleepy morning, messy hair, oversized shirt, soft daylight"],
+        ["formal","Jas & kemeja terbuka","formal suit or shirt half-unbuttoned, tie loosened, office after hours"],
+        ["sporty","Sporty / athleisure","athletic wear, sporty casual, energetic confident pose"],
+        ["silk","Sutra & satin","silk or satin fabrics, glossy highlights, elegant mood"]]]
+    ];
+    const THEME_FLAT={}; THEME_GROUPS.forEach(g=>g[1].forEach(t=>THEME_FLAT[t[0]]=t[2]));
+    function buildThemeSelect(){
+      const sel=document.getElementById("suggestTheme"), saved=localStorage.getItem("ps2_theme_choice")||"random";
+      sel.innerHTML=`<option value="random">🎲 Acak bebas (beda tiap prompt)</option><option value="auto">Campuran Editorial &amp; Moody</option><option value="custom">✍ Tema sendiri...</option>`
+        +THEME_GROUPS.map(g=>`<optgroup label="${escapeHtml(g[0])}">${g[1].map(t=>`<option value="${t[0]}">${escapeHtml(t[1])}</option>`).join("")}</optgroup>`).join("");
+      sel.value=[...sel.options].some(o=>o.value===saved)?saved:"random";
+      document.getElementById("suggestThemeCustom").value=localStorage.getItem("ps2_theme_custom")||"";
+      themeChanged();
+    }
+    function themeChanged(){
+      const v=document.getElementById("suggestTheme").value; localStorage.setItem("ps2_theme_choice",v);
+      document.getElementById("suggestThemeCustom").style.display=v==="custom"?"block":"none";
+    }
+    function themeDescription(){
+      const v=document.getElementById("suggestTheme").value;
+      if(v==="random")return "OPEN EXPLORATION. Give every prompt a completely different and unexpected setting, genre, era and mood (indoor, outdoor, studio, fantasy, retro, rainy, sporty, formal, and more). Never reuse a setting between prompts and avoid the most common ones (plain bedroom, plain studio).";
+      if(v==="auto")return "a mix of clean editorial and moody looks";
+      if(v==="custom")return document.getElementById("suggestThemeCustom").value.trim()||"free choice";
+      return THEME_FLAT[v]||v;
+    }
     let KEEP=[];
     const DEFAULT_SUFFIX="Camera at chest height, 85mm, cropped at mid-thigh. Plain dark wall, no detail. Photorealistic, natural skin texture, visible pores.";
     const keepKey=m=>"ps2_pts_"+m, curMode=()=>document.getElementById("suggestGenderMode").value;
@@ -1105,7 +1166,7 @@
 
     async function generatePromptSuggestions(){
       const btn=document.getElementById("btnRunSuggest"), st=document.getElementById("suggestStatusText"), resEl=document.getElementById("suggestResults");
-      const pts=KEEP.filter(k=>k.on&&k.t.trim()).map(k=>k.t.trim()), theme=document.getElementById("suggestTheme").value;
+      const pts=KEEP.filter(k=>k.on&&k.t.trim()).map(k=>k.t.trim()), themeDesc=themeDescription();
       const count=parseInt(document.getElementById("suggestCount").value,10)||3;
       const pool=state.refPrompts.slice(0,80), ex=[];
       if(pool.length){ex.push(pool[Math.floor(Math.random()*pool.length)].text);ex.push(pool[Math.floor(Math.random()*pool.length)].text)}
@@ -1115,7 +1176,7 @@ RULES:
 2. If a point is vague, unclear or conflicts with another, interpret it sensibly and adjust the wording, but never drop it silently. When two points conflict, the later one in the list wins.
 3. Vary wardrobe, pose, lighting mood and framing between prompts unless a point fixes them. Never make the body muscular, bulky or broad-shouldered unless a point says so.
 4. Return ONLY JSON: {"items":[${count} objects {"title":"3-5 kata judul Bahasa Indonesia","prompt":"full single-paragraph prompt"}]}.`;
-      let msg=`Generate ${count} fresh prompts.\nTheme: ${theme}.\n`;
+      let msg=`Generate ${count} fresh prompts.\nTheme: ${themeDesc}.\n`;
       if(state.suggestBasisPrompt)msg+=`Inspiration:\n"${state.suggestBasisPrompt.text}"\n`; else if(ex.length)msg+=`Style examples:\n- ${ex[0]}\n- ${ex[1]||""}\n`;
       btn.disabled=true; st.textContent="Menghubungi Gemini..."; resEl.innerHTML="";
       try{
@@ -1489,7 +1550,7 @@ RULES:
       matchMedia("(prefers-color-scheme: light)").addEventListener("change",()=>{if((localStorage.getItem("ps2_theme")||"auto")==="auto")applyTheme("auto")});
       document.getElementById("repoFilesInput").value=getConfiguredRepoFiles().join("\n");
       document.getElementById("compressImgCheck").checked=localStorage.getItem("ps2_compress")!=="0";
-      renderQuickChips(); updateSuggestLockTemplate(); renderSavedCustomRequests(); initLock();
+      renderQuickChips(); buildThemeSelect(); updateSuggestLockTemplate(); renderSavedCustomRequests(); initLock();
       await openDB(); await refreshAll();
     })();
   </script>
