@@ -423,9 +423,10 @@
           <div style="display:flex;gap:7px;flex-wrap:wrap;">
             <input type="text" id="keepNew" style="flex:1;min-width:200px;" placeholder="Tambah poin: sheer putih, pose duduk, lampu biru, 85mm..." onkeydown="if(event.key==='Enter'){event.preventDefault();keepAdd()}" />
             <button class="btn btn-sm btn-cyan" type="button" onclick="keepAdd()">+ Tambah</button>
+            <button class="btn btn-sm btn-purple" type="button" onclick="keepNormalizeAll()" title="Ubah semua poin ke frasa Inggris yang jelas">✦ Rapikan</button>
             <button class="btn btn-sm" type="button" onclick="keepReset()" title="Kembalikan ke bawaan">↺ Bawaan</button>
           </div>
-          <small>Identitas, kamera, dan request semua digabung di sini. Pisahkan dengan koma agar jadi poin sendiri-sendiri. Gemini yang merangkai dan menyesuaikan jika ada yang kurang jelas.</small>
+          <small>Identitas, kamera, dan request semua digabung di sini. Pisahkan dengan koma agar jadi poin sendiri-sendiri. Poin baru otomatis diubah Gemini jadi frasa Inggris yang jelas (perlu API Key). Tombol ✦ Rapikan merapikan semua poin.</small>
           <textarea id="suggestLockText" hidden></textarea>
         </div>
 
@@ -1062,11 +1063,29 @@
         +(idle?`<div style="flex-basis:100%;font-size:11.5px;color:var(--text-dim);margin-top:6px;">Nganggur (tidak dipakai, tidak dihapus)</div>${idle}`:"");
     }
     function keepToggle(i,v){KEEP[i].on=v;saveKeep();renderKeep()}
-    function keepEdit(i,v){KEEP[i].t=v.trim();saveKeep()}
+    async function aiNormalizePhrases(list){
+      const hasKey=!!(JSON.parse(secGet("ps2_gemini_cfg")||"{}").key||document.getElementById("geminiKey").value.trim());
+      if(!hasKey||!list.length)return list;
+      try{
+        const sys='You rewrite short user phrases into clear, concise English phrases that image-generation AIs understand well. Keep each phrase short (1-8 words), keep the original meaning, one idea per phrase, and use concrete visual wording (for example "sheer putih" becomes "white sheer fabric", "pose duduk" becomes "sitting pose"). If a phrase is already clear English, keep it unchanged. Return ONLY JSON: {"items":["..."]} with exactly the same number and order as the input.';
+        const o=parseJsonLoose(await window.GeminiBridge.generate(JSON.stringify(list),sys,true)), a=Array.isArray(o)?o:o.items;
+        if(Array.isArray(a)&&a.length===list.length)return a.map((x,i)=>String(x||"").trim()||list[i]);
+      }catch(e){}
+      return list;
+    }
+    async function keepEdit(i,v){
+      v=v.trim(); if(!v)return; KEEP[i].t=v; saveKeep();
+      const [t]=await aiNormalizePhrases([v]); if(KEEP[i]&&KEEP[i].t===v&&t!==v){KEEP[i].t=t;saveKeep();renderKeep()}
+    }
+    async function keepNormalizeAll(){
+      if(!KEEP.length)return; toast("Merapikan frasa..."); const out=await aiNormalizePhrases(KEEP.map(k=>k.t));
+      out.forEach((t,i)=>{KEEP[i].t=t}); saveKeep(); renderKeep(); toast("Frasa dirapikan ke bahasa Inggris.");
+    }
     function keepDel(i){KEEP.splice(i,1);saveKeep();renderKeep()}
-    function keepAdd(){
+    async function keepAdd(){
       const el=document.getElementById("keepNew"),ph=String(el.value).split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean); if(!ph.length)return;
-      ph.forEach(t=>KEEP.push({t,on:true})); el.value=""; saveKeep(); renderKeep(); toast(`${ph.length} poin disimpan.`);
+      el.value=""; toast("Menyesuaikan frasa untuk AI...");
+      const out=await aiNormalizePhrases(ph); out.forEach(t=>KEEP.push({t,on:true})); saveKeep(); renderKeep(); toast(`${out.length} poin disimpan.`);
     }
     function keepReset(){if(!confirm("Kembalikan poin ke bawaan? Tambahan kamu akan hilang."))return;localStorage.removeItem(keepKey(curMode()));localStorage.removeItem("ps2_keep_"+curMode());updateSuggestLockTemplate()}
     function updateSuggestLockTemplate(){KEEP=loadKeep(curMode());renderKeep();syncKeepText()}
