@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="theme-color" content="#090a0d" />
+  <script>(function(){var p=localStorage.getItem("ps2_theme")||"auto",l=matchMedia("(prefers-color-scheme: light)").matches;document.documentElement.dataset.theme=p==="auto"?(l?"light":"dark"):p})()</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>PromptStudio — Kartu Saya, Referensi & Encrypted Koofr Sync</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#090a0d; --bg-elev:#111319; --bg-card:#151821; --bg-hover:#1b1f2b;
+      --border:rgba(255,255,255,.08); --border-strong:rgba(255,255,255,.16);
+      --text:#eef0f6; --text-muted:#949bb0; --text-dim:#656c80;
+      --accent:#f59e0b; --accent-soft:rgba(245,158,11,.14);
+      --cyan:#22d3ee; --cyan-soft:rgba(34,211,238,.12);
+      --green:#10b981; --green-soft:rgba(16,185,129,.14);
+      --red:#ef4444; --purple:#a855f7; --purple-soft:rgba(168,85,247,.14);
+      --radius:14px; --radius-sm:9px;
+      --font-sans:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
+      --font-mono:'JetBrains Mono',ui-monospace,monospace;
+      --shadow:0 18px 45px rgba(0,0,0,.55);
+    }
+
+    :root{--tint:rgba(255,255,255,.04);--tint2:rgba(255,255,255,.08);--amber-t:#fbbf24;--cyan-t:#cffafe;--red-t:#fca5a5;--green-t:#6ee7b7;--purple-t:#e9d5ff;--topbar:rgba(9,10,13,.88);color-scheme:dark}
+    :root[data-theme="light"]{--bg:#f4f5f9;--bg-elev:#fff;--bg-card:#fff;--bg-hover:#eceef5;--border:rgba(20,24,40,.12);--border-strong:rgba(20,24,40,.24);--text:#171a24;--text-muted:#566079;--text-dim:#7b8499;--accent-soft:rgba(245,158,11,.16);--cyan-soft:rgba(8,145,178,.12);--green-soft:rgba(5,150,105,.12);--purple-soft:rgba(147,51,234,.1);--tint:rgba(20,24,40,.045);--tint2:rgba(20,24,40,.08);--amber-t:#92400e;--cyan-t:#0e7490;--red-t:#b91c1c;--green-t:#047857;--purple-t:#7e22ce;--topbar:rgba(244,245,249,.88);--shadow:0 18px 45px rgba(20,24,40,.18);color-scheme:light}
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--font-sans);-webkit-font-smoothing:antialiased;min-height:100vh}
+    body::before{content:"";position:fixed;top:-180px;left:50%;transform:translateX(-50%);width:900px;height:360px;background:radial-gradient(ellipse at center,rgba(245,158,11,.12),rgba(34,211,238,.05) 45%,transparent 72%);pointer-events:none;z-index:0}
+
+    .topbar{position:sticky;top:0;z-index:40;backdrop-filter:blur(16px);background:var(--topbar);border-bottom:1px solid var(--border)}
+    .topbar-inner{max-width:1480px;margin:0 auto;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}
+    .brand{display:flex;align-items:center;gap:10px}
+    .brand-logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#f59e0b,#ea580c);display:grid;place-items:center;font-family:var(--font-mono);font-weight:700;color:#090a0d;font-size:15px;box-shadow:0 0 20px rgba(245,158,11,.35)}
+    .brand-text h1{margin:0;font-size:15px;font-weight:700}
+    .brand-text span.sub{font-size:11.5px;color:var(--text-muted);display:block}
+    .status-pills{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+    .pill{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;font-size:12px;font-weight:500;background:var(--bg-elev);border:1px solid var(--border);color:var(--text-muted);cursor:pointer;transition:.16s}
+    .pill:hover{border-color:var(--border-strong);color:var(--text);background:var(--bg-hover)}
+    .pill.magic{background:linear-gradient(135deg,rgba(34,211,238,.14),rgba(168,85,247,.14));border-color:rgba(34,211,238,.35);color:var(--cyan-t);font-weight:600}
+    .dot{width:7px;height:7px;border-radius:50%;background:var(--text-dim)}
+    .dot.ok{background:var(--green);box-shadow:0 0 8px var(--green)}
+    .dot.warn{background:var(--accent);box-shadow:0 0 8px var(--accent)}
+
+    .container{position:relative;z-index:1;max-width:1480px;margin:0 auto;padding:16px}
+    .tabs-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+    .tabs-group{display:inline-flex;background:var(--bg-elev);border:1px solid var(--border);padding:4px;border-radius:12px;gap:4px;flex-wrap:wrap}
+    .tab-btn{background:transparent;border:none;color:var(--text-muted);padding:8px 14px;border-radius:8px;font-size:13px;font-weight:600;font-family:var(--font-sans);cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+    .tab-btn.active{background:var(--bg-card);color:var(--text);border:1px solid var(--border-strong)}
+    .tab-count{font-family:var(--font-mono);font-size:11px;padding:2px 7px;border-radius:999px;background:var(--tint2)}
+    .tab-btn.active .tab-count.mine{background:var(--accent-soft);color:var(--amber-t)}
+    .tab-btn.active .tab-count.ref{background:var(--cyan-soft);color:var(--cyan)}
+
+    .controls-panel{background:var(--bg-elev);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:14px;display:flex;flex-direction:column;gap:10px}
+    .controls-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    .search-wrap{position:relative;flex:1 1 240px}
+    .search-wrap input{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:var(--radius-sm);padding:10px 12px 10px 36px;font-size:13.5px;font-family:var(--font-sans);outline:none}
+    .search-wrap input:focus{border-color:var(--accent)}
+    .search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-dim);font-size:14px;pointer-events:none}
+
+    select,.btn{background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:var(--radius-sm);padding:9px 12px;font-size:13px;font-family:var(--font-sans);font-weight:500;cursor:pointer;outline:none;transition:.16s;display:inline-flex;align-items:center;gap:6px}
+    select:hover,.btn:hover{border-color:var(--border-strong);background:var(--bg-hover)}
+    .btn:disabled{opacity:.55;cursor:not-allowed}
+    .btn-primary{background:linear-gradient(135deg,#f59e0b,#d97706);color:#090a0d;border-color:transparent;font-weight:600}
+    .btn-cyan{background:var(--cyan-soft);border-color:rgba(34,211,238,.3);color:var(--cyan)}
+    .btn-purple{background:var(--purple-soft);border-color:rgba(168,85,247,.35);color:var(--purple-t)}
+    .btn-green{background:var(--green-soft);border-color:rgba(16,185,129,.35);color:var(--green-t)}
+    .btn-sm{padding:6px 10px;font-size:12px}
+
+    .chips-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+    .chip{padding:5px 10px;border-radius:999px;font-size:12px;background:var(--tint);border:1px solid var(--border);color:var(--text-muted);cursor:pointer;user-select:none}
+    .chip.active{background:var(--accent-soft);border-color:rgba(245,158,11,.45);color:var(--amber-t);font-weight:600}
+
+    .saved-req-bar{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px;align-items:center}
+    .saved-req-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:12px;background:rgba(34,211,238,.07);border:1px solid rgba(34,211,238,.24);color:var(--cyan-t);cursor:pointer;max-width:270px}
+    .saved-req-chip.active{background:rgba(245,158,11,.16);border-color:rgba(245,158,11,.5);color:var(--amber-t)}
+    .saved-req-chip span.txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .saved-req-del{opacity:.75;font-weight:700;padding:0 3px}
+
+    .drop-banner{border:1.5px dashed rgba(34,211,238,.35);background:rgba(34,211,238,.04);border-radius:var(--radius);padding:12px 16px;margin-bottom:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+    .drop-banner p{margin:0;font-size:12.5px;color:var(--text-muted)}
+    .stats-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;font-size:12px;color:var(--text-muted)}
+
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;align-items:start}
+    .card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;display:flex;flex-direction:column;gap:10px;transition:border-color .15s}
+    .card:hover{border-color:var(--border-strong)}
+    .card.dragover{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(34,211,238,.35)}
+    .card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .card-ids{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    .badge-num{font-family:var(--font-mono);font-size:12px;font-weight:600;padding:3px 8px;border-radius:6px;background:var(--accent-soft);color:var(--amber-t);border:1px solid rgba(245,158,11,.25)}
+    .badge-num.ref{background:var(--tint2);color:var(--text-muted);border-color:var(--border)}
+    .badge-ref{font-family:var(--font-mono);font-size:11px;padding:3px 7px;border-radius:6px;background:var(--cyan-soft);color:var(--cyan)}
+    .badge-src{font-size:11px;color:var(--text-dim);background:var(--tint);padding:3px 7px;border-radius:6px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .card-title{font-size:13.5px;font-weight:600;color:var(--text);margin:0}
+    .card-actions-top{display:flex;align-items:center;gap:4px}
+    .icon-btn{background:transparent;border:1px solid transparent;color:var(--text-muted);width:30px;height:30px;border-radius:7px;display:grid;place-items:center;cursor:pointer;font-size:14px}
+    .icon-btn:hover{background:var(--tint2);color:var(--text)}
+    .icon-btn.fav.active{color:var(--amber-t)}
+
+    .thumb-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+    .thumb-slot{aspect-ratio:1/1;border-radius:8px;background:var(--tint);border:1px dashed var(--border);overflow:hidden;position:relative;display:grid;place-items:center;cursor:pointer;color:var(--text-dim);font-size:12px}
+    .thumb-slot.filled{border-style:solid;border-color:var(--border)}
+    .thumb-slot img{width:100%;height:100%;object-fit:cover;display:block}
+    .more-overlay{position:absolute;inset:0;background:rgba(9,10,13,.72);display:grid;place-items:center;font-family:var(--font-mono);font-size:13px;font-weight:700;color:#fff}
+
+    .prompt-excerpt{font-size:13px;line-height:1.55;color:var(--text);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+    .card-tags{display:flex;flex-wrap:wrap;gap:5px}
+    .mini-tag{font-size:10.5px;padding:2px 7px;border-radius:5px;background:var(--tint);color:var(--text-muted)}
+    .mini-tag.neg{background:rgba(239,68,68,.12);color:var(--red-t)}
+    .mini-tag.img-count{background:rgba(16,185,129,.12);color:var(--green-t);font-family:var(--font-mono)}
+    .card-foot{margin-top:auto;padding-top:8px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+
+    .modal-backdrop{position:fixed;inset:0;background:rgba(4,5,8,.82);backdrop-filter:blur(8px);z-index:80;display:none;align-items:center;justify-content:center;padding:10px}
+    .modal-backdrop.open{display:flex}
+    .modal{width:100%;max-width:920px;max-height:94dvh;background:var(--bg-elev);border:1px solid var(--border-strong);border-radius:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}
+    .modal.sm{max-width:660px}
+    .modal-header{padding:13px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;flex-shrink:0}
+    .modal-header h2{margin:0;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .modal-body{padding:16px;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:14px;flex:1}
+    .modal-footer{padding:12px 16px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;flex-shrink:0;background:var(--bg-elev)}
+
+    .prompt-full-box{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;font-size:13px;line-height:1.6;color:var(--text);white-space:pre-wrap;word-break:break-word;max-height:220px;overflow-y:auto}
+    .neg-box{background:rgba(239,68,68,.06);border:1px solid rgba(239,68,68,.22);border-radius:var(--radius-sm);padding:10px 12px;font-size:12px;color:var(--red-t)}
+
+    .gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+    .gallery-item{position:relative;aspect-ratio:3/4;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:var(--bg)}
+    .gallery-item img{width:100%;height:100%;object-fit:cover;cursor:zoom-in;display:block}
+    .gallery-item-actions{position:absolute;top:6px;right:6px;display:flex;gap:5px;opacity:0;transition:.15s}
+    .gallery-item:hover .gallery-item-actions{opacity:1}
+    @media (hover:none){.gallery-item-actions{opacity:1}}
+    .gallery-btn{background:rgba(9,10,13,.85);color:#fff;border:1px solid rgba(255,255,255,.25);width:28px;height:28px;border-radius:7px;cursor:pointer;font-size:13px;display:grid;place-items:center;text-decoration:none}
+    .gallery-btn.del:hover{background:var(--red)}
+
+    .upload-dropzone{border:1.5px dashed var(--border-strong);border-radius:var(--radius-sm);padding:14px;text-align:center;color:var(--text-muted);font-size:13px;cursor:pointer;background:var(--tint)}
+    .upload-dropzone.dragover{border-color:var(--accent);background:var(--accent-soft)}
+
+    .field{display:flex;flex-direction:column;gap:5px}
+    .field label{font-size:12px;font-weight:600;color:var(--text-muted)}
+    .field input,.field textarea,.field select{background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:var(--radius-sm);padding:10px 12px;font-size:13px;font-family:var(--font-sans);outline:none;width:100%}
+    .field input:focus,.field textarea:focus{border-color:var(--accent)}
+    .field small{font-size:11.5px;color:var(--text-dim);line-height:1.4}
+
+    .info-box{background:rgba(34,211,238,.06);border:1px solid rgba(34,211,238,.22);border-radius:var(--radius-sm);padding:11px 13px;font-size:12.5px;line-height:1.5;color:var(--cyan-t)}
+    .sec-box{background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.28);border-radius:var(--radius-sm);padding:11px 13px;font-size:12.5px;line-height:1.5;color:var(--green-t)}
+    .warn-box{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25);border-radius:var(--radius-sm);padding:11px 13px;font-size:12.5px;line-height:1.5;color:var(--amber-t)}
+
+    .suggest-card{background:var(--bg);border:1px solid var(--border-strong);border-radius:12px;padding:13px;display:flex;flex-direction:column;gap:9px}
+    .suggest-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+    .suggest-title{font-size:13px;font-weight:700;color:var(--cyan)}
+    .suggest-text{font-size:13px;line-height:1.58;color:var(--text);white-space:pre-wrap}
+
+    .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:120;display:none;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
+    .lightbox.open{display:flex}
+    .lightbox img{max-width:96vw;max-height:90dvh;border-radius:10px}
+    .lb-nav{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:70px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(20,22,30,.6);color:#fff;font-size:34px;line-height:1;cursor:pointer;display:none;align-items:center;justify-content:center;z-index:2}
+    .lb-nav:hover{background:rgba(245,158,11,.85);color:#090a0d}
+    .lb-nav.prev{left:8px}.lb-nav.next{right:8px}
+    .lightbox.multi .lb-nav{display:flex}
+    .lb-count{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);font-family:var(--font-mono);font-size:12px;color:#fff;background:rgba(0,0,0,.6);padding:4px 10px;border-radius:999px;display:none}
+    .lightbox.multi .lb-count{display:block}
+    .lb-fav{position:absolute;top:12px;right:12px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(20,22,30,.6);color:#fff;font-size:18px;cursor:pointer;display:none;place-items:center;z-index:2}
+    .lb-fav.on{background:var(--accent);color:#090a0d;border-color:transparent}
+    .lightbox.canfav .lb-fav{display:grid}
+    .fav-grid{grid-column:1/-1}
+    .grid.mine-grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+    .card.mini{padding:8px;gap:6px}
+    .mini-img{position:relative;aspect-ratio:3/4;border-radius:9px;overflow:hidden;background:var(--tint);border:1px solid var(--border);cursor:pointer}
+    .mini-img img{width:100%;height:100%;object-fit:cover;display:block}
+    .mini-img .ph{position:absolute;inset:0;display:grid;place-items:center;font-size:26px;color:var(--text-dim)}
+    .mini-ico{position:absolute;top:5px;width:26px;height:26px;border-radius:50%;border:none;background:rgba(9,10,13,.6);color:#fff;font-size:12px;display:grid;place-items:center;cursor:pointer;padding:0}
+    .mini-ico.l{left:5px}.mini-ico.r{right:5px}
+    .mini-ico.on{background:var(--accent);color:#090a0d}
+    .mini-n{position:absolute;left:5px;bottom:5px;font-family:var(--font-mono);font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(9,10,13,.65);color:#fff}
+    .mini-title{font-size:12px;font-weight:600;line-height:1.3;cursor:pointer;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+    .mini-cap{font-size:11px;line-height:1.35;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+    .toast-wrap{position:fixed;bottom:16px;right:16px;z-index:150;display:flex;flex-direction:column;gap:8px;max-width:calc(100vw - 32px)}
+    .toast{background:var(--bg-card);border:1px solid var(--border-strong);color:var(--text);padding:10px 14px;border-radius:10px;font-size:13px;box-shadow:var(--shadow)}
+
+    .row-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+
+    .hero{position:relative;border-radius:10px;overflow:hidden;background:var(--tint);border:1px solid var(--border);cursor:pointer}
+    .hero img{width:100%;height:100%;object-fit:contain;display:block}
+    .hero .ph{position:absolute;inset:0;display:grid;place-items:center;color:var(--text-dim);font-size:13px}
+    .gallery-item img{object-fit:contain;background:var(--tint)}
+    .gallery-btn.on{background:var(--accent);color:#090a0d;border-color:transparent}
+    select.pill{appearance:none;padding-right:11px}
+    @media (max-width:680px){
+      .row-2,.row-3,.grid{grid-template-columns:1fr}
+      .grid.mine-grid{grid-template-columns:repeat(3,1fr);gap:6px}
+      .card.mini{padding:4px;gap:4px;border-radius:10px}
+      .mini-ico{width:22px;height:22px;font-size:10px;top:3px}
+      .mini-ico.l{left:3px}.mini-ico.r{right:3px}
+      .mini-title{font-size:10.5px}.mini-cap{font-size:9.5px;line-height:1.3}
+      .btn,.pill{min-height:36px}
+      .gallery-grid{grid-template-columns:repeat(3,1fr);gap:6px}
+      .gallery-item-actions{top:3px;right:3px;gap:3px}
+      .gallery-btn{width:24px;height:24px;font-size:11px}
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">PS</div>
+        <div class="brand-text">
+          <h1>PromptStudio</h1>
+          <span class="sub" id="subtitleText">Memuat...</span>
+        </div>
+      </div>
+      <div class="status-pills">
+        <select id="themeSelect" class="pill" onchange="setTheme(this.value)" aria-label="Tema"><option value="auto">◐ Otomatis</option><option value="dark">☾ Gelap</option><option value="light">☀ Terang</option></select>
+        <button class="pill magic" onclick="openSuggestModal(null)">✦ Sarankan Prompt</button>
+        <button class="pill" onclick="openNewCardModal()">+ Kartu Manual</button>
+        <button class="pill" onclick="openModal('koofrModal')"><span class="dot warn" id="dotKoofr"></span><span id="pillKoofr">🔒 Koofr Sync</span></button>
+        <button class="pill" onclick="openModal('geminiModal')"><span class="dot" id="dotGemini"></span><span id="pillGemini">Gemini API</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="tabs-bar">
+      <div class="tabs-group">
+        <button class="tab-btn active" id="tabMineBtn" onclick="switchTab('mine')">
+          <span>✦ Kartu Saya</span><span class="tab-count mine" id="countMine">0</span>
+        </button>
+        <button class="tab-btn" id="tabFavBtn" onclick="switchTab('fav')">
+          <span>♥ Favorit</span><span class="tab-count mine" id="countFav">0</span>
+        </button>
+        <button class="tab-btn" id="tabRefBtn" onclick="switchTab('ref')">
+          <span>📚 Referensi (2 JS/TXT)</span><span class="tab-count ref" id="countRef">0</span>
+        </button>
+      </div>
+      <button class="btn btn-sm" onclick="openModal('sourcesModal')">⚙ File Referensi</button>
+    </div>
+
+    <div class="drop-banner" id="globalFileDrop" style="display:none;">
+      <p><strong>Mode Referensi:</strong> Memuat <code>prompts.backup-20261115-025719.txt</code> &amp; <code>prompts (1).txt</code>. Bisa drag &amp; drop file <code>.txt</code> ke sini.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input type="file" id="txtFileInput" accept=".txt,.js" multiple hidden />
+        <button class="btn btn-sm" onclick="document.getElementById('txtFileInput').click()">+ Muat .txt</button>
+        <button class="btn btn-sm" onclick="reloadRepoFiles()">↻ Muat Ulang</button>
+      </div>
+    </div>
+
+    <section class="controls-panel">
+      <div class="controls-row">
+        <div class="search-wrap">
+          <span class="search-icon">⌕</span>
+          <input type="text" id="searchInput" placeholder="Cari nomor, judul, gaya, lensa (85mm), pakaian, lighting..." />
+        </div>
+        <select id="refSourceFilter" style="display:none;"><option value="all">Semua File Referensi</option></select>
+        <select id="mineMediaFilter">
+          <option value="all">Semua Kartu Saya</option>
+          <option value="has">Ada Foto (≥1)</option>
+          <option value="4plus">Lengkap (≥4 Foto)</option>
+          <option value="empty">Belum Ada Foto</option>
+          <option value="fav">Favorit ★</option>
+        </select>
+        <select id="sortOrder">
+          <option value="newest">Terbaru / Default</option>
+          <option value="num-asc">Nomor Kecil → Besar</option>
+          <option value="num-desc">Nomor Besar → Kecil</option>
+          <option value="img-desc">Foto Terbanyak</option>
+        </select>
+        <button class="btn btn-purple" id="btnAiAll" onclick="aiTagAll()">✦ AI Tag Semua</button>
+        <button class="btn btn-purple" id="btnAiCap" onclick="aiCaptionAll()">✦ Caption Ulang Semua</button>
+      </div>
+      <div class="chips-row" id="quickChips"></div>
+    </section>
+
+    <div class="stats-bar">
+      <div id="statsText">Menampilkan 0 item</div>
+      <div id="storageStats">0 foto di browser</div>
+    </div>
+
+    <section class="grid" id="promptGrid"></section>
+  </main>
+
+  <!-- MODAL 1: Detail Kartu Saya -->
+  <div class="modal-backdrop" id="detailModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>
+          <span class="badge-num" id="detailNum">CARD-001</span>
+          <span class="badge-ref" id="detailRef" style="display:none;"></span>
+          <span id="detailTitleHead" style="font-size:13.5px;color:var(--text-muted);"></span>
+        </h2>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <button class="btn btn-sm btn-purple" onclick="openSuggestFromCurrent()">✦ Variasi AI</button>
+          <button class="btn btn-sm" id="detailFavBtn" onclick="toggleFavoriteCurrent()">☆ Favorit</button>
+          <button class="btn btn-sm btn-primary" onclick="copyCurrentPrompt()">📋 Copy</button>
+          <button class="btn btn-sm" onclick="deleteCurrentCard()" style="color:var(--red-t);">🗑</button>
+          <button class="icon-btn" onclick="closeModal('detailModal')">✕</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="row-2">
+          <div class="field"><label>Judul / Konsep</label><input type="text" id="detailTitleInput" /></div>
+          <div class="field"><label>Catatan / Seed / Model</label><input type="text" id="detailNote" placeholder="Seed, model..." /></div>
+        </div>
+        <div class="field"><label>Caption (POV aku, singkat &amp; gemes)</label><input type="text" id="detailCaption" maxlength="120" placeholder="Contoh: kak, sini dong... dingin nih, peluk aku 🥺" /></div>
+        <div class="field"><label>Teks Prompt</label><textarea id="detailTextInput" rows="5"></textarea></div>
+        <div class="field"><label>Tag (pisahkan dengan koma)</label>
+          <div style="display:flex;gap:7px;flex-wrap:wrap;"><input type="text" id="detailTags" style="flex:1;min-width:180px;" placeholder="studio, sheer, 85mm" /><button class="btn btn-sm btn-purple" id="btnAiTag" onclick="aiTagRename()">✦ Tag &amp; Rename AI</button></div>
+          <label style="display:flex;align-items:center;gap:8px;font-weight:400;"><input type="checkbox" id="aiUseImg" checked style="width:auto;" /> Sertakan foto sampul agar AI ikut melihat gambar</label>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+            <span style="font-size:12px;font-weight:600;color:var(--text-muted);">GALERI FOTO (<span id="detailImgCount">0</span> · bisa 4 atau lebih)</span>
+            <span style="font-size:11px;color:var(--cyan);">Bisa Paste (Ctrl+V) atau pilih banyak</span>
+          </div>
+          <div class="upload-dropzone" id="modalDropzone" onclick="document.getElementById('modalImgInput').click()">
+            <strong>+ Tap untuk upload foto</strong> (JPG, PNG, WebP)
+            <input type="file" id="modalImgInput" accept="image/*" multiple hidden />
+          </div>
+          <div class="gallery-grid" id="detailGallery" style="margin-top:10px;"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-sm" onclick="navigateDetail(-1)">← Prev</button>
+        <button class="btn btn-sm" onclick="navigateDetail(1)">Next →</button>
+        <button class="btn btn-primary" onclick="saveCurrentCardEdits()">💾 Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 1B: Reference Inspector -->
+  <div class="modal-backdrop" id="refDetailModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>
+          <span class="badge-num ref" id="refModalNum">#000</span>
+          <span class="badge-ref" id="refModalSub" style="display:none;"></span>
+          <span class="badge-src" id="refModalSrc"></span>
+        </h2>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button class="btn btn-sm btn-primary" onclick="copyCurrentRef()">📋 Copy</button>
+          <button class="icon-btn" onclick="closeModal('refDetailModal')">✕</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="prompt-full-box" id="refModalText"></div>
+        <div class="neg-box" id="refModalNegWrap" style="display:none;"><strong>Negative:</strong> <span id="refModalNegText"></span></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-green" onclick="cloneRefToMyCards()">➕ Pakai ke Kartu Saya</button>
+        <button class="btn btn-purple" onclick="suggestFromCurrentRef()">✦ Variasi Gemini</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 1C: Tambah Kartu Manual -->
+  <div class="modal-backdrop" id="newCardModal">
+    <div class="modal sm">
+      <div class="modal-header">
+        <h2>+ Buat Kartu Baru Manual</h2>
+        <button class="icon-btn" onclick="closeModal('newCardModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field"><label>Judul Kartu</label><input type="text" id="newCardTitle" placeholder="Studio Amber Sitting" /></div>
+        <div class="field"><label>Teks Prompt</label><textarea id="newCardText" rows="6" placeholder="Tempel atau tulis prompt..."></textarea></div>
+        <div><button class="btn btn-sm" onclick="insertLockIntoNewCard()">🔒 Tempel Lock Wajah &amp; Badan</button></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeModal('newCardModal')">Batal</button>
+        <button class="btn btn-primary" onclick="createManualCard()">Simpan Kartu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Gemini Sarankan Prompt -->
+  <div class="modal-backdrop" id="suggestModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>✦ Sarankan Prompt (Lock Wajah, Badan &amp; Tag Detail)</h2>
+        <button class="icon-btn" onclick="closeModal('suggestModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-box" id="suggestBasisBox" style="display:none;">
+          <strong>Basis Inspirasi (<span id="suggestBasisId"></span>):</strong>
+          <div id="suggestBasisPreview" style="margin-top:4px;font-size:12px;"></div>
+        </div>
+        <div class="row-3">
+          <div class="field">
+            <label>Mode Reference</label>
+            <select id="suggestGenderMode" onchange="updateSuggestLockTemplate()">
+              <option value="male">Male Default (Exact Ref)</option>
+              <option value="fem">Feminine Softened</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Tema / Gaya</label>
+            <select id="suggestTheme">
+              <option value="auto">Campuran Editorial &amp; Moody</option>
+              <option value="bedroom">Indoor Moody / Bed / Lamp</option>
+              <option value="studio">Clean Editorial Studio / Rim</option>
+              <option value="street">Night Neon / Wet Asphalt</option>
+              <option value="cosplay">Fantasy / Cosplay / Sheer</option>
+              <option value="casual">Casual Domestic / Window</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Jumlah</label>
+            <select id="suggestCount"><option value="3">3 Prompt</option><option value="5">5 Prompt</option></select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Request Khusus Kamu (Tersimpan Otomatis)</label>
+          <div style="display:flex;gap:7px;flex-wrap:wrap;">
+            <input type="text" id="suggestCustomRequest" style="flex:1;min-width:200px;" placeholder="Misal: sheer putih, pose duduk, lampu biru, 85mm..." />
+            <button class="btn btn-sm btn-cyan" type="button" onclick="saveCurrentCustomRequest()">💾 Simpan Request</button>
+            <button class="btn btn-sm" type="button" onclick="clearCustomRequestInput()">✕</button>
+          </div>
+          <div class="saved-req-bar" id="savedRequestsWrap"></div>
+          <label style="display:flex;align-items:center;gap:8px;font-weight:400;margin-top:4px;cursor:pointer;"><input type="checkbox" id="customAffectsLock" checked style="width:auto;" /> Request khusus boleh mengubah bagian Keep (wajah, rambut, kacamata, badan)</label>
+        </div>
+
+        <details style="border:1px solid var(--border);border-radius:9px;padding:10px 12px;">
+          <summary style="cursor:pointer;font-size:12.5px;font-weight:600;color:var(--text-muted);">🔒 Lock Identitas &amp; Tag Detail Akhir</summary>
+          <div class="field" style="margin-top:10px;">
+            <label>Lock Awal (Wajah, Kacamata, Rambut, Build Ectomorph)</label>
+            <textarea id="suggestLockText" rows="3"></textarea>
+            <label>Tag Detail Akhir Wajib (Kamera, Dinding Polos, Pori-Pori Kulit)</label>
+            <input type="text" id="suggestSuffixText" value="Camera at chest height, 85mm, cropped at mid-thigh. Plain dark wall, no detail. Photorealistic, natural skin texture, visible pores." />
+            <label style="display:flex;align-items:center;gap:8px;margin-top:4px;cursor:pointer;">
+              <input type="checkbox" id="enforceLockCheck" checked style="width:auto;" />
+              Kunci otomatis kalimat awal &amp; tag detail akhir jika terlewat oleh Gemini
+            </label>
+          </div>
+        </details>
+
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <button class="btn btn-primary" id="btnRunSuggest" onclick="generatePromptSuggestions()">✦ Generate Saran Prompt</button>
+          <button class="btn btn-sm" onclick="clearSuggestBasis()" id="btnClearBasis" style="display:none;">Reset Basis</button>
+          <span id="suggestStatusText" style="font-size:12.5px;color:var(--text-muted);"></span>
+        </div>
+        <div id="suggestResults" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Koofr Sync + AES-256-GCM -->
+  <div class="modal-backdrop" id="koofrModal">
+    <div class="modal sm">
+      <div class="modal-header">
+        <h2>🔒 Koofr Sync (AES-256-GCM)</h2>
+        <button class="icon-btn" onclick="closeModal('koofrModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="sec-box">Semua kartu, request tersimpan, dan foto dienkripsi <strong>AES-256-GCM</strong> di browser sebelum masuk ke folder <code>/PromptStudio</code> di Koofr.</div>
+        <div class="field">
+          <label>🔑 Kode Enkripsi (Passphrase Rahasia)</label>
+          <div style="display:flex;gap:8px;">
+            <input type="password" id="koofrEncKey" placeholder="Masukkan kode enkripsi..." style="flex:1;" />
+            <button class="btn btn-sm" type="button" onclick="togglePassVis('koofrEncKey')">👁</button>
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field"><label>Folder Koofr</label><input type="text" id="koofrFolder" value="/PromptStudio" /></div>
+          <div class="field"><label>Link Worker Cloudflare</label><input type="url" id="koofrProxy" placeholder="https://namaworker.workers.dev" /></div>
+        </div>
+        <div class="row-2">
+          <div class="field"><label>Email Koofr</label><input type="email" id="koofrEmail" placeholder="nama@email.com" /></div>
+          <div class="field"><label>App Password Koofr</label><input type="password" id="koofrPass" placeholder="App-specific password" /></div>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-muted);cursor:pointer;">
+          <input type="checkbox" id="koofrForceOverwrite" style="width:auto;" /> Upload ulang semua foto (jika ganti Kode Enkripsi)
+        </label>
+        <details style="font-size:12px;color:var(--text-dim);">
+          <summary style="cursor:pointer;">WebDAV URL (Opsional)</summary>
+          <div class="field" style="margin-top:6px;"><input type="text" id="koofrUrl" value="https://app.koofr.net/dav/Koofr" /></div>
+        </details>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-sm" onclick="saveKoofrConfig();toast('Pengaturan disimpan.');">💾 Simpan</button>
+          <button class="btn btn-sm" onclick="testKoofrConnection()">🔌 Test</button>
+          <button class="btn btn-sm btn-primary" onclick="pushToKoofr()">🔒⬆ Push Koofr</button>
+          <button class="btn btn-sm btn-cyan" onclick="pullFromKoofr()">🔓⬇ Pull Koofr</button>
+        </div>
+        <div id="koofrLog" class="prompt-full-box" style="display:none;max-height:130px;font-family:var(--font-mono);font-size:11.5px;"></div>
+        <hr style="border:none;border-top:1px solid var(--border);width:100%;" />
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <span style="font-size:12.5px;"><strong>Backup Terenkripsi Offline</strong></span>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-sm" onclick="exportEncryptedBackup()">📦 Export .enc.json</button>
+            <input type="file" id="importVaultInput" accept=".json,.enc" hidden />
+            <button class="btn btn-sm" onclick="document.getElementById('importVaultInput').click()">📥 Import</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: Gemini API -->
+  <div class="modal-backdrop" id="geminiModal">
+    <div class="modal sm">
+      <div class="modal-header">
+        <h2>✦ Gemini API (Free Tier)</h2>
+        <button class="icon-btn" onclick="closeModal('geminiModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field"><label>Gemini API Key</label><input type="password" id="geminiKey" placeholder="AIzaSy..." /></div>
+        <div class="row-2">
+          <div class="field">
+            <label>Model ID (otomatis turun ke model lebih rendah jika mati)</label>
+            <select id="geminiModelSelect">
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (default)</option>
+              <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option>
+              <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+              <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+              <option value="custom">Custom...</option>
+            </select>
+          </div>
+          <div class="field"><label>Custom Model ID</label><input type="text" id="geminiCustomModel" placeholder="gemini-3-flash-preview" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-sm btn-primary" onclick="saveGeminiConfig()">💾 Simpan</button>
+          <button class="btn btn-sm" onclick="testGeminiConnection()">⚡ Test</button>
+          <button class="btn btn-sm btn-cyan" onclick="fetchGeminiModels()">↻ Ambil Model</button>
+          <button class="btn btn-sm" onclick="clearGeminiConfig()" style="color:var(--red-t);">Hapus</button>
+        </div>
+        <div id="geminiLog" class="prompt-full-box" style="display:none;max-height:130px;font-family:var(--font-mono);font-size:11.5px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: Sources & Settings -->
+  <div class="modal-backdrop" id="sourcesModal">
+    <div class="modal sm">
+      <div class="modal-header">
+        <h2>📚 Pengaturan File &amp; Aplikasi</h2>
+        <button class="icon-btn" onclick="closeModal('sourcesModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label>File Referensi Repo GitHub</label>
+          <textarea id="repoFilesInput" rows="3"></textarea>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;">
+          <input type="checkbox" id="compressImgCheck" checked style="width:auto;" /> Kompres foto otomatis (Max 1600px, WebP 85%)
+        </label>
+        <div class="field" style="border:1px solid var(--border);border-radius:9px;padding:12px;">
+          <label>🔒 Kunci Aplikasi (password saat web dibuka)</label>
+          <div class="row-2">
+            <input type="password" id="lockNewPass" placeholder="Password baru (min. 6 karakter)" autocomplete="new-password" />
+            <select id="lockTimeout" onchange="changeLockTimeout()"><option value="15">Kunci setelah 15 menit idle</option><option value="30">30 menit</option><option value="60" selected>1 jam</option><option value="240">4 jam</option><option value="1440">24 jam</option><option value="0">Jangan kunci otomatis</option></select>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-sm btn-primary" onclick="enableLock()">Aktifkan / Ubah</button>
+            <button class="btn btn-sm" id="btnLockNow" onclick="lockApp()">Kunci sekarang</button>
+            <button class="btn btn-sm" id="btnLockOff" onclick="disableLock()" style="color:var(--red-t);">Matikan</button>
+          </div>
+          <small id="lockStatus"></small>
+          <small>Login, key Gemini, dan akun Koofr tersimpan terenkripsi dengan password ini dan tidak perlu diisi ulang selama sesi aktif.</small>
+        </div>
+        <div id="loadedSourcesList" class="prompt-full-box" style="max-height:120px;font-size:12px;"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-sm btn-primary" onclick="saveSourceSettings()">Simpan &amp; Muat Ulang</button>
+          <button class="btn btn-sm" onclick="clearCachedTxtFiles()" style="color:var(--red-t);">Reset Cache .txt</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="lockGate" style="display:none;position:fixed;inset:0;z-index:500;background:var(--bg);align-items:center;justify-content:center;padding:16px;">
+    <div class="modal sm" style="padding:22px;gap:12px;max-width:380px;">
+      <h2 style="margin:0;font-size:16px;">🔒 PromptStudio terkunci</h2>
+      <div class="field"><label>Password aplikasi</label><input type="password" id="lockInput" autocomplete="current-password" onkeydown="if(event.key==='Enter')unlockApp()" /></div>
+      <button class="btn btn-primary" onclick="unlockApp()">Buka</button>
+      <small id="lockErr" style="color:var(--red-t);"></small>
+    </div>
+  </div>
+  <div class="lightbox" id="lightbox" onclick="this.classList.remove('open')">
+    <button class="lb-nav prev" onclick="lbStep(-1,event)" aria-label="Sebelumnya">‹</button>
+    <img id="lightboxImg" src="" alt="Preview" />
+    <button class="lb-nav next" onclick="lbStep(1,event)" aria-label="Berikutnya">›</button>
+    <button class="lb-fav" id="lbFav" onclick="lbToggleFav(event)" aria-label="Favorit">♥</button>
+    <div class="lb-count" id="lbCount"></div>
+  </div>
+  <div class="toast-wrap" id="toastWrap"></div>
+  <input type="file" id="quickCardImgInput" accept="image/*" multiple hidden />
+
+  <script>
+    const MODEL_CHAIN=["gemini-3.5-flash-lite","gemini-3.1-flash-lite","gemini-2.5-flash-lite","gemini-2.5-flash"];
+    const DEFAULT_REPO_FILES = ["prompts.backup-20261115-025719.txt", "prompts (1).txt"];
+    const LOCK_PRESETS = {
+      male: "Keep the face and identity exactly the same as the reference image, do not alter facial features. Thin wire metal glasses, exact same frame shape as the reference. Dark hair, clean middle part, shaved undercut sides. Lean ectomorph build, very low body fat, narrow waist, prominent collarbones, slim arms, no bulk, pale skin.",
+      fem: "Same face and identity as reference, facial features unchanged, softened into a feminine version. Thin wire metal glasses, exact same frame shape as the reference. Dark hair, shaved undercut sides. Lean feminine ectomorph build, very low body fat, narrow waist, prominent collarbones, slim arms, no bulk, pale skin."
+    };
+    const QUICK_TAGS = [
+      {label:"shirtless",q:"shirtless"},{label:"glasses",q:"glasses"},{label:"85mm",q:"85mm"},
+      {label:"35mm",q:"35mm"},{label:"16:9",q:"16:9"},{label:"cosplay",q:"cosplay"},
+      {label:"sheer",q:"sheer"},{label:"feminine",q:"feminine"},{label:"sweat",q:"sweat"}
+    ];
+
+    let state = {
+      activeTab:"mine", myCards:[], refPrompts:[], imagesByKey:{}, metaByKey:{},
+      sourcesInfo:[], activeTag:"", viewMode:"grid", currentDetailKey:null,
+      currentRefKey:null, filteredMineKeys:[], quickUploadTargetKey:null, suggestBasisPrompt:null
+    };
+
+    /* === AES-256-GCM ENCRYPTION === */
+    function uint8ToBase64(bytes){let b="",c=0x8000;for(let i=0;i<bytes.length;i+=c)b+=String.fromCharCode.apply(null,bytes.subarray(i,i+c));return btoa(b)}
+    function base64ToUint8(b64){const b=atob(b64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+    async function deriveAesKey(pass,salt){
+      const bk=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]);
+      return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:150000,hash:"SHA-256"},bk,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+    }
+    async function encryptJsonPayload(obj,pass){
+      if(!pass)throw new Error("Isi Kode Enkripsi terlebih dahulu!");
+      const salt=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12));
+      const key=await deriveAesKey(pass,salt);
+      const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify(obj)));
+      return JSON.stringify({v:1,alg:"AES-256-GCM",salt:uint8ToBase64(salt),iv:uint8ToBase64(iv),ct:uint8ToBase64(new Uint8Array(ct))});
+    }
+    async function decryptJsonPayload(raw,pass){
+      if(!pass)throw new Error("Masukkan Kode Enkripsi!");
+      const env=JSON.parse(raw);
+      if(!env?.ct||!env?.iv||!env?.salt)throw new Error("Format file enkripsi tidak valid.");
+      const key=await deriveAesKey(pass,base64ToUint8(env.salt));
+      try{
+        const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:base64ToUint8(env.iv)},key,base64ToUint8(env.ct));
+        return JSON.parse(new TextDecoder().decode(pt));
+      }catch{throw new Error("Kode Enkripsi salah atau file rusak!");}
+    }
+    function togglePassVis(id){const el=document.getElementById(id);el.type=el.type==="password"?"text":"password"}
+
+    /* === INDEXEDDB === */
+    let db=null;
+    function openDB(){
+      return new Promise((res,rej)=>{
+        const req=indexedDB.open("PromptStudioDB_v2",1);
+        req.onupgradeneeded=(e)=>{
+          const d=e.target.result;
+          if(!d.objectStoreNames.contains("myCards"))d.createObjectStore("myCards",{keyPath:"key"});
+          if(!d.objectStoreNames.contains("images"))d.createObjectStore("images",{keyPath:"id"}).createIndex("promptKey","promptKey",{unique:false});
+          if(!d.objectStoreNames.contains("meta"))d.createObjectStore("meta",{keyPath:"promptKey"});
+          if(!d.objectStoreNames.contains("cachedFiles"))d.createObjectStore("cachedFiles",{keyPath:"name"});
+        };
+        req.onsuccess=(e)=>{db=e.target.result;res(db)};
+        req.onerror=(e)=>rej(e.target.error);
+      });
+    }
+    const idbGetAll=(s)=>new Promise((res,rej)=>{const r=db.transaction(s,"readonly").objectStore(s).getAll();r.onsuccess=()=>res(r.result||[]);r.onerror=()=>rej(r.error)});
+    const idbTx=(s,fn)=>new Promise((res,rej)=>{const t=db.transaction(s,"readwrite");fn(t.objectStore(s));t.oncomplete=()=>res();t.onerror=t.onabort=()=>rej(t.error)});
+    const idbPut=(s,v)=>idbTx(s,o=>o.put(v)), idbDelete=(s,k)=>idbTx(s,o=>o.delete(k)), idbClear=(s)=>idbTx(s,o=>o.clear());
+
+    /* === REFERENCE PARSER & LOADER === */
+    const slugifySource=(n)=>n.includes("backup")?"backup":n.includes("(1)")?"prompts1":n.replace(/[^a-zA-Z0-9_-]/g,"_").slice(0,24);
+    const shortSourceLabel=(n)=>n.includes("backup")?"backup.txt":n;
+    function parsePromptContent(rawText,fileName){
+      let body=rawText; const t1=rawText.indexOf("`"), t2=rawText.lastIndexOf("`");
+      if(t1!==-1&&t2>t1)body=rawText.slice(t1+1,t2);
+      const slug=slugifySource(fileName), label=shortSourceLabel(fileName), parsed=[];
+      body.split(/\r?\n/).forEach((ln,i)=>{
+        const line=ln.trim(); if(!line||line.startsWith("//"))return;
+        const m=line.match(/^(\d{1,4})\s*\|\s*(.+)$/); if(!m)return;
+        const num=m[1].padStart(3,"0"); let rest=m[2].trim(), refNum=null;
+        const sm=rest.match(/^(\d{1,4})\s*\|\s*(.+)$/); if(sm){refNum=sm[1].padStart(3,"0");rest=sm[2].trim()}
+        const nm=rest.match(/(?:negative\s*prompts?|negative)\s*:\s*(.+)$/i);
+        parsed.push({key:`ref::${slug}::${num}::${i}`,num,refNum,source:fileName,sourceLabel:label,text:rest,negText:nm?nm[1].trim():""});
+      });
+      return parsed;
+    }
+    function getConfiguredRepoFiles(){
+      const s=localStorage.getItem("ps2_repo_files");
+      return s?s.split(/\r?\n/).map(x=>x.trim()).filter(Boolean):DEFAULT_REPO_FILES;
+    }
+    async function loadReferenceFiles(){
+      const map=new Map();
+      (await idbGetAll("cachedFiles")).forEach(c=>map.set(c.name,{content:c.content,origin:"cache"}));
+      for(const f of getConfiguredRepoFiles()){
+        try{
+          const res=await fetch("./"+f.split("/").map(encodeURIComponent).join("/"),{cache:"no-store"});
+          if(res.ok){const txt=await res.text();if(txt.includes("|"))map.set(f,{content:txt,origin:"repo"});}
+        }catch{}
+      }
+      state.refPrompts=[]; state.sourcesInfo=[];
+      for(const [name,info] of map.entries()){
+        const items=parsePromptContent(info.content,name);
+        state.refPrompts.push(...items);
+        state.sourcesInfo.push({name,count:items.length,origin:info.origin});
+      }
+      populateRefSourceDropdown();
+    }
+    async function loadMyCardsAndMedia(){
+      const cards=await idbGetAll("myCards");
+      cards.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+      state.myCards=cards;
+      const imgs=await idbGetAll("images"), metas=await idbGetAll("meta");
+      const byKey={}, metaMap={};
+      imgs.forEach(img=>{(byKey[img.promptKey]??=[]).push(img)});
+      Object.values(byKey).forEach(arr=>arr.sort((a,b)=>a.createdAt-b.createdAt));
+      metas.forEach(m=>{metaMap[m.promptKey]=m});
+      state.imagesByKey=byKey; state.metaByKey=metaMap;
+    }
+    async function refreshAll(){await loadMyCardsAndMedia();await loadReferenceFiles();updateCountersAndHeader();renderCurrentView()}
+    async function reloadRepoFiles(){await loadReferenceFiles();updateCountersAndHeader();renderCurrentView();toast(`Referensi: ${state.refPrompts.length} prompt.`)}
+    async function handleTxtFiles(fl){
+      for(const f of fl)await idbPut("cachedFiles",{name:f.name,content:await f.text(),updatedAt:Date.now()});
+      await reloadRepoFiles();
+    }
+    async function clearCachedTxtFiles(){await idbClear("cachedFiles");await reloadRepoFiles();toast("Cache direset.")}
+
+    /* === IMAGES & CARDS === */
+    function readAndMaybeCompressImage(file){
+      const comp=localStorage.getItem("ps2_compress")!=="0";
+      return new Promise((res,rej)=>{
+        const r=new FileReader(); r.onerror=rej;
+        r.onload=()=>{
+          if(!comp)return res({dataUrl:r.result,size:file.size});
+          const img=new Image(); img.onerror=()=>res({dataUrl:r.result,size:file.size});
+          img.onload=()=>{
+            const max=1600; let {width:w,height:h}=img;
+            if(w>max||h>max){const ratio=Math.min(max/w,max/h);w=Math.round(w*ratio);h=Math.round(h*ratio)}
+            const c=document.createElement("canvas"); c.width=w; c.height=h;
+            c.getContext("2d").drawImage(img,0,0,w,h);
+            let out=c.toDataURL("image/webp",0.85);
+            if(!out.startsWith("data:image/webp"))out=c.toDataURL("image/jpeg",0.86);
+            res({dataUrl:out,size:Math.round(out.length*0.75),w,h});
+          };
+          img.src=r.result;
+        };
+        r.readAsDataURL(file);
+      });
+    }
+    async function addImagesToPrompt(key,fl){
+      const files=Array.from(fl).filter(f=>f.type.startsWith("image/")); if(!files.length)return;
+      for(const f of files){
+        const {dataUrl,size,w,h}=await readAndMaybeCompressImage(f);
+        const rec={id:`${Date.now()}_${Math.random().toString(36).slice(2,8)}`,promptKey:key,dataUrl,w,h,name:f.name||"img.webp",size,createdAt:Date.now()};
+        await idbPut("images",rec);
+        (state.imagesByKey[key]??=[]).push(rec);
+      }
+      updateCountersAndHeader(); renderCurrentView();
+      if(state.currentDetailKey===key)renderDetailGallery(key);
+      toast(`${files.length} foto ditambahkan.`);
+    }
+    async function deleteImage(key,id){
+      await idbDelete("images",id);
+      if(state.imagesByKey[key])state.imagesByKey[key]=state.imagesByKey[key].filter(x=>x.id!==id);
+      updateCountersAndHeader(); renderCurrentView();
+      if(state.currentDetailKey===key)renderDetailGallery(key);
+      toast("Foto dihapus.");
+    }
+    async function toggleFavorite(key){
+      const cur=state.metaByKey[key]||{promptKey:key,favorite:false,note:""};
+      cur.favorite=!cur.favorite; cur.updatedAt=Date.now(); state.metaByKey[key]=cur;
+      await idbPut("meta",cur); renderCurrentView();
+      if(state.currentDetailKey===key)updateDetailFavBtn(cur.favorite);
+    }
+    async function addCardToMyCollection({title,text,refNum=null,isAI=true}){
+      const numStr=`CARD-${String(Math.max(0,...state.myCards.map(c=>parseInt(String(c.num).replace(/\D/g,""))||0))+1).padStart(3,"0")}`;
+      const card={key:`card::${Date.now()}_${Math.random().toString(36).slice(2,6)}`,num:numStr,title:title||numStr,refNum,text:text.trim(),tags:[],isAI,createdAt:Date.now(),updatedAt:Date.now()};
+      await idbPut("myCards",card); await loadMyCardsAndMedia(); updateCountersAndHeader();
+      if(state.activeTab==="mine")renderCurrentView();
+      return card;
+    }
+
+    /* === RENDERING === */
+    const escapeHtml=(s)=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+    function switchTab(tab){
+      state.activeTab=tab;
+      document.getElementById("tabMineBtn").classList.toggle("active",tab==="mine");
+      document.getElementById("tabRefBtn").classList.toggle("active",tab==="ref");
+      document.getElementById("tabFavBtn").classList.toggle("active",tab==="fav");
+      document.getElementById("globalFileDrop").style.display=tab==="ref"?"flex":"none";
+      document.getElementById("mineMediaFilter").style.display=tab==="mine"?"inline-flex":"none";
+      document.getElementById("sortOrder").style.display=tab==="fav"?"none":"";
+      document.getElementById("refSourceFilter").style.display=tab==="ref"?"inline-flex":"none";
+      document.getElementById("mineMediaFilter").style.display=tab==="mine"?"inline-flex":"none";
+      document.getElementById("btnAiAll").style.display=document.getElementById("btnAiCap").style.display=tab==="mine"?"":"none";
+      renderCurrentView();
+    }
+    function populateRefSourceDropdown(){
+      const sel=document.getElementById("refSourceFilter"), cur=sel.value;
+      sel.innerHTML=`<option value="all">Semua Referensi (${state.refPrompts.length})</option>`+
+        state.sourcesInfo.map(s=>`<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)} (${s.count})</option>`).join("");
+      if([...sel.options].some(o=>o.value===cur))sel.value=cur;
+      document.getElementById("loadedSourcesList").innerHTML=state.sourcesInfo.length
+        ?state.sourcesInfo.map(s=>`• <strong>${escapeHtml(s.name)}</strong> (${s.count} prompt)`).join("<br/>"):"Belum ada file termuat.";
+    }
+    function renderQuickChips(){
+      const cnt={};state.myCards.forEach(c=>(c.tags||[]).forEach(t=>cnt[t]=(cnt[t]||0)+1));
+      const mine=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,8).map(e=>e[0]);
+      const all=[...new Set([...QUICK_TAGS.map(t=>t.q),...mine])];
+      document.getElementById("quickChips").innerHTML=`<span style="font-size:11.5px;color:var(--text-dim);">Tag:</span>`+all.map(q=>`<span class="chip ${state.activeTag===q?"active":""}" data-q="${escapeHtml(q)}" onclick="toggleTag(this.dataset.q)">${escapeHtml(q)}</span>`).join("");
+    }
+    function toggleTag(q){state.activeTag=state.activeTag===q?"":q;renderQuickChips();renderCurrentView()}
+    function extractMiniTags(t){
+      const l=t.toLowerCase(), tags=[];
+      if(l.includes("85mm"))tags.push("85mm"); else if(l.includes("35mm"))tags.push("35mm");
+      if(l.includes("16:9")||l.includes("wide landscape"))tags.push("16:9");
+      if(l.includes("cosplay"))tags.push("cosplay"); if(l.includes("feminine"))tags.push("fem");
+      if(l.includes("sheer"))tags.push("sheer"); return tags.slice(0,3);
+    }
+    function renderCurrentView(){state.activeTab==="mine"?renderMyCards():state.activeTab==="fav"?renderFavorites():renderRefPrompts()}
+
+    /* === FOTO FAVORIT === */
+    const favSet=key=>new Set(state.metaByKey[key]?.favImgs||[]);
+    let FAVLIST=[];
+    function allFavImgs(){
+      const out=[];
+      state.myCards.forEach(c=>{const s=favSet(c.key);(state.imagesByKey[c.key]||[]).forEach(img=>{if(s.has(img.id))out.push({card:c,img})})});
+      return out;
+    }
+    async function toggleImgFav(key,id){
+      const s=favSet(key); const was=s.has(id); was?s.delete(id):s.add(id);
+      await patchMeta(key,{favImgs:[...s]}); updateCountersAndHeader();
+      toast(was?"Dihapus dari favorit.":"Foto difavoritkan ♥");
+    }
+    function renderFavorites(){
+      const q=document.getElementById("searchInput").value.trim().toLowerCase();
+      FAVLIST=allFavImgs().filter(({card:c})=>!q||`${c.num} ${c.title||""} ${c.text} ${(c.tags||[]).join(" ")}`.toLowerCase().includes(q));
+      document.getElementById("statsText").textContent=`Foto Favorit: ${FAVLIST.length}`;
+      const grid=document.getElementById("promptGrid"); grid.className="grid";
+      if(!FAVLIST.length){
+        grid.innerHTML=`<div style="grid-column:1/-1;text-align:center;padding:44px 16px;color:var(--text-muted);border:1px dashed var(--border);border-radius:14px;"><div style="font-size:28px;margin-bottom:8px;">♥</div><strong style="color:var(--text);">Belum ada foto favorit.</strong><p style="font-size:13px;margin:8px 0 0;">Buka detail kartu, lalu tekan ♥ pada foto untuk menandai favorit.</p></div>`;
+        return;
+      }
+      grid.innerHTML=`<div class="gallery-grid fav-grid">`+FAVLIST.map(({card:c,img},n)=>`<div class="gallery-item">
+        <img src="${img.dataUrl}" alt="${escapeHtml(c.title||c.num)}" loading="lazy" onclick="openFavLightbox(${n})" />
+        <span class="mini-tag" style="position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.65);color:#fff">${escapeHtml(c.num)}</span>
+        <div class="gallery-item-actions">
+          <button class="gallery-btn on" onclick="toggleImgFav('${c.key}','${img.id}')" title="Hapus dari favorit">♥</button>
+          <button class="gallery-btn" onclick="openDetail('${c.key}')" title="Buka kartu">↗</button>
+        </div></div>`).join("")+`</div>`;
+    }
+    function openFavLightbox(n){LB={list:FAVLIST.map(x=>x.img.dataUrl),ids:FAVLIST.map(x=>({key:x.card.key,id:x.img.id})),i:n};showLb()}
+
+    function renderMyCards(){
+      const q=document.getElementById("searchInput").value.trim().toLowerCase();
+      const m=document.getElementById("mineMediaFilter").value, sort=document.getElementById("sortOrder").value;
+      let list=state.myCards.filter(c=>{
+        const imgs=state.imagesByKey[c.key]||[], meta=state.metaByKey[c.key];
+        if(m==="has"&&!imgs.length)return false; if(m==="4plus"&&imgs.length<4)return false;
+        if(m==="empty"&&imgs.length)return false; if(m==="fav"&&!meta?.favorite)return false;
+        if(state.activeTag&&!`${c.text} ${(c.tags||[]).join(" ")}`.toLowerCase().includes(state.activeTag))return false;
+        if(q&&!`${c.num} ${c.title||""} ${c.caption||""} ${c.refNum||""} ${c.text} ${(c.tags||[]).join(" ")} ${meta?.note||""}`.toLowerCase().includes(q))return false;
+        return true;
+      });
+      if(sort==="num-asc")list.sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+      else if(sort==="num-desc")list.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+      else if(sort==="img-desc")list.sort((a,b)=>(state.imagesByKey[b.key]?.length||0)-(state.imagesByKey[a.key]?.length||0));
+
+      state.filteredMineKeys=list.map(c=>c.key);
+      document.getElementById("statsText").textContent=`Kartu Saya: ${list.length} / ${state.myCards.length}`;
+      const grid=document.getElementById("promptGrid"); grid.className="grid mine-grid";
+      if(!list.length){
+        grid.innerHTML=`<div style="grid-column:1/-1;text-align:center;padding:44px 16px;color:var(--text-muted);border:1px dashed var(--border);border-radius:14px;">
+          <div style="font-size:28px;margin-bottom:8px;">✦</div>
+          <strong style="color:var(--text);">Belum ada kartu di Koleksi Aktif.</strong>
+          <p style="font-size:13px;max-width:460px;margin:8px auto 16px;">Buat saran prompt dari Gemini atau pilih dari tab <strong>📚 Referensi</strong> untuk mulai upload 4+ foto.</p>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="openSuggestModal(null)">✦ Sarankan Prompt</button>
+            <button class="btn btn-cyan" onclick="switchTab('ref')">📚 Referensi (${state.refPrompts.length})</button>
+            <button class="btn" onclick="openNewCardModal()">+ Manual</button>
+          </div></div>`;
+        return;
+      }
+      grid.innerHTML=list.map(c=>{
+        const meta=state.metaByKey[c.key], fav=!!meta?.favorite, cover=coverOf(c.key), cnt=(state.imagesByKey[c.key]||[]).length;
+        const open=cover?`openDetail('${c.key}')`:`triggerQuickUpload('${c.key}')`;
+        return `<article class="card mini" ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')" ondrop="handleCardImageDrop(event,'${c.key}',this)">
+          <div class="mini-img" onclick="${open}">
+            ${cover?`<img src="${cover.dataUrl}" alt="" loading="lazy" />`:`<div class="ph">+</div>`}
+            <button class="mini-ico l ${fav?"on":""}" onclick="event.stopPropagation();toggleFavorite('${c.key}')" title="Favorit">${fav?"★":"☆"}</button>
+            <button class="mini-ico r" onclick="event.stopPropagation();copyCardByKey('${c.key}')" title="Copy prompt">📋</button>
+            ${cnt>1?`<span class="mini-n">${cnt}</span>`:""}
+          </div>
+          <div class="mini-title" onclick="openDetail('${c.key}')">${escapeHtml(c.title||c.num)}</div>
+          ${c.caption?`<div class="mini-cap">${escapeHtml(c.caption)}</div>`:""}
+        </article>`;
+      }).join("");
+    }
+
+    function renderRefPrompts(){
+      const q=document.getElementById("searchInput").value.trim().toLowerCase();
+      const src=document.getElementById("refSourceFilter").value, sort=document.getElementById("sortOrder").value;
+      let list=state.refPrompts.filter(p=>{
+        if(src!=="all"&&p.source!==src)return false;
+        if(state.activeTag&&!p.text.toLowerCase().includes(state.activeTag))return false;
+        if(q&&!`${p.num} ${p.refNum||""} ${p.text}`.toLowerCase().includes(q))return false;
+        return true;
+      });
+      if(sort==="num-asc")list.sort((a,b)=>Number(a.num)-Number(b.num));
+      else if(sort==="num-desc")list.sort((a,b)=>Number(b.num)-Number(a.num));
+      document.getElementById("statsText").textContent=`Referensi: ${list.length} / ${state.refPrompts.length}`;
+      const grid=document.getElementById("promptGrid"); grid.className="grid";
+      if(!list.length){
+        grid.innerHTML=`<div style="grid-column:1/-1;text-align:center;padding:44px 16px;color:var(--text-muted);border:1px dashed var(--border);border-radius:14px;"><strong>Tidak ada referensi ditemukan.</strong></div>`;
+        return;
+      }
+      grid.innerHTML=list.map(p=>`<article class="card">
+        <div class="card-head">
+          <div class="card-ids"><span class="badge-num ref">#${escapeHtml(p.num)}</span>${p.refNum?`<span class="badge-ref">ref:${escapeHtml(p.refNum)}</span>`:""}<span class="badge-src">${escapeHtml(p.sourceLabel)}</span></div>
+          <button class="icon-btn" onclick="copyRefByKey('${p.key}')">📋</button>
+        </div>
+        <div class="prompt-excerpt" style="-webkit-line-clamp:6;" onclick="openRefDetail('${p.key}')">${escapeHtml(p.text)}</div>
+        <div class="card-tags">${extractMiniTags(p.text).map(tg=>`<span class="mini-tag">${escapeHtml(tg)}</span>`).join("")}${p.negText?`<span class="mini-tag neg">neg</span>`:""}</div>
+        <div class="card-foot">
+          <button class="btn btn-sm btn-purple" onclick="suggestFromRefKey('${p.key}')">✦ Variasi AI</button>
+          <button class="btn btn-sm btn-green" onclick="cloneRefByKey('${p.key}')">+ Jadikan Kartu</button>
+          <button class="btn btn-sm" onclick="openRefDetail('${p.key}')">Lihat</button>
+        </div>
+      </article>`).join("");
+    }
+
+    function updateCountersAndHeader(){
+      const all=Object.values(state.imagesByKey).flat();
+      const mb=(all.reduce((a,x)=>a+(x.size||0),0)/(1024*1024)).toFixed(2);
+      document.getElementById("countMine").textContent=state.myCards.length;
+      document.getElementById("countRef").textContent=state.refPrompts.length;
+      document.getElementById("countFav").textContent=allFavImgs().length;
+      document.getElementById("subtitleText").textContent=`${state.myCards.length} Kartu (${all.length} foto) · ${state.refPrompts.length} Ref`;
+      document.getElementById("storageStats").textContent=`${all.length} foto (~${mb} MB)`; renderQuickChips();
+    }
+
+    /* === MODALS === */
+    function openDetail(key){
+      const c=state.myCards.find(x=>x.key===key); if(!c)return;
+      state.currentDetailKey=key;
+      document.getElementById("detailNum").textContent=c.num;
+      const ref=document.getElementById("detailRef");
+      if(c.refNum){ref.style.display="inline-block";ref.textContent=`ref:${c.refNum}`}else ref.style.display="none";
+      document.getElementById("detailTitleHead").textContent=c.title||"";
+      document.getElementById("detailTitleInput").value=c.title||"";
+      document.getElementById("detailCaption").value=c.caption||"";
+      document.getElementById("detailTextInput").value=c.text||"";
+      const meta=state.metaByKey[key];
+      document.getElementById("detailNote").value=meta?.note||""; document.getElementById("detailTags").value=(c.tags||[]).join(", ");
+      updateDetailFavBtn(!!meta?.favorite);
+      renderDetailGallery(key);
+      openModal("detailModal");
+    }
+    function updateDetailFavBtn(f){const b=document.getElementById("detailFavBtn");b.textContent=f?"★ Favorit":"☆ Favorit";b.style.color=f?"var(--amber-t)":""}
+    function renderDetailGallery(key){
+      const imgs=state.imagesByKey[key]||[], cv=coverOf(key), w=document.getElementById("detailGallery"), fav=favSet(key);
+      document.getElementById("detailImgCount").textContent=imgs.length;
+      if(!imgs.length){w.innerHTML=`<div style="grid-column:1/-1;color:var(--text-dim);font-size:12.5px;">Belum ada foto.</div>`;return}
+      w.innerHTML=imgs.map((img,n)=>`<div class="gallery-item">
+        <img src="${img.dataUrl}" alt="${escapeHtml(img.name)}" onclick="openLightboxList('${key}',${n})" />
+        <span class="mini-tag" style="position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.65);color:#fff">${n+1}${img===cv?" ★ sampul":""}${fav.has(img.id)?" ♥":""}</span>
+        <div class="gallery-item-actions">
+          <button class="gallery-btn ${fav.has(img.id)?"on":""}" onclick="toggleImgFav('${key}','${img.id}')" title="Favorit">♥</button>
+          <button class="gallery-btn ${img===cv?"on":""}" onclick="setCover('${key}','${img.id}')" title="Jadikan thumbnail utama">★</button>
+          <a class="gallery-btn" href="${img.dataUrl}" download="${escapeHtml(img.name)}" title="Unduh foto">⬇</a>
+          <button class="gallery-btn del" onclick="deleteImage('${key}','${img.id}')" title="Hapus">✕</button>
+        </div></div>`).join("");
+    }
+    function navigateDetail(dir){
+      const arr=state.filteredMineKeys; if(!state.currentDetailKey||!arr.length)return;
+      const i=arr.indexOf(state.currentDetailKey); if(i===-1)return;
+      openDetail(arr[(i+dir+arr.length)%arr.length]);
+    }
+    async function saveCurrentCardEdits(){
+      const key=state.currentDetailKey, c=state.myCards.find(x=>x.key===key); if(!c)return;
+      c.title=document.getElementById("detailTitleInput").value.trim()||c.num;
+      c.text=document.getElementById("detailTextInput").value.trim(); c.caption=document.getElementById("detailCaption").value.trim();
+      c.tags=normTags(document.getElementById("detailTags").value); c.updatedAt=Date.now(); await idbPut("myCards",c);
+      const cur=state.metaByKey[key]||{promptKey:key,favorite:false,note:""};
+      cur.note=document.getElementById("detailNote").value.trim(); cur.updatedAt=Date.now();
+      state.metaByKey[key]=cur; await idbPut("meta",cur);
+      document.getElementById("detailTitleHead").textContent=c.title;
+      renderCurrentView(); toast("Disimpan.");
+    }
+    async function deleteCurrentCard(){
+      const key=state.currentDetailKey; if(!key||!confirm("Hapus kartu ini beserta semua fotonya?"))return;
+      for(const img of (state.imagesByKey[key]||[]))await idbDelete("images",img.id);
+      await idbDelete("myCards",key); await idbDelete("meta",key);
+      closeModal("detailModal"); await refreshAll(); toast("Kartu dihapus.");
+    }
+    const toggleFavoriteCurrent=()=>{if(state.currentDetailKey)toggleFavorite(state.currentDetailKey)};
+    async function copyCurrentPrompt(){await navigator.clipboard.writeText(document.getElementById("detailTextInput").value);toast("Prompt disalin!")}
+    async function copyCardByKey(k){const c=state.myCards.find(x=>x.key===k);if(c){await navigator.clipboard.writeText(c.text);toast(`${c.num} disalin!`)}}
+
+    function openRefDetail(k){
+      const p=state.refPrompts.find(x=>x.key===k); if(!p)return; state.currentRefKey=k;
+      document.getElementById("refModalNum").textContent=`#${p.num}`;
+      const s=document.getElementById("refModalSub"); if(p.refNum){s.style.display="inline-block";s.textContent=`ref:${p.refNum}`}else s.style.display="none";
+      document.getElementById("refModalSrc").textContent=p.source;
+      document.getElementById("refModalText").textContent=p.text;
+      const nw=document.getElementById("refModalNegWrap");
+      if(p.negText){nw.style.display="block";document.getElementById("refModalNegText").textContent=p.negText}else nw.style.display="none";
+      openModal("refDetailModal");
+    }
+    async function copyRefByKey(k){const p=state.refPrompts.find(x=>x.key===k);if(p){await navigator.clipboard.writeText(p.text);toast(`Ref #${p.num} disalin.`)}}
+    const copyCurrentRef=()=>{if(state.currentRefKey)copyRefByKey(state.currentRefKey)};
+    async function cloneRefByKey(k){
+      const p=state.refPrompts.find(x=>x.key===k); if(!p)return;
+      const c=await addCardToMyCollection({title:`Ref #${p.num} (${p.sourceLabel})`,text:p.text,refNum:p.num,isAI:false});
+      toast(`Masuk ke Kartu Saya (${c.num})!`);
+    }
+    async function cloneRefToMyCards(){if(state.currentRefKey){await cloneRefByKey(state.currentRefKey);closeModal("refDetailModal");switchTab("mine")}}
+    function suggestFromRefKey(k){const p=state.refPrompts.find(x=>x.key===k);if(p)openSuggestModal(p)}
+    function suggestFromCurrentRef(){const p=state.refPrompts.find(x=>x.key===state.currentRefKey);closeModal("refDetailModal");if(p)openSuggestModal(p)}
+
+    function openNewCardModal(){document.getElementById("newCardTitle").value="";document.getElementById("newCardText").value="";openModal("newCardModal")}
+    function insertLockIntoNewCard(){const el=document.getElementById("newCardText");el.value=(document.getElementById("suggestLockText").value.trim()||LOCK_PRESETS.male)+(el.value.trim()?" "+el.value.trim():"")}
+    async function createManualCard(){
+      const title=document.getElementById("newCardTitle").value.trim(), text=document.getElementById("newCardText").value.trim();
+      if(!text)return toast("Isi teks prompt dulu.");
+      const c=await addCardToMyCollection({title:title||"Kartu Manual",text,isAI:false});
+      closeModal("newCardModal"); switchTab("mine"); openDetail(c.key);
+    }
+    function triggerQuickUpload(k){state.quickUploadTargetKey=k;document.getElementById("quickCardImgInput").click()}
+    function handleCardImageDrop(e,k,el){e.preventDefault();el.classList.remove("dragover");if(e.dataTransfer.files?.length)addImagesToPrompt(k,e.dataTransfer.files)}
+    let LB={list:[],ids:null,i:0};
+    function openLightbox(src){LB={list:[src],ids:null,i:0};showLb()}
+    function openLightboxList(key,i){const imgs=state.imagesByKey[key]||[];LB={list:imgs.map(x=>x.dataUrl),ids:imgs.map(x=>({key,id:x.id})),i};showLb()}
+    function showLb(){
+      const lb=document.getElementById("lightbox"),n=LB.list.length;
+      document.getElementById("lightboxImg").src=LB.list[LB.i]||"";
+      document.getElementById("lbCount").textContent=`${LB.i+1} / ${n}`;
+      lb.classList.toggle("multi",n>1); lb.classList.toggle("canfav",!!LB.ids);
+      if(LB.ids){const r=LB.ids[LB.i];document.getElementById("lbFav").classList.toggle("on",favSet(r.key).has(r.id))}
+      lb.classList.add("open");
+    }
+    function lbStep(d,e){if(e)e.stopPropagation();if(LB.list.length<2)return;LB.i=(LB.i+d+LB.list.length)%LB.list.length;showLb()}
+    async function lbToggleFav(e){
+      e.stopPropagation(); const r=LB.ids?.[LB.i]; if(!r)return;
+      await toggleImgFav(r.key,r.id);
+      if(state.activeTab==="fav"&&!favSet(r.key).has(r.id)){
+        LB.list.splice(LB.i,1);LB.ids.splice(LB.i,1);
+        if(!LB.list.length)return document.getElementById("lightbox").classList.remove("open");
+        LB.i=Math.min(LB.i,LB.list.length-1);
+      }
+      showLb();
+    }
+    (function(){
+      const lb=document.getElementById("lightbox");let x0=null;
+      lb.addEventListener("touchstart",e=>{x0=e.touches[0].clientX},{passive:true});
+      lb.addEventListener("touchend",e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>50){e.preventDefault();lbStep(dx<0?1:-1)}});
+      addEventListener("keydown",e=>{if(!lb.classList.contains("open"))return;if(e.key==="ArrowLeft")lbStep(-1);else if(e.key==="ArrowRight")lbStep(1)});
+    })();
+
+    /* === SAVED CUSTOM REQUESTS & GEMINI SUGGEST === */
+    function getSavedCustomRequests(){try{const a=JSON.parse(localStorage.getItem("ps2_saved_requests")||"[]");return Array.isArray(a)?a:[]}catch{return[]}}
+    function setSavedCustomRequests(a){localStorage.setItem("ps2_saved_requests",JSON.stringify(a))}
+    function renderSavedCustomRequests(){
+      const w=document.getElementById("savedRequestsWrap"), list=getSavedCustomRequests(), cur=document.getElementById("suggestCustomRequest").value.trim();
+      if(!list.length){w.innerHTML=`<span style="font-size:11.5px;color:var(--text-dim);">Belum ada request tersimpan.</span>`;return}
+      w.innerHTML=`<span style="font-size:11.5px;color:var(--text-dim);">Tersimpan:</span>`+list.map((r,i)=>
+        `<span class="saved-req-chip ${cur===r?"active":""}" onclick="applySavedRequest(${i})"><span class="txt">${escapeHtml(r)}</span><span class="saved-req-del" onclick="deleteSavedRequest(${i},event)">×</span></span>`
+      ).join("");
+    }
+    function saveCurrentCustomRequest(){
+      const v=document.getElementById("suggestCustomRequest").value.trim(); if(!v)return toast("Ketik request dulu.");
+      const list=getSavedCustomRequests().filter(x=>x!==v); list.unshift(v);
+      setSavedCustomRequests(list); localStorage.setItem("ps2_last_custom_req",v); renderSavedCustomRequests(); toast("Request disimpan!");
+    }
+    function applySavedRequest(i){const l=getSavedCustomRequests();if(l[i]!==undefined){document.getElementById("suggestCustomRequest").value=l[i];localStorage.setItem("ps2_last_custom_req",l[i]);renderSavedCustomRequests()}}
+    function deleteSavedRequest(i,e){e.stopPropagation();const l=getSavedCustomRequests();l.splice(i,1);setSavedCustomRequests(l);renderSavedCustomRequests()}
+    function clearCustomRequestInput(){document.getElementById("suggestCustomRequest").value="";localStorage.removeItem("ps2_last_custom_req");renderSavedCustomRequests()}
+
+    function updateSuggestLockTemplate(){document.getElementById("suggestLockText").value=LOCK_PRESETS[document.getElementById("suggestGenderMode").value]||LOCK_PRESETS.male}
+    function openSuggestFromCurrent(){const c=state.myCards.find(x=>x.key===state.currentDetailKey);closeModal("detailModal");openSuggestModal(c||null)}
+    function openSuggestModal(basis){
+      state.suggestBasisPrompt=basis;
+      const box=document.getElementById("suggestBasisBox"), clr=document.getElementById("btnClearBasis");
+      if(basis){
+        box.style.display="block"; clr.style.display="inline-flex";
+        document.getElementById("suggestBasisId").textContent=basis.num;
+        document.getElementById("suggestBasisPreview").textContent=basis.text.slice(0,200)+(basis.text.length>200?"...":"");
+        document.getElementById("suggestGenderMode").value=basis.text.toLowerCase().includes("feminine version")?"fem":"male";
+      }else{box.style.display="none";clr.style.display="none"}
+      updateSuggestLockTemplate(); renderSavedCustomRequests(); openModal("suggestModal");
+    }
+    function clearSuggestBasis(){state.suggestBasisPrompt=null;document.getElementById("suggestBasisBox").style.display="none";document.getElementById("btnClearBasis").style.display="none"}
+
+    function enforcePromptTags(raw,lock,suffix){
+      let out=(raw||"").trim(); const n=s=>s.toLowerCase().replace(/\s+/g," ").trim();
+      if(!n(out).startsWith(n(lock).slice(0,40)))out=`${lock.trim()} ${out.replace(/^(keep the face[^.]*\.\s*|same face[^.]*\.\s*)/i,"").trim()}`;
+      if(suffix&&!n(out).includes(n(suffix).replace(/\.$/,"").slice(-24)))out=`${out.replace(/\.+$/,"")}. ${suffix.trim()}`;
+      return out;
+    }
+    async function generatePromptSuggestions(){
+      const btn=document.getElementById("btnRunSuggest"), st=document.getElementById("suggestStatusText"), resEl=document.getElementById("suggestResults");
+      const lockText=document.getElementById("suggestLockText").value.trim(), suffixText=document.getElementById("suggestSuffixText").value.trim();
+      const enforce=document.getElementById("enforceLockCheck").checked, theme=document.getElementById("suggestTheme").value;
+      const count=parseInt(document.getElementById("suggestCount").value,10)||3, req=document.getElementById("suggestCustomRequest").value.trim();
+      const affect=!!req&&document.getElementById("customAffectsLock").checked;
+      const pool=state.refPrompts.slice(0,80), ex=[];
+      if(pool.length){ex.push(pool[Math.floor(Math.random()*pool.length)].text);ex.push(pool[Math.floor(Math.random()*pool.length)].text)}
+      const sys=`You are an expert editorial AI image prompt writer.
+RULES:
+1. EVERY prompt starts with this KEEP clause (face, identity, glasses, hair, body build): "${lockText}"
+${affect?'2. The user\'s special request MAY override parts of the KEEP clause (e.g. hair colour, glasses, body details). If it does, rewrite the KEEP clause minimally to match and return it in "lock"; otherwise return "lock" unchanged. Never alter anything the request does not mention.':'2. NEVER change the KEEP clause or the body build (never muscular, bulky, broad-shouldered).'}
+3. Vary wardrobe, pose, lighting mood, and framing, and ALWAYS end every prompt with camera/lens, plain wall background and realism tags (like: "${suffixText}").
+4. Return ONLY JSON: {"lock":"the KEEP clause used","items":[${count} objects {"title":"3-5 word concept","prompt":"full single-paragraph prompt"}]}.`;
+      let msg=`Generate ${count} fresh prompts.\nTheme: ${theme}.\n`;
+      if(state.suggestBasisPrompt)msg+=`Inspiration:\n"${state.suggestBasisPrompt.text}"\n`; else if(ex.length)msg+=`Style examples:\n- ${ex[0]}\n- ${ex[1]||""}\n`;
+      if(req)msg+=`Special request: ${req}\n`;
+      btn.disabled=true; st.textContent="Menghubungi Gemini..."; resEl.innerHTML="";
+      try{
+        const o=parseJsonLoose(await window.GeminiBridge.generate(msg,sys,true)), items=Array.isArray(o)?o:(o.items||o.prompts||[]);
+        const lock=affect&&typeof o.lock==="string"&&o.lock.trim().length>20?o.lock.trim():lockText, changed=lock!==lockText;
+        window._lastSuggestions=items.map((it,i)=>({title:it.title||`Variasi #${i+1}`,prompt:enforce?enforcePromptTags(it.prompt,lock,suffixText):(it.prompt||"")}));
+        resEl.innerHTML=(changed?`<div class="info-box"><strong>Bagian Keep disesuaikan oleh request kamu:</strong><br>${escapeHtml(lock)}</div>`:"")+window._lastSuggestions.map((s,i)=>`<div class="suggest-card">
+          <div class="suggest-card-head"><span class="suggest-title">✦ ${escapeHtml(s.title)}</span>
+          <div style="display:flex;gap:6px;"><button class="btn btn-sm" onclick="copySuggested(${i})">📋 Copy</button>
+          <button class="btn btn-sm btn-cyan" id="saveSugBtn_${i}" onclick="saveSuggestedToMyCards(${i})">💾 Simpan</button></div></div>
+          <div class="suggest-text">${escapeHtml(s.prompt)}</div></div>`).join("");
+        st.textContent=`Selesai (${window._lastSuggestions.length} prompt).`;
+      }catch(err){
+        st.textContent=`Gagal: ${err.message}`;
+        if(err.message.includes("API Key"))resEl.innerHTML=`<div class="warn-box">Isi Gemini API Key di tombol <strong>Gemini API</strong> kanan atas.</div>`;
+      }finally{btn.disabled=false}
+    }
+    async function copySuggested(i){const x=window._lastSuggestions?.[i];if(x){await navigator.clipboard.writeText(x.prompt);toast("Disalin!")}}
+    async function saveSuggestedToMyCards(i){
+      const x=window._lastSuggestions?.[i]; if(!x)return;
+      const c=await addCardToMyCollection({title:x.title,text:x.prompt,refNum:state.suggestBasisPrompt?.num||null,isAI:true});
+      const b=document.getElementById(`saveSugBtn_${i}`); if(b){b.disabled=true;b.textContent=`✓ ${c.num}`}
+      toast(`Disimpan: ${c.num}`);
+    }
+
+    /* === KOOFR SYNC (AUTO-DETECT WORKER + AES-256-GCM) === */
+    function loadKoofrConfigUI(){
+      const cfg=JSON.parse(secGet("ps2_koofr_cfg")||"{}");
+      if(cfg.url)document.getElementById("koofrUrl").value=cfg.url;
+      document.getElementById("koofrFolder").value=cfg.folder||"/PromptStudio";
+      if(cfg.email)document.getElementById("koofrEmail").value=cfg.email;
+      if(cfg.pass)document.getElementById("koofrPass").value=cfg.pass;
+      if(cfg.proxy)document.getElementById("koofrProxy").value=cfg.proxy;
+      if(cfg.encKey)document.getElementById("koofrEncKey").value=cfg.encKey;
+      updateKoofrDot(cfg);
+    }
+    function getKoofrConfig(){
+      const s=JSON.parse(secGet("ps2_koofr_cfg")||"{}");
+      return {
+        url:document.getElementById("koofrUrl").value.trim().replace(/\/+$/,""),
+        folder:"/"+(document.getElementById("koofrFolder").value.trim()||"PromptStudio").replace(/^\/+|\/+$/g,""),
+        email:document.getElementById("koofrEmail").value.trim(),
+        pass:document.getElementById("koofrPass").value,
+        proxy:document.getElementById("koofrProxy").value.trim(),
+        encKey:document.getElementById("koofrEncKey").value,
+        detectedMode:s.detectedMode||null, detectedForProxy:s.detectedForProxy||""
+      };
+    }
+    function updateKoofrDot(cfg){
+      const d=document.getElementById("dotKoofr"), p=document.getElementById("pillKoofr");
+      if(cfg.email&&cfg.pass&&cfg.proxy&&cfg.encKey){d.className="dot ok";p.textContent="🔒 Koofr Ready"}
+      else if(cfg.email&&cfg.pass&&cfg.proxy){d.className="dot warn";p.textContent="🔑 Isi Enkripsi"}
+      else{d.className="dot warn";p.textContent="🔒 Koofr Sync"}
+    }
+    function saveKoofrConfig(ex={}){const c={...getKoofrConfig(),...ex};secSet("ps2_koofr_cfg",JSON.stringify(c));updateKoofrDot(c);return c}
+    function logKoofr(m){const el=document.getElementById("koofrLog");el.style.display="block";el.textContent=`[${new Date().toLocaleTimeString()}] ${m}\n`+el.textContent}
+
+    function buildUrlForMode(path,cfg,mode){
+      const full=cfg.url+path, p=cfg.proxy; if(!p)return full;
+      if(p.includes("=")&&(p.endsWith("=")||p.includes("?url=")))return p+encodeURIComponent(full);
+      const cp=p.replace(/\/+$/,"");
+      if(mode==="direct-root")return cp+path;
+      if(mode==="direct-dav")return cp+new URL(cfg.url).pathname.replace(/\/+$/,"")+path;
+      if(mode==="query")return cp+"/?url="+encodeURIComponent(full);
+      if(mode==="path")return cp+"/"+full;
+      return cp+path;
+    }
+    async function autoDetectWorkerMode(cfg){
+      if(!cfg.proxy)return "none"; if(cfg.proxy.includes("="))return "explicit-query";
+      if(cfg.detectedMode&&cfg.detectedForProxy===cfg.proxy)return cfg.detectedMode;
+      const auth="Basic "+btoa(unescape(encodeURIComponent(`${cfg.email}:${cfg.pass}`)));
+      for(const mode of ["direct-root","direct-dav","query","path"]){
+        try{
+          const res=await fetch(buildUrlForMode("/",cfg,mode),{method:"PROPFIND",headers:{"Authorization":auth,"Depth":"0"}});
+          if(res.status===207||res.status===200){saveKoofrConfig({detectedMode:mode,detectedForProxy:cfg.proxy});return mode}
+          if(res.status===401)throw new Error("Auth gagal (401): cek Email/App Password.");
+          if(res.status===405||res.status===501){
+            const gr=await fetch(buildUrlForMode(`${cfg.folder}/vault-manifest.enc`,cfg,mode),{method:"GET",headers:{"Authorization":auth}});
+            if(gr.ok||gr.status===404){saveKoofrConfig({detectedMode:mode,detectedForProxy:cfg.proxy});return mode}
+          }
+        }catch(e){if(e.message.includes("Auth gagal"))throw e}
+      }
+      return "direct-root";
+    }
+    async function davFetch(path,opt={}){
+      const cfg=getKoofrConfig(); if(!cfg.email||!cfg.pass)throw new Error("Isi Email & App Password Koofr dulu.");
+      const mode=await autoDetectWorkerMode(cfg), auth="Basic "+btoa(unescape(encodeURIComponent(`${cfg.email}:${cfg.pass}`)));
+      const h=new Headers(opt.headers||{}); h.set("Authorization",auth);
+      return fetch(buildUrlForMode(path,cfg,mode),{...opt,headers:h});
+    }
+    async function testKoofrConnection(){
+      try{
+        saveKoofrConfig({detectedMode:null,detectedForProxy:""});
+        const cfg=getKoofrConfig(); logKoofr("Menguji koneksi Worker...");
+        const mode=await autoDetectWorkerMode(cfg), r=await davFetch("/",{method:"PROPFIND",headers:{"Depth":"0"}});
+        if(r.ok||r.status===207){logKoofr(`SUKSES (${mode}).`);return toast("Koofr terhubung!")}
+        const g=await davFetch(`${cfg.folder}/vault-manifest.enc`,{method:"GET"});
+        if(g.ok||g.status===404){logKoofr(`SUKSES via GET/PUT (${mode}).`);return toast("Koofr siap!")}
+        logKoofr(`HTTP ${r.status}`);
+      }catch(e){logKoofr(`Error: ${e.message}`)}
+    }
+    async function pushToKoofr(){
+      try{
+        const cfg=saveKoofrConfig(); if(!cfg.encKey)throw new Error("Isi Kode Enkripsi dulu!");
+        const force=document.getElementById("koofrForceOverwrite").checked;
+        logKoofr(`Push terenkripsi ke ${cfg.folder}...`);
+        await davFetch(cfg.folder,{method:"MKCOL"}).catch(()=>{});
+        await davFetch(cfg.folder+"/images",{method:"MKCOL"}).catch(()=>{});
+        const ex=new Set();
+        if(!force){
+          try{const m=await davFetch(`${cfg.folder}/vault-manifest.enc`,{method:"GET"});if(m.ok){const d=await decryptJsonPayload(await m.text(),cfg.encKey);(d.imageIds||[]).forEach(id=>ex.add(id))}}
+          catch(e){if(e.message.includes("Kode Enkripsi salah"))throw new Error("Manifest lama pakai kode berbeda. Centang 'Upload ulang semua foto'.")}
+        }
+        const imgs=await idbGetAll("images"); let up=0;
+        for(const img of imgs){
+          if(ex.has(img.id))continue;
+          const pr=await davFetch(`${cfg.folder}/images/${img.id}.enc`,{method:"PUT",headers:{"Content-Type":"application/json"},body:await encryptJsonPayload(img,cfg.encKey)});
+          if(!pr.ok)throw new Error(`Upload gagal (HTTP ${pr.status})`);
+          up++; logKoofr(`🔒 Upload foto (${up}): ${img.name}`);
+        }
+        const myCards=await idbGetAll("myCards"), metas=await idbGetAll("meta"), savedRequests=getSavedCustomRequests();
+        const man=await encryptJsonPayload({version:4,encrypted:true,folder:cfg.folder,updatedAt:Date.now(),myCards,imageIds:imgs.map(x=>x.id),metas,savedRequests},cfg.encKey);
+        const mr=await davFetch(`${cfg.folder}/vault-manifest.enc`,{method:"PUT",headers:{"Content-Type":"application/json"},body:man});
+        if(!mr.ok)throw new Error(`Upload manifest gagal (HTTP ${mr.status})`);
+        document.getElementById("koofrForceOverwrite").checked=false;
+        logKoofr(`SELESAI! ${myCards.length} kartu, ${up} foto baru.`); toast("Push selesai!");
+      }catch(e){logKoofr(`Push gagal: ${e.message}`)}
+    }
+    async function pullFromKoofr(){
+      try{
+        const cfg=saveKoofrConfig(); if(!cfg.encKey)throw new Error("Isi Kode Enkripsi dulu!");
+        logKoofr(`Pull & dekripsi dari ${cfg.folder}...`);
+        const mr=await davFetch(`${cfg.folder}/vault-manifest.enc`,{method:"GET"});
+        if(!mr.ok)throw new Error(`Manifest tidak ada (HTTP ${mr.status})`);
+        const man=await decryptJsonPayload(await mr.text(),cfg.encKey);
+        for(const c of (man.myCards||[]))await idbPut("myCards",c);
+        for(const m of (man.metas||[]))await idbPut("meta",m);
+        if(Array.isArray(man.savedRequests)){setSavedCustomRequests(Array.from(new Set([...man.savedRequests,...getSavedCustomRequests()])));renderSavedCustomRequests()}
+        const loc=new Set((await idbGetAll("images")).map(x=>x.id)); let dl=0;
+        for(const id of (man.imageIds||[])){
+          if(loc.has(id))continue;
+          const ir=await davFetch(`${cfg.folder}/images/${id}.enc`,{method:"GET"});
+          if(ir.ok){const obj=await decryptJsonPayload(await ir.text(),cfg.encKey);await idbPut("images",obj);dl++;logKoofr(`🔓 Foto (${dl}): ${obj.name}`)}
+        }
+        await refreshAll(); logKoofr(`SELESAI Pull! ${(man.myCards||[]).length} kartu, ${dl} foto baru.`); toast("Pull selesai!");
+      }catch(e){logKoofr(`Pull gagal: ${e.message}`)}
+    }
+    async function exportEncryptedBackup(){
+      const cfg=saveKoofrConfig(); if(!cfg.encKey)return toast("Isi Kode Enkripsi dulu!");
+      const payload={app:"PromptStudio",version:4,exportedAt:new Date().toISOString(),myCards:await idbGetAll("myCards"),images:await idbGetAll("images"),metas:await idbGetAll("meta"),savedRequests:getSavedCustomRequests()};
+      const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([await encryptJsonPayload(payload,cfg.encKey)],{type:"application/json"}));
+      a.download=`prompt-studio-${new Date().toISOString().slice(0,10)}.enc.json`; a.click(); toast("Backup diunduh.");
+    }
+    async function importFullVault(file){
+      try{
+        const raw=await file.text(), p=JSON.parse(raw);
+        const data=(p?.alg==="AES-256-GCM"&&p?.ct)?await decryptJsonPayload(raw,document.getElementById("koofrEncKey").value):p;
+        for(const c of (data.myCards||[]))await idbPut("myCards",c);
+        for(const i of (data.images||[]))await idbPut("images",i);
+        for(const m of (data.metas||[]))await idbPut("meta",m);
+        if(Array.isArray(data.savedRequests)){setSavedCustomRequests(Array.from(new Set([...data.savedRequests,...getSavedCustomRequests()])));renderSavedCustomRequests()}
+        await refreshAll(); toast("Import selesai!");
+      }catch(e){toast(`Import gagal: ${e.message}`)}
+    }
+
+    /* === GEMINI API BRIDGE === */
+    function loadGeminiConfigUI(){
+      const c=JSON.parse(secGet("ps2_gemini_cfg")||"{}");
+      if(c.key)document.getElementById("geminiKey").value=c.key;
+      if(c.model==="gemini-2.0-flash")c.model=MODEL_CHAIN[0];
+      if(c.model){const s=document.getElementById("geminiModelSelect");if([...s.options].some(o=>o.value===c.model))s.value=c.model;else{s.value="custom";document.getElementById("geminiCustomModel").value=c.model}}
+      updateGeminiStatusPill();
+    }
+    function getGeminiConfig(){const s=document.getElementById("geminiModelSelect").value,c=document.getElementById("geminiCustomModel").value.trim();return{key:document.getElementById("geminiKey").value.trim(),model:s==="custom"?(c||MODEL_CHAIN[0]):s}}
+    function updateGeminiStatusPill(){
+      const c=JSON.parse(secGet("ps2_gemini_cfg")||"{}"), d=document.getElementById("dotGemini"), p=document.getElementById("pillGemini");
+      if(c.key){d.className="dot ok";p.textContent=c.model||"Gemini Ready"}else{d.className="dot";p.textContent="Gemini API"}
+    }
+    function saveGeminiConfig(){const c=getGeminiConfig();secSet("ps2_gemini_cfg",JSON.stringify(c));updateGeminiStatusPill();logGemini(`Disimpan (${c.model}).`);toast("Gemini disimpan.")}
+    function clearGeminiConfig(){secSet("ps2_gemini_cfg",null);document.getElementById("geminiKey").value="";updateGeminiStatusPill();toast("Key dihapus.")}
+    function logGemini(m){const e=document.getElementById("geminiLog");e.style.display="block";e.textContent=`[${new Date().toLocaleTimeString()}] ${m}\n`+e.textContent}
+    window.GeminiBridge={
+      async generate(txt,sys="",json=false,images=[]){
+        const s=JSON.parse(secGet("ps2_gemini_cfg")||"{}"), key=s.key||document.getElementById("geminiKey").value.trim();
+        if(!key)throw new Error("Isi Gemini API Key dulu.");
+        const parts=[{text:txt},...images.map(d=>({inline_data:{mime_type:d.slice(5,d.indexOf(";")),data:d.split(",")[1]}}))];
+        const body={contents:[{role:"user",parts}],generationConfig:{temperature:0.9}};
+        if(json)body.generationConfig.responseMimeType="application/json";
+        if(sys)body.system_instruction={parts:[{text:sys}]};
+        const chain=[...new Set([s.model||MODEL_CHAIN[0],...MODEL_CHAIN])]; let last;
+        for(const m of chain){
+          const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(body)});
+          const d=await r.json().catch(()=>({}));
+          if(r.ok){if(m!==chain[0])logGemini(`Model utama tidak tersedia, memakai ${m}.`);return(d.candidates?.[0]?.content?.parts||[]).filter(p=>p.text&&!p.thought).map(p=>p.text).join("")}
+          last=new Error(d.error?.message||`HTTP ${r.status}`);
+          if(![404,429,503].includes(r.status)&&!/no longer|deprecat|not supported|shut ?down/i.test(last.message))throw last;
+          logGemini(`${m}: ${last.message.slice(0,90)} → coba model berikutnya.`);
+        }
+        throw last;
+      }
+    };
+    async function testGeminiConnection(){saveGeminiConfig();try{const t=performance.now(),r=await window.GeminiBridge.generate("Reply: OK");logGemini(`SUKSES (${Math.round(performance.now()-t)}ms): ${r}`);toast("Terhubung!")}catch(e){logGemini(e.message)}}
+    async function fetchGeminiModels(){
+      const {key,model}=getGeminiConfig(); if(!key)return logGemini("Isi API Key dulu.");
+      try{
+        const d=await(await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200",{headers:{"x-goog-api-key":key}})).json();
+        const rank=m=>{const i=MODEL_CHAIN.indexOf(m);return i<0?99:i};
+        const ms=(d.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")).map(m=>m.name.replace("models/","")).filter(m=>/^gemini-/.test(m)&&!/image|tts|live|audio|embedding|robotics/.test(m)).sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b));
+        const sel=document.getElementById("geminiModelSelect");
+        sel.innerHTML=ms.map(m=>`<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("")+`<option value="custom">Custom...</option>`;
+        if(ms.includes(model))sel.value=model;
+        logGemini(`${ms.length} model aktif dimuat.`); toast("Model diperbarui!");
+      }catch(e){logGemini(e.message)}
+    }
+
+    /* === KUNCI APLIKASI & PENYIMPANAN RAHASIA === */
+    const LOCK_KEY="ps2_lock",SESS_KEY="ps2_sess",BLOB_KEY="ps2_sec_blob",SECRET_KEYS=["ps2_koofr_cfg","ps2_gemini_cfg"],SEC={};
+    let LOCKPASS=null,lastTouch=Date.now(),lastSaved=0;
+    const lockCfg=()=>{try{return JSON.parse(localStorage.getItem(LOCK_KEY)||"null")}catch{return null}};
+    if(!lockCfg())SECRET_KEYS.forEach(k=>{const v=localStorage.getItem(k);if(v!==null)SEC[k]=v});
+    const secGet=k=>SEC[k]??null;
+    function secSet(k,v){if(v==null)delete SEC[k];else SEC[k]=v;secPersist(k)}
+    async function secPersist(k){
+      if(lockCfg()){if(LOCKPASS)localStorage.setItem(BLOB_KEY,await encryptJsonPayload(SEC,LOCKPASS))}
+      else if(SEC[k]==null)localStorage.removeItem(k); else localStorage.setItem(k,SEC[k]);
+    }
+    function saveSession(){lastSaved=Date.now();localStorage.setItem(SESS_KEY,JSON.stringify({p:LOCKPASS,t:Date.now()}))}
+    function touch(){lastTouch=Date.now();if(LOCKPASS&&lastTouch-lastSaved>15000)saveSession()}
+    function checkIdle(){const c=lockCfg();if(c&&LOCKPASS&&c.timeout&&Date.now()-lastTouch>c.timeout*60000)lockApp()}
+    function updateLockUI(){
+      const c=lockCfg(); document.getElementById("btnLockNow").style.display=document.getElementById("btnLockOff").style.display=c?"":"none";
+      document.getElementById("lockStatus").textContent=c?`Kunci aktif · otomatis ${c.timeout?`setelah ${c.timeout} menit tidak aktif`:"tidak terkunci sendiri"}.`:"Kunci belum aktif.";
+      if(c)document.getElementById("lockTimeout").value=String(c.timeout);
+    }
+    async function enableLock(){
+      const pw=document.getElementById("lockNewPass").value; if(pw.length<6)return toast("Password minimal 6 karakter.");
+      LOCKPASS=pw; localStorage.setItem(LOCK_KEY,JSON.stringify({timeout:+document.getElementById("lockTimeout").value,check:await encryptJsonPayload({ok:1},pw)}));
+      SECRET_KEYS.forEach(k=>localStorage.removeItem(k)); localStorage.setItem(BLOB_KEY,await encryptJsonPayload(SEC,pw));
+      saveSession(); document.getElementById("lockNewPass").value=""; updateLockUI(); toast("Kunci aplikasi aktif.");
+    }
+    function changeLockTimeout(){const c=lockCfg();if(!c)return;c.timeout=+document.getElementById("lockTimeout").value;localStorage.setItem(LOCK_KEY,JSON.stringify(c));updateLockUI()}
+    function disableLock(){
+      if(!lockCfg()||!LOCKPASS||!confirm("Matikan kunci? Login & key akan disimpan tanpa password aplikasi."))return;
+      SECRET_KEYS.forEach(k=>SEC[k]!=null&&localStorage.setItem(k,SEC[k]));
+      [LOCK_KEY,SESS_KEY,BLOB_KEY].forEach(k=>localStorage.removeItem(k)); LOCKPASS=null; updateLockUI(); toast("Kunci dimatikan.");
+    }
+    function showGate(){const g=document.getElementById("lockGate");g.style.display="flex";document.getElementById("lockInput").value="";setTimeout(()=>document.getElementById("lockInput").focus(),50)}
+    function lockApp(){
+      if(!lockCfg())return;
+      LOCKPASS=null; localStorage.removeItem(SESS_KEY); Object.keys(SEC).forEach(k=>delete SEC[k]);
+      ["koofrEncKey","koofrPass","koofrEmail","geminiKey"].forEach(id=>document.getElementById(id).value="");
+      document.querySelectorAll(".modal-backdrop.open").forEach(m=>closeModal(m.id));
+      updateGeminiStatusPill(); updateKoofrDot({}); showGate();
+    }
+    async function finishUnlock(pw){
+      const b=localStorage.getItem(BLOB_KEY); Object.keys(SEC).forEach(k=>delete SEC[k]);
+      if(b)Object.assign(SEC,await decryptJsonPayload(b,pw));
+      LOCKPASS=pw; lastTouch=Date.now(); saveSession();
+      document.getElementById("lockGate").style.display="none"; loadKoofrConfigUI(); loadGeminiConfigUI(); updateLockUI();
+    }
+    async function unlockApp(){
+      const c=lockCfg(),pw=document.getElementById("lockInput").value,err=document.getElementById("lockErr"); err.textContent="";
+      try{await decryptJsonPayload(c.check,pw)}catch{err.textContent="Password salah.";return}
+      try{await finishUnlock(pw)}catch(e){err.textContent=e.message}
+    }
+    async function initLock(){
+      const c=lockCfg(); if(!c){updateLockUI();loadKoofrConfigUI();loadGeminiConfigUI();return}
+      try{
+        const s=JSON.parse(localStorage.getItem(SESS_KEY)||"null");
+        if(s&&(!c.timeout||Date.now()-s.t<c.timeout*60000)){await decryptJsonPayload(c.check,s.p);await finishUnlock(s.p);return}
+      }catch{}
+      localStorage.removeItem(SESS_KEY); showGate();
+    }
+    ["pointerdown","keydown","touchstart","scroll"].forEach(ev=>addEventListener(ev,touch,{passive:true,capture:true}));
+    setInterval(checkIdle,30000); document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkIdle()});
+
+    /* === THEME, TAGS, COVER, BEFORE/AFTER === */
+    function applyTheme(p){const r=p==="auto"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):p;document.documentElement.dataset.theme=r;document.querySelector('meta[name=theme-color]')?.setAttribute("content",r==="light"?"#f4f5f9":"#090a0d")}
+    function setTheme(p){localStorage.setItem("ps2_theme",p);applyTheme(p)}
+    const clampRatio=i=>i&&i.w&&i.h?Math.min(1.6,Math.max(.75,i.w/i.h)):.8;
+    function fitHero(img){if(img.naturalWidth)img.parentElement.style.aspectRatio=Math.min(1.6,Math.max(.75,img.naturalWidth/img.naturalHeight))}
+    const findImg=id=>Object.values(state.imagesByKey).flat().find(x=>x.id===id);
+    const openLightboxId=id=>{const i=findImg(id);if(i)openLightbox(i.dataUrl)};
+    function coverOf(key){const imgs=state.imagesByKey[key]||[],id=state.metaByKey[key]?.coverId;return imgs.find(i=>i.id===id)||imgs[0]}
+    async function patchMeta(key,patch){
+      const cur=state.metaByKey[key]||{promptKey:key,favorite:false,note:""};
+      Object.assign(cur,patch,{updatedAt:Date.now()}); state.metaByKey[key]=cur; await idbPut("meta",cur);
+      renderCurrentView(); if(state.currentDetailKey===key)renderDetailGallery(key);
+    }
+    const setCover=(k,id)=>patchMeta(k,{coverId:id}).then(()=>toast("Thumbnail utama diganti."));
+    const normTags=a=>[...new Set((Array.isArray(a)?a:String(a||"").split(",")).map(t=>String(t).trim().toLowerCase().replace(/\s+/g," ")).filter(Boolean))].slice(0,12);
+    const parseJsonLoose=raw=>JSON.parse(raw.trim().replace(/^```(?:json)?\s*/i,"").replace(/```$/,"").trim());
+    function downscale(url,max=768){return new Promise(res=>{const i=new Image();i.onload=()=>{const r=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*r);c.height=Math.round(i.height*r);c.getContext("2d").drawImage(i,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.8))};i.onerror=()=>res(url);i.src=url})}
+    async function aiTagCard(c,useImg){
+      const cv=useImg?coverOf(c.key):null;
+      const sys='You name, tag and caption AI image prompts. Return ONLY JSON: {"title":"3-5 words, Title Case, English, no quotes","tags":["5-8 lowercase English tags covering style, outfit, lighting, lens, pose, mood"],"caption":"one short manja, flirty and teasing caption in casual Indonesian, first person (aku), spoken by the guy in the image to his boyfriend whom he calls kak (kakak), hinting at wanting cuddles, kisses, touch, being held close or taken further; playful innuendo is fine but never explicit or crude; max 14 words; at most one emoji; matching the outfit, pose and mood"}. Never mention real names.';
+      const o=parseJsonLoose(await window.GeminiBridge.generate(`Prompt:\n${c.text}`,sys,true,cv?[await downscale(cv.dataUrl)]:[]));
+      return {title:String(o.title||"").trim().slice(0,60),tags:normTags(o.tags),caption:String(o.caption||"").trim().slice(0,100)};
+    }
+    async function aiTagRename(){
+      const key=state.currentDetailKey; if(!key)return; const b=document.getElementById("btnAiTag"); b.disabled=true; b.textContent="✦ Memproses...";
+      try{
+        const r=await aiTagCard({key,text:document.getElementById("detailTextInput").value},document.getElementById("aiUseImg").checked);
+        if(r.title)document.getElementById("detailTitleInput").value=r.title;
+        if(r.caption)document.getElementById("detailCaption").value=r.caption;
+        const t=document.getElementById("detailTags"); t.value=normTags([...normTags(t.value),...r.tags]).join(", ");
+        toast("Judul, tag & caption terisi. Klik Simpan untuk menyimpan.");
+      }catch(e){toast(e.message)}finally{b.disabled=false;b.textContent="✦ Tag & Rename AI"}
+    }
+    async function aiTagAll(){
+      const todo=state.myCards.filter(c=>!(c.tags||[]).length||!c.caption); if(!todo.length)return toast("Semua kartu sudah punya tag & caption.");
+      if(!confirm(`AI akan memberi tag & caption ke ${todo.length} kartu dan mengganti judul yang masih otomatis (CARD-xxx / Ref #). Lanjut?`))return;
+      const b=document.getElementById("btnAiAll"); b.disabled=true; let n=0;
+      try{
+        for(const c of todo){
+          b.textContent=`✦ ${++n}/${todo.length}`; const r=await aiTagCard(c,true); if(!(c.tags||[]).length)c.tags=r.tags; if(!c.caption)c.caption=r.caption;
+          if(r.title&&/^(CARD-\d+|Kartu Manual|Ref #.*)$/.test(c.title||""))c.title=r.title;
+          c.updatedAt=Date.now(); await idbPut("myCards",c);
+        }
+        toast("AI Tag selesai.");
+      }catch(e){toast(`Berhenti di ${n}/${todo.length}: ${e.message}`)}
+      finally{b.disabled=false;b.textContent="✦ AI Tag Semua";renderQuickChips();renderCurrentView()}
+    }
+
+    async function aiCaptionAll(){
+      const all=state.myCards; if(!all.length)return toast("Belum ada kartu.");
+      if(!confirm(`AI akan membuat ulang caption untuk ${all.length} kartu (caption lama diganti). Lanjut?`))return;
+      const b=document.getElementById("btnAiCap"); b.disabled=true; let n=0;
+      try{
+        for(const c of all){
+          b.textContent=`✦ ${++n}/${all.length}`; const r=await aiTagCard(c,true);
+          if(r.caption){c.caption=r.caption;c.updatedAt=Date.now();await idbPut("myCards",c)}
+        }
+        toast("Caption selesai.");
+      }catch(e){toast(`Berhenti di ${n}/${all.length}: ${e.message}`)}
+      finally{b.disabled=false;b.textContent="✦ Caption Ulang Semua";renderCurrentView()}
+    }
+
+    /* === EVENTS & BOOT === */
+    const openModal=(id)=>document.getElementById(id).classList.add("open");
+    function closeModal(id){document.getElementById(id).classList.remove("open");if(id==="detailModal")state.currentDetailKey=null;if(id==="refDetailModal")state.currentRefKey=null}
+    function saveSourceSettings(){localStorage.setItem("ps2_repo_files",document.getElementById("repoFilesInput").value);localStorage.setItem("ps2_compress",document.getElementById("compressImgCheck").checked?"1":"0");closeModal("sourcesModal");reloadRepoFiles()}
+    function toast(m){const w=document.getElementById("toastWrap"),e=document.createElement("div");e.className="toast";e.textContent=m;w.appendChild(e);setTimeout(()=>e.remove(),3000)}
+
+    let _st;document.getElementById("searchInput").addEventListener("input",()=>{clearTimeout(_st);_st=setTimeout(renderCurrentView,180)});
+    document.getElementById("refSourceFilter").addEventListener("change",renderCurrentView);
+    document.getElementById("mineMediaFilter").addEventListener("change",renderCurrentView);
+    document.getElementById("sortOrder").addEventListener("change",renderCurrentView);
+    document.getElementById("suggestCustomRequest").addEventListener("input",e=>{localStorage.setItem("ps2_last_custom_req",e.target.value);renderSavedCustomRequests()});
+    document.getElementById("txtFileInput").addEventListener("change",e=>{if(e.target.files.length)handleTxtFiles(e.target.files);e.target.value=""});
+    document.getElementById("quickCardImgInput").addEventListener("change",e=>{if(state.quickUploadTargetKey&&e.target.files.length)addImagesToPrompt(state.quickUploadTargetKey,e.target.files);e.target.value=""});
+    document.getElementById("modalImgInput").addEventListener("change",e=>{if(state.currentDetailKey&&e.target.files.length)addImagesToPrompt(state.currentDetailKey,e.target.files);e.target.value=""});
+    document.getElementById("importVaultInput").addEventListener("change",e=>{if(e.target.files[0])importFullVault(e.target.files[0]);e.target.value=""});
+
+    const gd=document.getElementById("globalFileDrop");
+    gd.addEventListener("dragover",e=>{e.preventDefault();gd.classList.add("dragover")});
+    gd.addEventListener("dragleave",()=>gd.classList.remove("dragover"));
+    gd.addEventListener("drop",e=>{e.preventDefault();gd.classList.remove("dragover");const f=Array.from(e.dataTransfer.files).filter(x=>/\.(txt|js)$/i.test(x.name));if(f.length)handleTxtFiles(f)});
+
+    const md=document.getElementById("modalDropzone");
+    md.addEventListener("dragover",e=>{e.preventDefault();md.classList.add("dragover")});
+    md.addEventListener("dragleave",()=>md.classList.remove("dragover"));
+    md.addEventListener("drop",e=>{e.preventDefault();md.classList.remove("dragover");if(state.currentDetailKey&&e.dataTransfer.files.length)addImagesToPrompt(state.currentDetailKey,e.dataTransfer.files)});
+
+    window.addEventListener("paste",e=>{if(!state.currentDetailKey)return;const f=Array.from(e.clipboardData?.items||[]).filter(i=>i.type.startsWith("image/")).map(i=>i.getAsFile()).filter(Boolean);if(f.length)addImagesToPrompt(state.currentDetailKey,f)});
+    document.querySelectorAll(".modal-backdrop").forEach(b=>b.addEventListener("click",e=>{if(e.target===b)closeModal(b.id)}));
+    window.addEventListener("keydown",e=>{if(e.key==="Escape"){document.getElementById("lightbox").classList.remove("open");document.querySelectorAll(".modal-backdrop.open").forEach(m=>closeModal(m.id))}});
+
+    (async function init(){
+      document.getElementById("themeSelect").value=localStorage.getItem("ps2_theme")||"auto";
+      matchMedia("(prefers-color-scheme: light)").addEventListener("change",()=>{if((localStorage.getItem("ps2_theme")||"auto")==="auto")applyTheme("auto")});
+      document.getElementById("repoFilesInput").value=getConfiguredRepoFiles().join("\n");
+      document.getElementById("compressImgCheck").checked=localStorage.getItem("ps2_compress")!=="0";
+      document.getElementById("suggestCustomRequest").value=localStorage.getItem("ps2_last_custom_req")||"";
+      renderQuickChips(); updateSuggestLockTemplate(); renderSavedCustomRequests(); initLock();
+      await openDB(); await refreshAll();
+    })();
+  </script>
+</body>
+</html>

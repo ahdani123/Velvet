@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>PromptStudio Split — Video Playlist + Gallery</title>
+  <style>
+    :root {
+      --bg:#090a0d; --bar:#12141c; --border:rgba(255,255,255,.1);
+      --text:#eef0f6; --muted:#949bb0; --accent:#f59e0b; --cyan:#22d3ee;
+      --top-h: 44dvh;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;height:100dvh;overflow:hidden;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif}
+
+    .app{display:flex;flex-direction:column;height:100dvh;width:100%}
+
+    /* Top Bar */
+    .top-ctrl{
+      display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;
+      padding:6px 10px;background:var(--bar);border-bottom:1px solid var(--border);flex-shrink:0;
+    }
+    .grp{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+    .btn{
+      background:#1a1d28;border:1px solid var(--border);color:var(--text);
+      padding:6px 10px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;
+      display:inline-flex;align-items:center;gap:5px;
+    }
+    .btn.active{background:rgba(245,158,11,.18);border-color:rgba(245,158,11,.5);color:#fbbf24}
+    .btn.cyan{background:rgba(34,211,238,.14);border-color:rgba(34,211,238,.4);color:var(--cyan)}
+
+    /* Top Pane (Video Playlist or X.com) */
+    .top-pane{
+      height:var(--top-h);min-height:140px;max-height:78dvh;
+      position:relative;background:#000;display:flex;flex-direction:column;flex-shrink:0;overflow:hidden;
+    }
+    .video-stage{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;background:#000}
+    video{width:100%;height:100%;object-fit:contain;background:#000}
+
+    .empty-video{
+      text-align:center;padding:16px;color:var(--muted);font-size:13px;
+      display:flex;flex-direction:column;align-items:center;gap:10px;
+    }
+
+    .player-bar{
+      display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;
+      padding:6px 10px;background:#0e1016;border-top:1px solid var(--border);flex-shrink:0;
+    }
+    .now-playing{font-size:11.5px;color:var(--muted);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+    /* Playlist Drawer Overlay inside Top Pane */
+    .playlist-drawer{
+      position:absolute;inset:0 0 42px 0;background:rgba(11,13,18,.94);backdrop-filter:blur(6px);
+      z-index:10;display:none;flex-direction:column;padding:10px;overflow-y:auto;gap:6px;
+    }
+    .playlist-drawer.open{display:flex}
+    .pl-item{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      padding:8px 10px;border-radius:8px;background:#161923;border:1px solid var(--border);font-size:12.5px;cursor:pointer;
+    }
+    .pl-item.playing{border-color:var(--accent);background:rgba(245,158,11,.12);color:#fde68a}
+    .pl-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+
+    /* X.com / Web Mode inside Top Pane */
+    .x-pane{display:none;flex-direction:column;height:100%;background:#0c0e14}
+    .x-pane.active{display:flex}
+    .x-bar{display:flex;gap:6px;padding:7px 10px;background:#12151f;border-bottom:1px solid var(--border)}
+    .x-bar input{flex:1;min-width:0;background:#090a0d;border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:8px;font-size:12.5px;outline:none}
+    .x-info{padding:12px;font-size:12.5px;color:var(--muted);line-height:1.5;overflow-y:auto}
+    .x-frame{width:100%;flex:1;border:none;background:#000;display:none}
+
+    /* Divider Handle */
+    .divider{
+      height:22px;background:var(--bar);border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+      display:flex;align-items:center;justify-content:space-between;padding:0 10px;flex-shrink:0;
+      touch-action:none;cursor:ns-resize;user-select:none;font-size:11px;color:var(--muted);
+    }
+    .grip{width:46px;height:4px;border-radius:999px;background:rgba(255,255,255,.28)}
+
+    /* Bottom Pane: PromptStudio confined to remaining half */
+    .bottom-pane{flex:1;min-height:120px;position:relative;background:var(--bg)}
+    .bottom-pane iframe{width:100%;height:100%;border:none;display:block}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Mode Switch & Split Ratios -->
+    <div class="top-ctrl">
+      <div class="grp">
+        <button class="btn active" id="modeVidBtn" onclick="setTopMode('video')">🎬 Video Playlist</button>
+        <button class="btn" id="modeXBtn" onclick="setTopMode('x')">𝕏 Buka X.com</button>
+      </div>
+      <div class="grp">
+        <button class="btn" onclick="setRatio('35dvh')">35%</button>
+        <button class="btn" onclick="setRatio('46dvh')">50%</button>
+        <button class="btn" onclick="setRatio('62dvh')">65%</button>
+      </div>
+    </div>
+
+    <!-- TOP PANE -->
+    <section class="top-pane" id="topPane">
+      <!-- Mode 1: Single Video Player with Playlist -->
+      <div id="videoPane" style="display:flex;flex-direction:column;height:100%;">
+        <div class="video-stage">
+          <div class="empty-video" id="emptyVid">
+            <div>Pilih 1 atau banyak video dari HP untuk diputar berulang / gantian.</div>
+            <button class="btn cyan" onclick="document.getElementById('vidInput').click()">+ Pilih Video dari HP</button>
+          </div>
+          <video id="mainVideo" controls playsinline style="display:none;"></video>
+
+          <!-- Playlist Overlay -->
+          <div class="playlist-drawer" id="plDrawer">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+              <strong style="font-size:12.5px;">Daftar Putar Video</strong>
+              <button class="btn" onclick="clearPlaylist()" style="padding:4px 8px;color:#fca5a5;">Kosongkan</button>
+            </div>
+            <div id="plItems" style="display:flex;flex-direction:column;gap:6px;"></div>
+          </div>
+        </div>
+
+        <div class="player-bar">
+          <div class="grp">
+            <input type="file" id="vidInput" accept="video/*" multiple hidden />
+            <button class="btn" onclick="document.getElementById('vidInput').click()">+ Video</button>
+            <button class="btn" onclick="prevVideo()">⏮</button>
+            <button class="btn" onclick="nextVideo()">⏭</button>
+            <button class="btn active" id="loopModeBtn" onclick="cycleLoopMode()">🔁 Gantian</button>
+          </div>
+          <div class="grp">
+            <span class="now-playing" id="nowPlayingText">Belum ada video</span>
+            <button class="btn" onclick="togglePlaylistDrawer()">📋 (<span id="plCount">0</span>)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode 2: X.com / Embed Link -->
+      <div class="x-pane" id="xPane">
+        <div class="x-bar">
+          <input type="url" id="xUrlInput" placeholder="Tempel link post X (x.com/.../status/123) atau URL..." value="https://x.com" />
+          <button class="btn cyan" onclick="loadXUrl()">Buka</button>
+          <button class="btn" onclick="window.open(document.getElementById('xUrlInput').value || 'https://x.com','_blank')">↗ Tab</button>
+        </div>
+        <div class="x-info" id="xInfoBox">
+          <strong>Info X.com di Browser:</strong><br/>
+          • <strong>Feed utama <code>x.com</code></strong> memblokir tampilan di dalam frame halaman lain (aturan keamanan X). Klik tombol <strong>↗ Tab</strong> untuk membuka di tab/app X, lalu pakai <strong>Split Screen bawaan HP</strong> (atas X, bawah PromptStudio).<br/>
+          • <strong>Link satu postingan X</strong> (contoh: <code>https://x.com/user/status/123456789</code>) bisa langsung ditempel di atas lalu klik <strong>Buka</strong> agar tampil langsung di kotak ini!
+        </div>
+        <iframe class="x-frame" id="xFrame" sandbox="allow-scripts allow-same-origin allow-popups"></iframe>
+      </div>
+    </section>
+
+    <!-- Draggable Divider -->
+    <div class="divider" id="dragDivider">
+      <span>⬇ PromptStudio (Full View dibatasi setengah layar)</span>
+      <div class="grip"></div>
+      <div style="display:flex;gap:6px;">
+        <input type="file" id="htmlFileInput" accept=".html,.htm" hidden />
+        <button class="btn" style="padding:2px 8px;font-size:11px;" onclick="document.getElementById('htmlFileInput').click()">📂 Pilih HTML</button>
+      </div>
+    </div>
+
+    <!-- BOTTOM PANE (Confined Iframe -> Full View / Lightbox stays inside bottom half!) -->
+    <section class="bottom-pane">
+      <iframe id="galleryFrame" src="./index.html"></iframe>
+    </section>
+  </div>
+
+  <script>
+    const videoEl = document.getElementById("mainVideo");
+    const emptyVid = document.getElementById("emptyVid");
+    let playlist = [];
+    let currentIdx = 0;
+    let loopMode = "all"; // "all" (gantian), "one" (ulang 1), "shuffle" (acak)
+
+    function setTopMode(mode) {
+      document.getElementById("modeVidBtn").classList.toggle("active", mode === "video");
+      document.getElementById("modeXBtn").classList.toggle("active", mode === "x");
+      document.getElementById("videoPane").style.display = mode === "video" ? "flex" : "none";
+      document.getElementById("xPane").classList.toggle("active", mode === "x");
+    }
+
+    function setRatio(val) {
+      document.documentElement.style.setProperty("--top-h", val);
+    }
+
+    // Video Playlist Logic
+    document.getElementById("vidInput").addEventListener("change", (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      const wasEmpty = playlist.length === 0;
+      for (const f of files) {
+        playlist.push({ name: f.name, url: URL.createObjectURL(f) });
+      }
+      renderPlaylist();
+      if (wasEmpty) playIndex(0);
+      e.target.value = "";
+    });
+
+    function playIndex(idx) {
+      if (!playlist.length) return;
+      currentIdx = (idx + playlist.length) % playlist.length;
+      const item = playlist[currentIdx];
+      emptyVid.style.display = "none";
+      videoEl.style.display = "block";
+      videoEl.src = item.url;
+      videoEl.play().catch(() => {});
+      document.getElementById("nowPlayingText").textContent = `${currentIdx + 1}/${playlist.length} · ${item.name}`;
+      renderPlaylist();
+    }
+
+    function nextVideo() {
+      if (!playlist.length) return;
+      if (loopMode === "shuffle" && playlist.length > 1) {
+        let r = currentIdx;
+        while (r === currentIdx) r = Math.floor(Math.random() * playlist.length);
+        return playIndex(r);
+      }
+      playIndex(currentIdx + 1);
+    }
+
+    function prevVideo() {
+      if (playlist.length) playIndex(currentIdx - 1);
+    }
+
+    videoEl.addEventListener("ended", () => {
+      if (loopMode === "one") {
+        videoEl.currentTime = 0;
+        videoEl.play().catch(() => {});
+      } else {
+        nextVideo();
+      }
+    });
+
+    function cycleLoopMode() {
+      const btn = document.getElementById("loopModeBtn");
+      if (loopMode === "all") {
+        loopMode = "one";
+        btn.textContent = "🔂 Ulang 1";
+      } else if (loopMode === "one") {
+        loopMode = "shuffle";
+        btn.textContent = "🔀 Acak";
+      } else {
+        loopMode = "all";
+        btn.textContent = "🔁 Gantian";
+      }
+    }
+
+    function togglePlaylistDrawer() {
+      document.getElementById("plDrawer").classList.toggle("open");
+    }
+
+    function renderPlaylist() {
+      document.getElementById("plCount").textContent = playlist.length;
+      const wrap = document.getElementById("plItems");
+      if (!playlist.length) {
+        wrap.innerHTML = `<div style="font-size:12px;color:var(--muted);">Belum ada video.</div>`;
+        return;
+      }
+      wrap.innerHTML = playlist.map((p, i) => `
+        <div class="pl-item ${i === currentIdx ? "playing" : ""}" onclick="playIndex(${i});togglePlaylistDrawer();">
+          <span class="pl-name">${i + 1}. ${p.name.replace(/</g,"&lt;")}</span>
+          <button class="btn" style="padding:2px 7px;" onclick="removeFromPlaylist(${i}, event)">✕</button>
+        </div>
+      `).join("");
+    }
+
+    function removeFromPlaylist(i, ev) {
+      ev.stopPropagation();
+      URL.revokeObjectURL(playlist[i].url);
+      playlist.splice(i, 1);
+      if (!playlist.length) {
+        videoEl.pause(); videoEl.removeAttribute("src"); videoEl.style.display = "none";
+        emptyVid.style.display = "flex";
+        document.getElementById("nowPlayingText").textContent = "Belum ada video";
+      } else if (i <= currentIdx) {
+        playIndex(Math.max(0, currentIdx - 1));
+      }
+      renderPlaylist();
+    }
+
+    function clearPlaylist() {
+      playlist.forEach(p => URL.revokeObjectURL(p.url));
+      playlist = [];
+      videoEl.pause(); videoEl.removeAttribute("src"); videoEl.style.display = "none";
+      emptyVid.style.display = "flex";
+      document.getElementById("nowPlayingText").textContent = "Belum ada video";
+      renderPlaylist();
+    }
+
+    // X.com / Embed Loader
+    function loadXUrl() {
+      const raw = document.getElementById("xUrlInput").value.trim();
+      const frame = document.getElementById("xFrame");
+      const info = document.getElementById("xInfoBox");
+      const statusMatch = raw.match(/(?:x\.com|twitter\.com)\/[^/]+\/status\/(\d+)/i);
+
+      if (statusMatch) {
+        info.style.display = "none";
+        frame.style.display = "block";
+        frame.src = `https://platform.twitter.com/embed/Tweet.html?id=${statusMatch[1]}&theme=dark`;
+      } else if (/^https?:\/\/(www\.)?(x|twitter)\.com\/?$/i.test(raw)) {
+        frame.style.display = "none";
+        info.style.display = "block";
+      } else if (raw) {
+        info.style.display = "none";
+        frame.style.display = "block";
+        frame.src = raw;
+      }
+    }
+
+    // Optional Load Local HTML into Bottom Pane
+    document.getElementById("htmlFileInput").addEventListener("change", (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      document.getElementById("galleryFrame").src = URL.createObjectURL(f);
+      e.target.value = "";
+    });
+
+    // Touch/Mouse Drag Resize Divider
+    const divider = document.getElementById("dragDivider");
+    let dragging = false;
+    divider.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("button")) return;
+      dragging = true;
+      divider.setPointerCapture(e.pointerId);
+    });
+    divider.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const pct = Math.min(75, Math.max(20, (e.clientY / window.innerHeight) * 100));
+      setRatio(pct.toFixed(1) + "dvh");
+    });
+    divider.addEventListener("pointerup", () => { dragging = false; });
+  </script>
+</body>
+</html>
