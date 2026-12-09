@@ -164,6 +164,11 @@
     .lb-fav.on{background:var(--accent);color:#090a0d;border-color:transparent}
     .lightbox.canfav .lb-fav{display:grid}
     .fav-grid{grid-column:1/-1}
+    .kchip{display:inline-flex;align-items:center;gap:4px;padding:3px 6px;border-radius:999px;border:1px solid var(--border);background:var(--tint)}
+    .kchip.on{border-color:rgba(245,158,11,.45);background:var(--accent-soft)}
+    .kchip input[type=text]{background:transparent;border:none;padding:2px;font-size:12px;color:var(--text);outline:none;width:auto;min-width:3ch}
+    .kchip input[type=checkbox]{width:auto;margin:0}
+    .kchip button{background:none;border:none;color:var(--text-muted);cursor:pointer;padding:0 2px;font-size:14px}
     .grid.mine-grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
     .card.mini{padding:8px;gap:6px}
     .mini-img{position:relative;aspect-ratio:3/4;border-radius:9px;overflow:hidden;background:var(--tint);border:1px solid var(--border);cursor:pointer}
@@ -412,35 +417,16 @@
         </div>
 
         <div class="field">
-          <label>Request Khusus Kamu (Tersimpan Otomatis)</label>
+          <label>Poin Prompt (satu kata/frasa per poin, centang yang dipakai)</label>
+          <div id="keepList" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
           <div style="display:flex;gap:7px;flex-wrap:wrap;">
-            <input type="text" id="suggestCustomRequest" style="flex:1;min-width:200px;" placeholder="Misal: sheer putih, pose duduk, lampu biru, 85mm..." />
-            <button class="btn btn-sm btn-cyan" type="button" onclick="saveCurrentCustomRequest()">💾 Simpan Request</button>
-            <button class="btn btn-sm" type="button" onclick="clearCustomRequestInput()">✕</button>
+            <input type="text" id="keepNew" style="flex:1;min-width:200px;" placeholder="Tambah poin: sheer putih, pose duduk, lampu biru, 85mm..." onkeydown="if(event.key==='Enter'){event.preventDefault();keepAdd()}" />
+            <button class="btn btn-sm btn-cyan" type="button" onclick="keepAdd()">+ Tambah</button>
+            <button class="btn btn-sm" type="button" onclick="keepReset()" title="Kembalikan ke bawaan">↺ Bawaan</button>
           </div>
-          <div class="saved-req-bar" id="savedRequestsWrap"></div>
-          <label style="display:flex;align-items:center;gap:8px;font-weight:400;margin-top:4px;cursor:pointer;"><input type="checkbox" id="customAffectsLock" checked style="width:auto;" /> Request khusus boleh mengubah bagian Keep (wajah, rambut, kacamata, badan)</label>
+          <small>Identitas, kamera, dan request semua digabung di sini. Pisahkan dengan koma agar jadi poin sendiri-sendiri. Gemini yang merangkai dan menyesuaikan jika ada yang kurang jelas.</small>
+          <textarea id="suggestLockText" hidden></textarea>
         </div>
-
-        <details open style="border:1px solid var(--border);border-radius:9px;padding:10px 12px;">
-          <summary style="cursor:pointer;font-size:12.5px;font-weight:600;color:var(--text-muted);">🔒 Lock Identitas &amp; Tag Detail Akhir</summary>
-          <div class="field" style="margin-top:10px;">
-            <label>Bagian Keep (centang yang dipakai, teks bisa diedit)</label>
-            <div id="keepList" style="display:flex;flex-direction:column;gap:6px;"></div>
-            <div style="display:flex;gap:7px;">
-              <input type="text" id="keepNew" placeholder="Tambah poin Keep baru, lalu Enter..." style="flex:1;" onkeydown="if(event.key==='Enter'){event.preventDefault();keepAdd()}" />
-              <button class="btn btn-sm btn-cyan" type="button" onclick="keepAdd()">+ Tambah</button>
-              <button class="btn btn-sm" type="button" onclick="keepReset()" title="Kembalikan ke bawaan">↺</button>
-            </div>
-            <textarea id="suggestLockText" hidden></textarea>
-            <label>Tag Detail Akhir Wajib (Kamera, Dinding Polos, Pori-Pori Kulit)</label>
-            <input type="text" id="suggestSuffixText" value="Camera at chest height, 85mm, cropped at mid-thigh. Plain dark wall, no detail. Photorealistic, natural skin texture, visible pores." />
-            <label style="display:flex;align-items:center;gap:8px;margin-top:4px;cursor:pointer;">
-              <input type="checkbox" id="enforceLockCheck" checked style="width:auto;" />
-              Kunci otomatis kalimat awal &amp; tag detail akhir jika terlewat oleh Gemini
-            </label>
-          </div>
-        </details>
 
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           <button class="btn btn-primary" id="btnRunSuggest" onclick="generatePromptSuggestions()">✦ Generate Saran Prompt</button>
@@ -1049,41 +1035,33 @@
     /* === SAVED CUSTOM REQUESTS & GEMINI SUGGEST === */
     function getSavedCustomRequests(){try{const a=JSON.parse(localStorage.getItem("ps2_saved_requests")||"[]");return Array.isArray(a)?a:[]}catch{return[]}}
     function setSavedCustomRequests(a){localStorage.setItem("ps2_saved_requests",JSON.stringify(a))}
-    function renderSavedCustomRequests(){
-      const w=document.getElementById("savedRequestsWrap"), list=getSavedCustomRequests(), cur=document.getElementById("suggestCustomRequest").value.trim();
-      if(!list.length){w.innerHTML=`<span style="font-size:11.5px;color:var(--text-dim);">Belum ada request tersimpan.</span>`;return}
-      w.innerHTML=`<span style="font-size:11.5px;color:var(--text-dim);">Tersimpan:</span>`+list.map((r,i)=>
-        `<span class="saved-req-chip ${cur===r?"active":""}" onclick="applySavedRequest(${i})"><span class="txt">${escapeHtml(r)}</span><span class="saved-req-del" onclick="deleteSavedRequest(${i},event)">×</span></span>`
-      ).join("");
-    }
-    function saveCurrentCustomRequest(){
-      const v=document.getElementById("suggestCustomRequest").value.trim(); if(!v)return toast("Ketik request dulu.");
-      const list=getSavedCustomRequests().filter(x=>x!==v); list.unshift(v);
-      setSavedCustomRequests(list); localStorage.setItem("ps2_last_custom_req",v); renderSavedCustomRequests(); toast("Request disimpan!");
-    }
-    function applySavedRequest(i){const l=getSavedCustomRequests();if(l[i]!==undefined){document.getElementById("suggestCustomRequest").value=l[i];localStorage.setItem("ps2_last_custom_req",l[i]);renderSavedCustomRequests()}}
-    function deleteSavedRequest(i,e){e.stopPropagation();const l=getSavedCustomRequests();l.splice(i,1);setSavedCustomRequests(l);renderSavedCustomRequests()}
-    function clearCustomRequestInput(){document.getElementById("suggestCustomRequest").value="";localStorage.removeItem("ps2_last_custom_req");renderSavedCustomRequests()}
+    function renderSavedCustomRequests(){}
 
     let KEEP=[];
-    const keepKey=m=>"ps2_keep_"+m, curMode=()=>document.getElementById("suggestGenderMode").value;
-    const keepSplit=t=>(String(t).match(/[^.!?]+[.!?]+/g)||[String(t)]).map(x=>x.trim()).filter(Boolean);
+    const DEFAULT_SUFFIX="Camera at chest height, 85mm, cropped at mid-thigh. Plain dark wall, no detail. Photorealistic, natural skin texture, visible pores.";
+    const keepKey=m=>"ps2_pts_"+m, curMode=()=>document.getElementById("suggestGenderMode").value;
+    const splitPhrases=t=>String(t).split(/[.,;\n]+/).map(x=>x.trim()).filter(Boolean);
     function loadKeep(mode){
       try{const a=JSON.parse(localStorage.getItem(keepKey(mode))||"null");if(Array.isArray(a)&&a.length)return a}catch{}
-      return keepSplit(LOCK_PRESETS[mode]||LOCK_PRESETS.male).map(t=>({t,on:true}));
+      const suffix=splitPhrases(DEFAULT_SUFFIX).map(t=>({t,on:true}));
+      try{const o=JSON.parse(localStorage.getItem("ps2_keep_"+mode)||"null");if(Array.isArray(o)&&o.length)return[...o.flatMap(k=>splitPhrases(k.t).map(t=>({t,on:k.on!==false}))),...suffix]}catch{}
+      return[...splitPhrases(LOCK_PRESETS[mode]||LOCK_PRESETS.male).map(t=>({t,on:true})),...suffix];
     }
     function getKeepAll(){const o={};["male","fem"].forEach(m=>{try{const a=JSON.parse(localStorage.getItem(keepKey(m))||"null");if(Array.isArray(a))o[m]=a}catch{}});return o}
     function setKeepAll(o){["male","fem"].forEach(m=>{if(o&&Array.isArray(o[m]))localStorage.setItem(keepKey(m),JSON.stringify(o[m]))});updateSuggestLockTemplate()}
-    function syncKeepText(){document.getElementById("suggestLockText").value=KEEP.filter(k=>k.on&&k.t.trim()).map(k=>k.t.trim()).join(" ")}
+    function syncKeepText(){document.getElementById("suggestLockText").value=KEEP.filter(k=>k.on&&k.t.trim()).map(k=>k.t.trim()).join(", ")}
     function saveKeep(){localStorage.setItem(keepKey(curMode()),JSON.stringify(KEEP));syncKeepText()}
     function renderKeep(){
-      document.getElementById("keepList").innerHTML=KEEP.map((k,i)=>`<div style="display:flex;gap:6px;align-items:center;"><input type="checkbox" style="width:auto;" ${k.on?"checked":""} onchange="keepToggle(${i},this.checked)" /><input type="text" value="${escapeHtml(k.t)}" style="flex:1;" onchange="keepEdit(${i},this.value)" /><button class="icon-btn" type="button" onclick="keepDel(${i})" title="Hapus">×</button></div>`).join("")||`<small>Belum ada poin Keep.</small>`;
+      document.getElementById("keepList").innerHTML=KEEP.map((k,i)=>`<span class="kchip ${k.on?"on":""}"><input type="checkbox" ${k.on?"checked":""} onchange="keepToggle(${i},this.checked)" /><input type="text" value="${escapeHtml(k.t)}" size="${Math.max(4,k.t.length)}" oninput="this.size=Math.max(4,this.value.length)" onchange="keepEdit(${i},this.value)" /><button type="button" onclick="keepDel(${i})" title="Hapus">×</button></span>`).join("")||`<small>Belum ada poin.</small>`;
     }
-    function keepToggle(i,v){KEEP[i].on=v;saveKeep()}
+    function keepToggle(i,v){KEEP[i].on=v;saveKeep();renderKeep()}
     function keepEdit(i,v){KEEP[i].t=v.trim();saveKeep()}
     function keepDel(i){KEEP.splice(i,1);saveKeep();renderKeep()}
-    function keepAdd(){const el=document.getElementById("keepNew"),t=el.value.trim();if(!t)return;KEEP.push({t,on:true});el.value="";saveKeep();renderKeep();toast("Poin Keep disimpan.")}
-    function keepReset(){if(!confirm("Kembalikan poin Keep ke bawaan? Tambahan kamu akan hilang."))return;localStorage.removeItem(keepKey(curMode()));updateSuggestLockTemplate()}
+    function keepAdd(){
+      const el=document.getElementById("keepNew"),ph=String(el.value).split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean); if(!ph.length)return;
+      ph.forEach(t=>KEEP.push({t,on:true})); el.value=""; saveKeep(); renderKeep(); toast(`${ph.length} poin disimpan.`);
+    }
+    function keepReset(){if(!confirm("Kembalikan poin ke bawaan? Tambahan kamu akan hilang."))return;localStorage.removeItem(keepKey(curMode()));localStorage.removeItem("ps2_keep_"+curMode());updateSuggestLockTemplate()}
     function updateSuggestLockTemplate(){KEEP=loadKeep(curMode());renderKeep();syncKeepText()}
     function openSuggestFromCurrent(){const c=state.myCards.find(x=>x.key===state.currentDetailKey);closeModal("detailModal");openSuggestModal(c||null)}
     function openSuggestModal(basis){
@@ -1099,35 +1077,25 @@
     }
     function clearSuggestBasis(){state.suggestBasisPrompt=null;document.getElementById("suggestBasisBox").style.display="none";document.getElementById("btnClearBasis").style.display="none"}
 
-    function enforcePromptTags(raw,lock,suffix){
-      let out=(raw||"").trim(); const n=s=>s.toLowerCase().replace(/\s+/g," ").trim();
-      if(!n(out).startsWith(n(lock).slice(0,40)))out=`${lock.trim()} ${out.replace(/^(keep the face[^.]*\.\s*|same face[^.]*\.\s*)/i,"").trim()}`;
-      if(suffix&&!n(out).includes(n(suffix).replace(/\.$/,"").slice(-24)))out=`${out.replace(/\.+$/,"")}. ${suffix.trim()}`;
-      return out;
-    }
     async function generatePromptSuggestions(){
       const btn=document.getElementById("btnRunSuggest"), st=document.getElementById("suggestStatusText"), resEl=document.getElementById("suggestResults");
-      const lockText=document.getElementById("suggestLockText").value.trim(), suffixText=document.getElementById("suggestSuffixText").value.trim();
-      const enforce=document.getElementById("enforceLockCheck").checked, theme=document.getElementById("suggestTheme").value;
-      const count=parseInt(document.getElementById("suggestCount").value,10)||3, req=document.getElementById("suggestCustomRequest").value.trim();
-      const affect=!!req&&document.getElementById("customAffectsLock").checked;
+      const pts=KEEP.filter(k=>k.on&&k.t.trim()).map(k=>k.t.trim()), theme=document.getElementById("suggestTheme").value;
+      const count=parseInt(document.getElementById("suggestCount").value,10)||3;
       const pool=state.refPrompts.slice(0,80), ex=[];
       if(pool.length){ex.push(pool[Math.floor(Math.random()*pool.length)].text);ex.push(pool[Math.floor(Math.random()*pool.length)].text)}
       const sys=`You are an expert editorial AI image prompt writer.
 RULES:
-1. ${lockText?`EVERY prompt starts with this KEEP clause (face, identity, glasses, hair, body build): "${lockText}"`:"There is no KEEP clause: describe the subject freely."}
-${affect?'2. The user\'s special request MAY override parts of the KEEP clause (e.g. hair colour, glasses, body details). If it does, rewrite the KEEP clause minimally to match and return it in "lock"; otherwise return "lock" unchanged. Never alter anything the request does not mention.':'2. NEVER change the KEEP clause or the body build (never muscular, bulky, broad-shouldered).'}
-3. Vary wardrobe, pose, lighting mood, and framing, and ALWAYS end every prompt with camera/lens, plain wall background and realism tags (like: "${suffixText}").
-4. Return ONLY JSON: {"lock":"the KEEP clause used","items":[${count} objects {"title":"3-5 word concept","prompt":"full single-paragraph prompt"}]}.`;
+1. ${pts.length?`The user gives a list of short POINTS (single words or phrases) that EVERY prompt must cover: ${JSON.stringify(pts)}. Weave all of them into each prompt as natural English sentences. Order: identity, face and body points first; outfit, pose and mood in the middle; camera, lens, background and realism points last.`:"No points were given: write freely."}
+2. If a point is vague, unclear or conflicts with another, interpret it sensibly and adjust the wording, but never drop it silently. When two points conflict, the later one in the list wins.
+3. Vary wardrobe, pose, lighting mood and framing between prompts unless a point fixes them. Never make the body muscular, bulky or broad-shouldered unless a point says so.
+4. Return ONLY JSON: {"items":[${count} objects {"title":"3-5 kata judul Bahasa Indonesia","prompt":"full single-paragraph prompt"}]}.`;
       let msg=`Generate ${count} fresh prompts.\nTheme: ${theme}.\n`;
       if(state.suggestBasisPrompt)msg+=`Inspiration:\n"${state.suggestBasisPrompt.text}"\n`; else if(ex.length)msg+=`Style examples:\n- ${ex[0]}\n- ${ex[1]||""}\n`;
-      if(req)msg+=`Special request: ${req}\n`;
       btn.disabled=true; st.textContent="Menghubungi Gemini..."; resEl.innerHTML="";
       try{
         const o=parseJsonLoose(await window.GeminiBridge.generate(msg,sys,true)), items=Array.isArray(o)?o:(o.items||o.prompts||[]);
-        const lock=affect&&typeof o.lock==="string"&&o.lock.trim().length>20?o.lock.trim():lockText, changed=lock!==lockText;
-        window._lastSuggestions=items.map((it,i)=>({title:it.title||`Variasi #${i+1}`,prompt:enforce?enforcePromptTags(it.prompt,lock,suffixText):(it.prompt||"")}));
-        resEl.innerHTML=(changed?`<div class="info-box"><strong>Bagian Keep disesuaikan oleh request kamu:</strong><br>${escapeHtml(lock)}</div>`:"")+window._lastSuggestions.map((s,i)=>`<div class="suggest-card">
+        window._lastSuggestions=items.map((it,i)=>({title:it.title||`Variasi #${i+1}`,prompt:it.prompt||""}));
+        resEl.innerHTML=window._lastSuggestions.map((s,i)=>`<div class="suggest-card">
           <div class="suggest-card-head"><span class="suggest-title">✦ ${escapeHtml(s.title)}</span>
           <div style="display:flex;gap:6px;"><button class="btn btn-sm" onclick="copySuggested(${i})">📋 Copy</button>
           <button class="btn btn-sm btn-cyan" id="saveSugBtn_${i}" onclick="saveSuggestedToMyCards(${i})">💾 Simpan</button></div></div>
@@ -1418,8 +1386,8 @@ ${affect?'2. The user\'s special request MAY override parts of the KEEP clause (
     function downscale(url,max=768){return new Promise(res=>{const i=new Image();i.onload=()=>{const r=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*r);c.height=Math.round(i.height*r);c.getContext("2d").drawImage(i,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.8))};i.onerror=()=>res(url);i.src=url})}
     async function aiTagCard(c,useImg){
       const cv=useImg?coverOf(c.key):null;
-      const sys='You name, tag and caption AI image prompts. Return ONLY JSON: {"title":"3-5 kata, Bahasa Indonesia, Title Case, tanpa tanda kutip, sesuai outfit atau suasana","tags":["5-8 lowercase English tags covering style, outfit, lighting, lens, pose, mood"],"caption":"one short manja, flirty and teasing caption in casual Indonesian, first person (aku), spoken by the guy in the image to his boyfriend whom he calls kak (kakak), teasing him about something SPECIFIC visible or stated in the prompt (the outfit or fabric, glasses, lighting, place, pose, sweat, cosplay detail); vary the move each time (daring him to look, fishing for compliments, pouting, jealous, sleepy-clingy, wanting a kiss, asking him to come closer, hinting at taking it further); do NOT default to hugs; playful innuendo is fine but never explicit or crude; max 14 words; at most one emoji. Vibe examples (never copy them, write new ones): kak, kacamataku miring nih... benerin dong, sekalian lihat dekat | sheer-nya tipis banget ya kak? aku sih nggak sengaja | cemberut dulu ah, kakak telat pulang, harus dihukum manis | aku pura-pura santai, padahal degdegan nunggu kakak nyentuh duluan"}. Never mention real names.';
-      const o=parseJsonLoose(await window.GeminiBridge.generate(`Prompt:\n${c.text}`,sys,true,cv?[await downscale(cv.dataUrl)]:[]));
+      const sys='You name, tag and caption AI-generated photos. When an image is attached, it is the PRIMARY source: base the title, tags and caption on what is actually visible in the photo (outfit, fabric, colors, pose, expression, lighting, location, props, framing). The text prompt is only a secondary hint and may differ from the result; if they conflict, trust the image. Without an image, rely on the prompt. Return ONLY JSON: {"title":"3-5 kata, Bahasa Indonesia, Title Case, tanpa tanda kutip, sesuai outfit atau suasana","tags":["5-8 lowercase English tags covering style, outfit, lighting, lens, pose, mood"],"caption":"one short manja, flirty and teasing caption in casual Indonesian, first person (aku), spoken by the guy in the image to his boyfriend whom he calls kak (kakak), teasing him about something SPECIFIC visible in the photo (the outfit or fabric, glasses, lighting, place, pose, sweat, cosplay detail); vary the move each time (daring him to look, fishing for compliments, pouting, jealous, sleepy-clingy, wanting a kiss, asking him to come closer, hinting at taking it further); do NOT default to hugs; playful innuendo is fine but never explicit or crude; max 14 words; at most one emoji. Vibe examples (never copy them, write new ones): kak, kacamataku miring nih... benerin dong, sekalian lihat dekat | sheer-nya tipis banget ya kak? aku sih nggak sengaja | cemberut dulu ah, kakak telat pulang, harus dihukum manis | aku pura-pura santai, padahal degdegan nunggu kakak nyentuh duluan"}. Never mention real names.';
+      const o=parseJsonLoose(await window.GeminiBridge.generate(cv?`Look at the attached photo first. Hint prompt (may be inaccurate):\n${c.text}`:`Prompt:\n${c.text}`,sys,true,cv?[await downscale(cv.dataUrl)]:[]));
       return {title:String(o.title||"").trim().slice(0,60),tags:normTags(o.tags),caption:String(o.caption||"").trim().slice(0,100)};
     }
     async function aiTagRename(){
@@ -1471,7 +1439,6 @@ ${affect?'2. The user\'s special request MAY override parts of the KEEP clause (
     document.getElementById("refSourceFilter").addEventListener("change",renderCurrentView);
     document.getElementById("mineMediaFilter").addEventListener("change",renderCurrentView);
     document.getElementById("sortOrder").addEventListener("change",renderCurrentView);
-    document.getElementById("suggestCustomRequest").addEventListener("input",e=>{localStorage.setItem("ps2_last_custom_req",e.target.value);renderSavedCustomRequests()});
     document.getElementById("txtFileInput").addEventListener("change",e=>{if(e.target.files.length)handleTxtFiles(e.target.files);e.target.value=""});
     document.getElementById("quickCardImgInput").addEventListener("change",e=>{if(state.quickUploadTargetKey&&e.target.files.length)addImagesToPrompt(state.quickUploadTargetKey,e.target.files);e.target.value=""});
     document.getElementById("modalImgInput").addEventListener("change",e=>{if(state.currentDetailKey&&e.target.files.length)addImagesToPrompt(state.currentDetailKey,e.target.files);e.target.value=""});
@@ -1496,7 +1463,6 @@ ${affect?'2. The user\'s special request MAY override parts of the KEEP clause (
       matchMedia("(prefers-color-scheme: light)").addEventListener("change",()=>{if((localStorage.getItem("ps2_theme")||"auto")==="auto")applyTheme("auto")});
       document.getElementById("repoFilesInput").value=getConfiguredRepoFiles().join("\n");
       document.getElementById("compressImgCheck").checked=localStorage.getItem("ps2_compress")!=="0";
-      document.getElementById("suggestCustomRequest").value=localStorage.getItem("ps2_last_custom_req")||"";
       renderQuickChips(); updateSuggestLockTemplate(); renderSavedCustomRequests(); initLock();
       await openDB(); await refreshAll();
     })();
