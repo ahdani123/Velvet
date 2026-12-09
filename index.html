@@ -168,6 +168,7 @@
     .kchip.on{border-color:rgba(245,158,11,.45);background:var(--accent-soft)}
     .kchip input[type=text]{background:transparent;border:none;padding:2px;font-size:12px;color:var(--text);outline:none;width:auto;min-width:3ch}
     .kchip input[type=checkbox]{width:auto;margin:0}
+    .kchip.off{opacity:.65;border-style:dashed;background:transparent}
     .kchip button{background:none;border:none;color:var(--text-muted);cursor:pointer;padding:0 2px;font-size:14px}
     .grid.mine-grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
     .card.mini{padding:8px;gap:6px}
@@ -1052,7 +1053,13 @@
     function syncKeepText(){document.getElementById("suggestLockText").value=KEEP.filter(k=>k.on&&k.t.trim()).map(k=>k.t.trim()).join(", ")}
     function saveKeep(){localStorage.setItem(keepKey(curMode()),JSON.stringify(KEEP));syncKeepText()}
     function renderKeep(){
-      document.getElementById("keepList").innerHTML=KEEP.map((k,i)=>`<span class="kchip ${k.on?"on":""}"><input type="checkbox" ${k.on?"checked":""} onchange="keepToggle(${i},this.checked)" /><input type="text" value="${escapeHtml(k.t)}" size="${Math.max(4,k.t.length)}" oninput="this.size=Math.max(4,this.value.length)" onchange="keepEdit(${i},this.value)" /><button type="button" onclick="keepDel(${i})" title="Hapus">×</button></span>`).join("")||`<small>Belum ada poin.</small>`;
+      const txt=(k,i)=>`<input type="text" value="${escapeHtml(k.t)}" size="${Math.max(4,k.t.length)}" oninput="this.size=Math.max(4,this.value.length)" onchange="keepEdit(${i},this.value)" />`;
+      const chip=(k,i)=>k.on
+        ?`<span class="kchip on">${txt(k,i)}<button type="button" onclick="keepToggle(${i},false)" title="Nonaktifkan (disimpan di bawah)">×</button></span>`
+        :`<span class="kchip off">${txt(k,i)}<button type="button" onclick="keepToggle(${i},true)" title="Aktifkan lagi">↑</button><button type="button" onclick="keepDel(${i})" title="Hapus permanen">🗑</button></span>`;
+      const act=KEEP.map((k,i)=>k.on?chip(k,i):"").join(""), idle=KEEP.map((k,i)=>k.on?"":chip(k,i)).join("");
+      document.getElementById("keepList").innerHTML=(act||`<small>Belum ada poin aktif.</small>`)
+        +(idle?`<div style="flex-basis:100%;font-size:11.5px;color:var(--text-dim);margin-top:6px;">Nganggur (tidak dipakai, tidak dihapus)</div>${idle}`:"");
     }
     function keepToggle(i,v){KEEP[i].on=v;saveKeep();renderKeep()}
     function keepEdit(i,v){KEEP[i].t=v.trim();saveKeep()}
