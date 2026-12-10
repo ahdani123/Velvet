@@ -5,31 +5,79 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>X Video Downloader</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 600px; margin: 40px auto; padding: 0 16px; }
-    .row { display: flex; gap: 8px; margin-bottom: 16px; }
+    body { font-family: system-ui, sans-serif; max-width: 600px; margin: 32px auto; padding: 0 16px; }
+    .row { display: flex; gap: 8px; margin-bottom: 12px; }
     input { flex: 1; padding: 10px; font-size: 14px; }
-    button { padding: 10px 16px; cursor: pointer; }
+    button, .btn-link {
+      padding: 10px 14px; cursor: pointer; border: 1px solid #333;
+      background: #111; color: #fff; border-radius: 6px; font-size: 14px; text-decoration: none; display: inline-block;
+    }
+    .btn-secondary { background: #fff; color: #111; }
     .card { border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin-top: 12px; }
-    video { width: 100%; border-radius: 6px; margin-bottom: 8px; }
-    .err { color: #c00; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    video { width: 100%; border-radius: 6px; background: #000; }
+    .err { color: #c00; font-size: 14px; }
+    .warn { background: #fff8db; border: 1px solid #f0c36d; padding: 10px; border-radius: 6px; font-size: 13px; margin-bottom: 12px; }
   </style>
 </head>
 <body>
   <h2>Downloader Video X.com</h2>
+  <div id="localWarn" class="warn" style="display:none;">
+    File dibuka secara lokal (<code>file://</code> / <code>content://</code>). Jika tombol Download Otomatis error, upload file ini ke <b>GitHub Pages</b> atau pakai tombol <b>Buka Video Langsung</b>.
+  </div>
+
   <div class="row">
     <input id="urlInput" type="text" placeholder="Tempel link x.com/.../status/..." />
-    <button onclick="ambilVideo()">Ambil</button>
+    <button id="btnAmbil">Ambil</button>
   </div>
   <div id="hasil"></div>
 
   <script>
+    if (location.protocol === 'file:' || location.protocol === 'content:') {
+      document.getElementById('localWarn').style.display = 'block';
+    }
+
+    document.getElementById('btnAmbil').addEventListener('click', ambilVideo);
+
+    async function fetchMedia(tweetId) {
+      // 1. Coba FxTwitter
+      try {
+        const res = await fetch(`https://api.fxtwitter.com/status/${tweetId}`);
+        if (res.ok) {
+          const data = await res.json();
+          const t = data.tweet || data.status;
+          const vids = t?.media?.videos || t?.quote?.media?.videos || [];
+          if (vids.length > 0) {
+            return vids.map(v => {
+              const mp4s = (v.variants || [])
+                .filter(x => x.content_type === 'video/mp4' && x.url)
+                .sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0));
+              return mp4s[0]?.url || v.url;
+            }).filter(Boolean);
+          }
+        }
+      } catch (e) {
+        console.warn('FxTwitter gagal, coba VxTwitter:', e);
+      }
+
+      // 2. Fallback otomatis ke VxTwitter
+      const res2 = await fetch(`https://api.vxtwitter.com/status/${tweetId}`);
+      if (!res2.ok) {
+        throw new Error(`Gagal ambil data (HTTP ${res2.status}). Post mungkin private, dihapus, atau dibatasi.`);
+      }
+      const data2 = await res2.json();
+      const ext = data2.media_extended || data2.qrt?.media_extended || [];
+      return ext
+        .filter(m => (m.type === 'video' || m.type === 'gif') && m.url)
+        .map(m => m.url);
+    }
+
     async function ambilVideo() {
       const input = document.getElementById('urlInput').value.trim();
       const hasil = document.getElementById('hasil');
       hasil.innerHTML = 'Memproses...';
 
-      // Ambil ID tweet dari link x.com atau twitter.com
-      const match = input.match(/(?:x\.com|twitter\.com)\/(?:[^\/]+|i\/web)\/status\/(\d+)/i);
+      const match = input.match(/status\/(\d+)/i) || input.match(/^(\d{10,25})$/);
       if (!match) {
         hasil.innerHTML = '<p class="err">Link tidak valid. Pastikan ada /status/angka...</p>';
         return;
@@ -37,26 +85,41 @@
 
       const tweetId = match[1];
       try {
-        const res = await fetch(`https://api.fxtwitter.com/status/${tweetId}`);
-        if (!res.ok) throw new Error('Gagal mengambil data (post mungkin private/dihapus).');
-        const data = await res.json();
-
-        const videos = data?.tweet?.media?.videos || [];
-        if (videos.length === 0) {
-          hasil.innerHTML = '<p class="err">Tidak ada video atau GIF di postingan ini.</p>';
+        const videoUrls = await fetchMedia(tweetId);
+        if (videoUrls.length === 0) {
+          hasil.innerHTML = '<p class="err">Video tidak ditemukan (post mungkin hanya foto, private, atau kena pembatasan usia).</p>';
           return;
         }
 
         hasil.innerHTML = '';
-        videos.forEach((vid, i) => {
+        videoUrls.forEach((url, i) => {
           const card = document.createElement('div');
           card.className = 'card';
-          card.innerHTML = `
-            <video controls src="${vid.url}"></video>
-            <button onclick="unduhMp4('${vid.url}', 'x_${tweetId}_${i + 1}.mp4')">
-              Download Video ${i + 1} (MP4)
-            </button>
-          `;
+
+          const video = document.createElement('video');
+          video.controls = true;
+          video.src = url;
+
+          const actions = document.createElement('div');
+          actions.className = 'actions';
+
+          const btnDl = document.createElement('button');
+          btnDl.textContent = `Download Otomatis ${i + 1}`;
+          btnDl.addEventListener('click', () => unduhMp4(url, `x_${tweetId}_${i + 1}.mp4`, statusMsg));
+
+          const linkDirect = document.createElement('a');
+          linkDirect.className = 'btn-link btn-secondary';
+          linkDirect.href = url;
+          linkDirect.target = '_blank';
+          linkDirect.rel = 'noopener noreferrer';
+          linkDirect.textContent = 'Buka Video Langsung';
+
+          const statusMsg = document.createElement('p');
+          statusMsg.className = 'err';
+          statusMsg.style.margin = '8px 0 0';
+
+          actions.append(btnDl, linkDirect);
+          card.append(video, actions, statusMsg);
           hasil.appendChild(card);
         });
       } catch (err) {
@@ -64,20 +127,23 @@
       }
     }
 
-    async function unduhMp4(url, namaFile) {
+    async function unduhMp4(url, namaFile, statusEl) {
+      statusEl.textContent = 'Mengunduh file ke browser...';
       try {
         const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
+        a.href = blobUrl;
         a.download = namaFile;
         document.body.appendChild(a);
         a.click();
         a.remove();
-        URL.revokeObjectURL(a.href);
-      } catch {
-        // Fallback jika browser memblokir download langsung
-        window.open(url, '_blank');
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
+        statusEl.textContent = '';
+      } catch (err) {
+        statusEl.textContent = `Download otomatis gagal (${err.message}). Gunakan tombol "Buka Video Langsung", lalu klik titik tiga (⋮) di pemutar video → Download.`;
       }
     }
   </script>
