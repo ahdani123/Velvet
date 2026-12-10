@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
   <title>X Video Downloader</title>
   <style>
     body { font-family: system-ui, sans-serif; max-width: 600px; margin: 32px auto; padding: 0 16px; }
@@ -17,15 +18,10 @@
     .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
     video { width: 100%; border-radius: 6px; background: #000; }
     .err { color: #c00; font-size: 14px; }
-    .warn { background: #fff8db; border: 1px solid #f0c36d; padding: 10px; border-radius: 6px; font-size: 13px; margin-bottom: 12px; }
   </style>
 </head>
 <body>
   <h2>Downloader Video X.com</h2>
-  <div id="localWarn" class="warn" style="display:none;">
-    File dibuka secara lokal (<code>file://</code> / <code>content://</code>). Jika tombol Download Otomatis error, upload file ini ke <b>GitHub Pages</b> atau pakai tombol <b>Buka Video Langsung</b>.
-  </div>
-
   <div class="row">
     <input id="urlInput" type="text" placeholder="Tempel link x.com/.../status/..." />
     <button id="btnAmbil">Ambil</button>
@@ -33,16 +29,12 @@
   <div id="hasil"></div>
 
   <script>
-    if (location.protocol === 'file:' || location.protocol === 'content:') {
-      document.getElementById('localWarn').style.display = 'block';
-    }
-
     document.getElementById('btnAmbil').addEventListener('click', ambilVideo);
 
     async function fetchMedia(tweetId) {
       // 1. Coba FxTwitter
       try {
-        const res = await fetch(`https://api.fxtwitter.com/status/${tweetId}`);
+        const res = await fetch(`https://api.fxtwitter.com/status/${tweetId}`, { referrerPolicy: 'no-referrer' });
         if (res.ok) {
           const data = await res.json();
           const t = data.tweet || data.status;
@@ -60,8 +52,8 @@
         console.warn('FxTwitter gagal, coba VxTwitter:', e);
       }
 
-      // 2. Fallback otomatis ke VxTwitter
-      const res2 = await fetch(`https://api.vxtwitter.com/status/${tweetId}`);
+      // 2. Fallback ke VxTwitter
+      const res2 = await fetch(`https://api.vxtwitter.com/status/${tweetId}`, { referrerPolicy: 'no-referrer' });
       if (!res2.ok) {
         throw new Error(`Gagal ambil data (HTTP ${res2.status}). Post mungkin private, dihapus, atau dibatasi.`);
       }
@@ -98,6 +90,8 @@
 
           const video = document.createElement('video');
           video.controls = true;
+          video.playsInline = true;
+          video.referrerPolicy = 'no-referrer';
           video.src = url;
 
           const actions = document.createElement('div');
@@ -130,7 +124,7 @@
     async function unduhMp4(url, namaFile, statusEl) {
       statusEl.textContent = 'Mengunduh file ke browser...';
       try {
-        const res = await fetch(url);
+        const res = await fetch(url, { referrerPolicy: 'no-referrer' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const blob = await res.blob();
         const blobUrl = URL.createObjectURL(blob);
@@ -143,7 +137,7 @@
         setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
         statusEl.textContent = '';
       } catch (err) {
-        statusEl.textContent = `Download otomatis gagal (${err.message}). Gunakan tombol "Buka Video Langsung", lalu klik titik tiga (⋮) di pemutar video → Download.`;
+        statusEl.textContent = `Download otomatis diblokir (${err.message}). Klik titik tiga (⋮) di pemutar video di atas → Download, atau pakai "Buka Video Langsung".`;
       }
     }
   </script>
