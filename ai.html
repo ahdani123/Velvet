@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>X Video Downloader</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 600px; margin: 40px auto; padding: 0 16px; }
+    .row { display: flex; gap: 8px; margin-bottom: 16px; }
+    input { flex: 1; padding: 10px; font-size: 14px; }
+    button { padding: 10px 16px; cursor: pointer; }
+    .card { border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin-top: 12px; }
+    video { width: 100%; border-radius: 6px; margin-bottom: 8px; }
+    .err { color: #c00; }
+  </style>
+</head>
+<body>
+  <h2>Downloader Video X.com</h2>
+  <div class="row">
+    <input id="urlInput" type="text" placeholder="Tempel link x.com/.../status/..." />
+    <button onclick="ambilVideo()">Ambil</button>
+  </div>
+  <div id="hasil"></div>
+
+  <script>
+    async function ambilVideo() {
+      const input = document.getElementById('urlInput').value.trim();
+      const hasil = document.getElementById('hasil');
+      hasil.innerHTML = 'Memproses...';
+
+      // Ambil ID tweet dari link x.com atau twitter.com
+      const match = input.match(/(?:x\.com|twitter\.com)\/(?:[^\/]+|i\/web)\/status\/(\d+)/i);
+      if (!match) {
+        hasil.innerHTML = '<p class="err">Link tidak valid. Pastikan ada /status/angka...</p>';
+        return;
+      }
+
+      const tweetId = match[1];
+      try {
+        const res = await fetch(`https://api.fxtwitter.com/status/${tweetId}`);
+        if (!res.ok) throw new Error('Gagal mengambil data (post mungkin private/dihapus).');
+        const data = await res.json();
+
+        const videos = data?.tweet?.media?.videos || [];
+        if (videos.length === 0) {
+          hasil.innerHTML = '<p class="err">Tidak ada video atau GIF di postingan ini.</p>';
+          return;
+        }
+
+        hasil.innerHTML = '';
+        videos.forEach((vid, i) => {
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.innerHTML = `
+            <video controls src="${vid.url}"></video>
+            <button onclick="unduhMp4('${vid.url}', 'x_${tweetId}_${i + 1}.mp4')">
+              Download Video ${i + 1} (MP4)
+            </button>
+          `;
+          hasil.appendChild(card);
+        });
+      } catch (err) {
+        hasil.innerHTML = `<p class="err">${err.message}</p>`;
+      }
+    }
+
+    async function unduhMp4(url, namaFile) {
+      try {
+        const res = await fetch(url);
+        const blob = await res.blob();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = namaFile;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(a.href);
+      } catch {
+        // Fallback jika browser memblokir download langsung
+        window.open(url, '_blank');
+      }
+    }
+  </script>
+</body>
+</html>
