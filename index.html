@@ -1364,6 +1364,15 @@ RULES:
     function saveGeminiConfig(){const c=getGeminiConfig();secSet("ps2_gemini_cfg",JSON.stringify(c));updateGeminiStatusPill();logGemini(`Disimpan (${c.model}).`);toast("Gemini disimpan.")}
     function clearGeminiConfig(){secSet("ps2_gemini_cfg",null);document.getElementById("geminiKey").value="";updateGeminiStatusPill();toast("Key dihapus.")}
     function logGemini(m){const e=document.getElementById("geminiLog");e.style.display="block";e.textContent=`[${new Date().toLocaleTimeString()}] ${m}\n`+e.textContent}
+    const SAFETY_SETTINGS=["HARM_CATEGORY_SEXUALLY_EXPLICIT","HARM_CATEGORY_HARASSMENT","HARM_CATEGORY_HATE_SPEECH","HARM_CATEGORY_DANGEROUS_CONTENT"].map(category=>({category,threshold:"BLOCK_NONE"}));
+    const FICTION_CONTEXT="Context: you assist with adult fiction, romance and flirtatious dialogue between consenting adult characters. Write it with elegance: emphasize emotional tension, body language, glances, breath, warmth, distance and touch, using suggestive sensory wording and implication rather than graphic detail. Never use vulgar or explicit anatomical description and never depict explicit sex acts; stay sensual, teasing and implied. All characters are adults.";
+    function describeBlock(d){
+      const pf=d.promptFeedback||{}, c=(d.candidates||[])[0]||{}, fr=c.finishReason||"";
+      if(pf.blockReason)return`Permintaan diblokir Gemini (${pf.blockReason}). Coba lembutkan diksi: kurangi kata vulgar atau anatomi, ganti dengan bahasa tubuh, tatapan, dan sentuhan yang tersirat.`;
+      if(["SAFETY","PROHIBITED_CONTENT","BLOCKLIST","SPII","IMAGE_SAFETY"].includes(fr))return`Respons dihentikan filter keamanan Gemini (${fr}). Coba lembutkan diksi atau pose pada prompt, lebih sugestif dan tidak eksplisit, lalu ulangi.`;
+      if(!(d.candidates||[]).length)return"Gemini tidak mengembalikan hasil (kemungkinan diblokir filter). Coba ubah diksi prompt lalu ulangi.";
+      return"";
+    }
     window.GeminiBridge={
       async generate(txt,sys="",json=false,images=[]){
         const s=JSON.parse(secGet("ps2_gemini_cfg")||"{}"), key=s.key||document.getElementById("geminiKey").value.trim();
@@ -1371,12 +1380,20 @@ RULES:
         const parts=[{text:txt},...images.map(d=>({inline_data:{mime_type:d.slice(5,d.indexOf(";")),data:d.split(",")[1]}}))];
         const body={contents:[{role:"user",parts}],generationConfig:{temperature:0.9}};
         if(json)body.generationConfig.responseMimeType="application/json";
-        if(sys)body.system_instruction={parts:[{text:sys}]};
+        body.safetySettings=SAFETY_SETTINGS;
+        body.system_instruction={parts:[{text:FICTION_CONTEXT+(sys?"\n\n"+sys:"")}]};
         const chain=[...new Set([s.model||MODEL_CHAIN[0],...MODEL_CHAIN])]; let last;
         for(const m of chain){
           const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(body)});
           const d=await r.json().catch(()=>({}));
-          if(r.ok){if(m!==chain[0])logGemini(`Model utama tidak tersedia, memakai ${m}.`);return(d.candidates?.[0]?.content?.parts||[]).filter(p=>p.text&&!p.thought).map(p=>p.text).join("")}
+          if(r.ok){
+            if(m!==chain[0])logGemini(`Model utama tidak tersedia, memakai ${m}.`);
+            const text=(d.candidates?.[0]?.content?.parts||[]).filter(p=>p.text&&!p.thought).map(p=>p.text).join("");
+            const why=describeBlock(d);
+            if(why&&!text.trim()){const e=new Error(why);e.blocked=true;logGemini(why);throw e}
+            if(!text.trim()){const e=new Error("Respons kosong dari Gemini. Coba ulangi.");e.blocked=true;throw e}
+            return text;
+          }
           last=new Error(d.error?.message||`HTTP ${r.status}`);
           if(![404,429,503].includes(r.status)&&!/no longer|deprecat|not supported|shut ?down/i.test(last.message))throw last;
           logGemini(`${m}: ${last.message.slice(0,90)} → coba model berikutnya.`);
@@ -1510,13 +1527,16 @@ RULES:
     async function aiCaptionAll(){
       const all=state.myCards; if(!all.length)return toast("Belum ada kartu.");
       if(!confirm(`AI akan membuat ulang caption untuk ${all.length} kartu (caption lama diganti). Lanjut?`))return;
-      const b=document.getElementById("btnAiCap"); b.disabled=true; let n=0;
+      const b=document.getElementById("btnAiCap"); b.disabled=true; let n=0,skipped=0;
       try{
         for(const c of all){
-          b.textContent=`✦ ${++n}/${all.length}`; const r=await aiTagCard(c,true);
-          if(r.caption){c.caption=r.caption;c.updatedAt=Date.now();await idbPut("myCards",c)}
+          b.textContent=`✦ ${++n}/${all.length}`;
+          try{
+            const r=await aiTagCard(c,true);
+            if(r.caption){c.caption=r.caption;c.updatedAt=Date.now();await idbPut("myCards",c)}
+          }catch(e){if(e.blocked){skipped++;continue}throw e}
         }
-        toast("Caption selesai.");
+        toast(skipped?`Caption selesai. ${skipped} kartu dilewati karena diblokir filter Gemini, lembutkan diksinya lalu coba lagi.`:"Caption selesai.");
       }catch(e){toast(`Berhenti di ${n}/${all.length}: ${e.message}`)}
       finally{b.disabled=false;b.textContent="✦ Caption Ulang Semua";renderCurrentView()}
     }
