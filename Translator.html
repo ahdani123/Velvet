@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YouTube + AI Penerjemah Qasidah Arab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --card: #162032;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --danger: #ef4444;
+      --gold: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: #0b1120;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--accent);
+      white-space: nowrap;
+      margin-right: 4px;
+    }
+    .yt-bar {
+      display: flex;
+      flex: 1;
+      min-width: 220px;
+      gap: 6px;
+    }
+    input[type="text"], input[type="password"], select, textarea {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .yt-bar input { flex: 1; min-width: 0; }
+    button {
+      background: var(--accent);
+      color: #042f2e;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+    button:hover { background: var(--accent-hover); color: #fff; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-ghost {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { background: #293548; color: #fff; }
+    .api-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--danger);
+      display: inline-block;
+    }
+    .dot.ok { background: var(--accent); }
+
+    /* Split Workspace */
+    .split {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 0;
+    }
+
+    /* Left: YouTube */
+    .left-pane {
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+      border-right: 1px solid var(--border);
+      background: #0b1222;
+      overflow-y: auto;
+    }
+    .video-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .video-box iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    .video-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .hint-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .hint-box b { color: var(--text); }
+    .warn-file {
+      margin-top: 10px;
+      padding: 9px 11px;
+      background: rgba(251, 191, 36, 0.1);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      border-radius: 8px;
+      font-size: 12px;
+      color: #fde68a;
+      display: none;
+    }
+
+    /* Right: AI Qasidah Translator */
+    .right-pane {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--bg);
+    }
+    .chat-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 14px;
+      line-height: 1.65;
+    }
+    .msg.user {
+      background: #132a2e;
+      border-color: #115e59;
+      align-self: flex-end;
+      max-width: 92%;
+    }
+    .msg.ai {
+      background: var(--card);
+      width: 100%;
+    }
+    .msg-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .copy-btn {
+      padding: 3px 8px;
+      font-size: 11px;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .ar-line {
+      font-family: 'Amiri', 'Noto Naskh Arabic', 'Traditional Arabic', serif;
+      font-size: 23px;
+      line-height: 2.1;
+      color: #fef3c7;
+      text-align: right;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 6px 10px;
+      border-radius: 6px;
+      margin: 6px 0;
+      border-right: 3px solid var(--gold);
+    }
+    .ai-body h2, .ai-body h3, .ai-body h4 {
+      margin: 12px 0 6px;
+      color: var(--accent);
+      font-size: 15px;
+    }
+    .ai-body p { margin: 6px 0; }
+    .ai-body ul { margin: 6px 0; padding-left: 18px; }
+
+    /* Composer */
+    .composer {
+      padding: 12px 14px;
+      background: #0b1120;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .composer textarea {
+      width: 100%;
+      min-height: 64px;
+      max-height: 160px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+    .img-preview {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: var(--panel);
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .img-preview img {
+      height: 44px;
+      border-radius: 4px;
+    }
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .opt-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .status-line {
+      font-size: 12px;
+      color: var(--gold);
+      display: none;
+    }
+
+    /* Modal API Settings */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal h3 { margin: 0; font-size: 16px; }
+    .field { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--muted); }
+    .key-row { display: flex; gap: 6px; }
+    .key-row input { flex: 1; }
+
+    /* Mobile Responsive */
+    @media (max-width: 899px) {
+      body { height: auto; min-height: 100vh; }
+      .split {
+        grid-template-columns: 1fr;
+      }
+      .left-pane {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        padding: 10px;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .hint-box { display: none; }
+      .right-pane { min-height: 55vh; }
+      .ar-line { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">Qasidah AI Split</div>
+    <div class="yt-bar">
+      <input id="ytInput" type="text" placeholder="Tempel link YouTube (contoh: https://youtu.be/...)" />
+      <button id="btnLoadYt">Muat Video</button>
+    </div>
+    <button id="btnOpenSettings" class="btn-ghost api-badge">
+      <span id="apiDot" class="dot"></span>
+      <span>🔑 API Key</span>
+    </button>
+  </header>
+
+  <main class="split">
+    <!-- KIRI / ATAS: YOUTUBE PLAYER -->
+    <section class="left-pane">
+      <div class="video-box" id="videoBox">
+        <div class="video-placeholder" id="videoPlaceholder">
+          Tempel link video qasidah YouTube di atas lalu klik <b>Muat Video</b>.
+        </div>
+        <iframe
+          id="ytFrame"
+          style="display:none;"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowfullscreen>
+        </iframe>
+      </div>
+
+      <div id="fileWarn" class="warn-file">
+        ⚠️ Halaman dibuka lewat <code>file://</code>. Embed YouTube sering memunculkan Error 153 jika tidak dijalankan lewat web server / <b>GitHub Pages</b> (<code>https://...</code>).
+      </div>
+
+      <div class="hint-box">
+        <b>Cara pakai:</b><br/>
+        1. Isi <b>Gemini API Key</b> Anda di tombol kanan atas (tersimpan di browser Anda sendiri).<br/>
+        2. Muat video YouTube qasidah di sini.<br/>
+        3. Klik <b>🎵 Terjemahkan Video YouTube</b> di panel sebelah kanan, atau tempel teks Arab / <i>paste screenshot</i> lirik (<code>Ctrl+V</code>) untuk diterjemahkan bait demi bait.
+      </div>
+    </section>
+
+    <!-- KANAN / BAWAH: AI PENERJEMAH QASIDAH -->
+    <section class="right-pane">
+      <div class="chat-area" id="chatArea">
+        <div class="msg ai">
+          <div class="msg-head"><span>Penerjemah Qasidah Arab</span></div>
+          <div class="ai-body">
+            <p>Ahlan! Siap membantu menerjemahkan syair qasidah, shalawat, atau maulid berbahasa Arab ke bahasa Indonesia secara puitis sekaligus akurat sesuai kaidah bahasa Arab klasik.</p>
+            <p style="color:var(--muted); font-size:13px;">Silakan muat video YouTube lalu klik <b>Terjemahkan Video YouTube</b>, atau tempel teks Arab / screenshot lirik di bawah.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="composer">
+        <div class="img-preview" id="imgPreview">
+          <img id="previewThumb" alt="Screenshot lirik" />
+          <span id="previewName" style="flex:1; overflow:hidden; text-overflow:ellipsis;">Gambar siap</span>
+          <button id="btnClearImg" class="btn-ghost" type="button" style="padding:4px 8px;">✕</button>
+        </div>
+
+        <textarea id="promptInput" placeholder="Tempel teks Arab qasidah di sini, atau tulis pertanyaan lanjutan (bisa juga Ctrl+V screenshot lirik)..."></textarea>
+
+        <div class="controls-row">
+          <label class="opt-check">
+            <input type="checkbox" id="chkDetail" checked />
+            <span>Sertakan harakat, latin &amp; makna mufradat</span>
+          </label>
+          <span class="status-line" id="statusLine">Sedang memproses...</span>
+        </div>
+
+        <div class="controls-row">
+          <div class="btn-group">
+            <button id="btnTransYt" type="button">🎵 Terjemahkan Video YouTube</button>
+            <button id="btnTransText" type="button" class="btn-ghost">📜 Kirim Teks / Gambar</button>
+            <label class="btn-ghost" style="padding:8px 10px; border-radius:8px; font-size:13px; cursor:pointer;">
+              🖼️ Upload
+              <input id="fileInput" type="file" accept="image/*" style="display:none;" />
+            </label>
+          </div>
+          <button id="btnReset" type="button" class="btn-ghost" title="Mulai percakapan baru">🔄 Reset</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL PENGATURAN API -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <h3>Pengaturan Gemini API</h3>
+      <div class="field">
+        <label for="apiKeyInput">Gemini API Key (disimpan di browser lokal Anda)</label>
+        <div class="key-row">
+          <input id="apiKeyInput" type="password" placeholder="AIza..." />
+          <button id="btnToggleKey" type="button" class="btn-ghost">👁️</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="modelSelect">Pilih Model Gemini</label>
+        <select id="modelSelect">
+          <option value="gemini-4-hydrogen">gemini-4-hydrogen (Terbaru &amp; Akurat)</option>
+          <option value="gemini-3.8-flash">gemini-3.8-flash (Cepat &amp; Hemat)</option>
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Super Ringan)</option>
+          <option value="custom">Ketik nama model manual...</option>
+        </select>
+        <input id="customModelInput" type="text" placeholder="Contoh: gemini-4-carbon" style="display:none; margin-top:6px;" />
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:4px;">
+        <button id="btnDeleteKey" type="button" class="btn-ghost" style="color:#fca5a5;">Hapus Key</button>
+        <button id="btnCloseModal" type="button" class="btn-ghost">Batal</button>
+        <button id="btnSaveSettings" type="button">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'qasidah_gemini_key';
+    const STORAGE_MODEL = 'qasidah_gemini_model';
+    const STORAGE_YT = 'qasidah_last_yt';
+
+    let currentVideoId = '';
+    let historyVideoId = '';
+    let chatHistory = [];
+    let attachedImage = null; // { mimeType, base64Data, dataUrl, name }
+
+    const ytInput = document.getElementById('ytInput');
+    const ytFrame = document.getElementById('ytFrame');
+    const videoPlaceholder = document.getElementById('videoPlaceholder');
+    const chatArea = document.getElementById('chatArea');
+    const promptInput = document.getElementById('promptInput');
+    const statusLine = document.getElementById('statusLine');
+    const apiDot = document.getElementById('apiDot');
+
+    if (location.protocol === 'file:') {
+      document.getElementById('fileWarn').style.display = 'block';
+    }
+
+    // --- Pengaturan API Key & Model ---
+    function getApiKey() {
+      return localStorage.getItem(STORAGE_KEY) || '';
+    }
+    function getModel() {
+      return localStorage.getItem(STORAGE_MODEL) || 'gemini-4-hydrogen';
+    }
+    function updateApiBadge() {
+      const hasKey = Boolean(getApiKey().trim());
+      apiDot.classList.toggle('ok', hasKey);
+    }
+
+    const modal = document.getElementById('modalBackdrop');
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const modelSelect = document.getElementById('modelSelect');
+    const customModelInput = document.getElementById('customModelInput');
+
+    document.getElementById('btnOpenSettings').addEventListener('click', () => {
+      apiKeyInput.value = getApiKey();
+      const savedModel = getModel();
+      const presetValues = ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+      if (presetValues.includes(savedModel)) {
+        modelSelect.value = savedModel;
+        customModelInput.style.display = 'none';
+      } else {
+        modelSelect.value = 'custom';
+        customModelInput.value = savedModel;
+        customModelInput.style.display = 'block';
+      }
+      modal.style.display = 'flex';
+    });
+
+    modelSelect.addEventListener('change', () => {
+      customModelInput.style.display = modelSelect.value === 'custom' ? 'block' : 'none';
+    });
+
+    document.getElementById('btnToggleKey').addEventListener('click', () => {
+      apiKeyInput.type = apiKeyInput.type === 'password' ? 'text' : 'password';
+    });
+
+    document.getElementById('btnCloseModal').addEventListener('click', () => {
+      modal.style.display = 'none';
+    });
+
+    document.getElementById('btnDeleteKey').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      apiKeyInput.value = '';
+      updateApiBadge();
+      modal.style.display = 'none';
+    });
+
+    document.getElementById('btnSaveSettings').addEventListener('click', () => {
+      const k = apiKeyInput.value.trim();
+      const m = modelSelect.value === 'custom'
+        ? (customModelInput.value.trim() || 'gemini-4-hydrogen')
+        : modelSelect.value;
+      if (k) localStorage.setItem(STORAGE_KEY, k);
+      else localStorage.removeItem(STORAGE_KEY);
+      localStorage.setItem(STORAGE_MODEL, m);
+      updateApiBadge();
+      modal.style.display = 'none';
+    });
+
+    updateApiBadge();
+
+    // --- YouTube Player ---
+    function extractYoutubeId(input) {
+      if (!input) return null;
+      const trimmed = input.trim();
+      if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+      try {
+        const url = new URL(trimmed.startsWith('http') ? trimmed : 'https://' + trimmed);
+        if (url.hostname.includes('youtu.be')) {
+          const id = url.pathname.replace(/^\//, '').split('/')[0];
+          return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+        }
+        const v = url.searchParams.get('v');
+        if (v && /^[a-zA-Z0-9_-]{11}$/.test(v)) return v;
+        const m = url.pathname.match(/\/(?:embed|shorts|live|v)\/([a-zA-Z0-9_-]{11})/);
+        if (m) return m[1];
+      } catch {}
+      return null;
+    }
+
+    function loadVideo(rawInput) {
+      const id = extractYoutubeId(rawInput);
+      if (!id) {
+        alert('Link YouTube tidak valid. Pastikan formatnya benar (youtube.com/watch?v=... atau youtu.be/...).');
+        return;
+      }
+      currentVideoId = id;
+      localStorage.setItem(STORAGE_YT, rawInput.trim());
+      ytFrame.src = `https://www.youtube.com/embed/${id}?rel=0&playsinline=1`;
+      ytFrame.style.display = 'block';
+      videoPlaceholder.style.display = 'none';
+    }
+
+    document.getElementById('btnLoadYt').addEventListener('click', () => loadVideo(ytInput.value));
+    ytInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') loadVideo(ytInput.value);
+    });
+
+    const savedYt = localStorage.getItem(STORAGE_YT);
+    if (savedYt) {
+      ytInput.value = savedYt;
+      const id = extractYoutubeId(savedYt);
+      if (id) loadVideo(savedYt);
+    }
+
+    // --- Gambar / Screenshot Lirik ---
+    function handleImageFile(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = reader.result;
+        const base64Data = dataUrl.split(',')[1];
+        attachedImage = {
+          mimeType: file.type || 'image/png',
+          base64Data,
+          dataUrl,
+          name: file.name || 'Screenshot'
+        };
+        document.getElementById('previewThumb').src = dataUrl;
+        document.getElementById('previewName').textContent = attachedImage.name;
+        document.getElementById('imgPreview').style.display = 'flex';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearImage() {
+      attachedImage = null;
+      document.getElementById('imgPreview').style.display = 'none';
+      document.getElementById('fileInput').value = '';
+    }
+
+    document.getElementById('btnClearImg').addEventListener('click', clearImage);
+    document.getElementById('fileInput').addEventListener('change', (e) => {
+      if (e.target.files?.[0]) handleImageFile(e.target.files[0]);
+    });
+    document.addEventListener('paste', (e) => {
+      const items = e.clipboardData?.items || [];
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          const f = item.getAsFile();
+          if (f) handleImageFile(f);
+        }
+      }
+    });
+
+    // --- Formatter Output Arab & Indonesia ---
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function formatMarkdownWithArabic(text) {
+      const lines = escapeHtml(text).split('\n');
+      let html = '';
+      let inList = false;
+
+      const closeList = () => {
+        if (inList) { html += '</ul>'; inList = false; }
+      };
+
+      const inlineFmt = (s) => s
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.+?)\*/g, '<em>$1</em>');
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) {
+          closeList();
+          continue;
+        }
+
+        // Deteksi baris dominan Arab agar tampil kanan-ke-kiri dengan font Amiri
+        const arabicChars = (line.match(/[\u0600-\u06FF]/g) || []).length;
+        const latinChars = (line.match(/[A-Za-z]/g) || []).length;
+        if (arabicChars >= 4 && arabicChars >= latinChars) {
+          closeList();
+          const cleanAr = line.replace(/^[-*•>\s]+/, '').replace(/\*\*/g, '');
+          html += `<div class="ar-line" dir="rtl">${cleanAr}</div>`;
+          continue;
+        }
+
+        if (/^###\s+/.test(line)) {
+          closeList();
+          html += `<h4>${inlineFmt(line.replace(/^###\s+/, ''))}</h4>`;
+        } else if (/^##?\s+/.test(line)) {
+          closeList();
+          html += `<h3>${inlineFmt(line.replace(/^##?\s+/, ''))}</h3>`;
+        } else if (/^[-*•]\s+/.test(line)) {
+          if (!inList) { html += '<ul>'; inList = true; }
+          html += `<li>${inlineFmt(line.replace(/^[-*•]\s+/, ''))}</li>`;
+        } else {
+          closeList();
+          html += `<p>${inlineFmt(line)}</p>`;
+        }
+      }
+      closeList();
+      return html;
+    }
+
+    function appendMessage(role, rawText, previewUrl = null) {
+      const div = document.createElement('div');
+      div.className = `msg ${role}`;
+
+      const head = document.createElement('div');
+      head.className = 'msg-head';
+      head.innerHTML = `<span>${role === 'user' ? 'Anda' : 'AI Penerjemah (' + getModel() + ')'}</span>`;
+
+      if (role === 'ai') {
+        const copyBtn = document.createElement('button');
+        copyBtn.className = 'copy-btn';
+        copyBtn.textContent = 'Salin';
+        copyBtn.addEventListener('click', async () => {
+          await navigator.clipboard.writeText(rawText);
+          copyBtn.textContent = 'Tersalin!';
+          setTimeout(() => (copyBtn.textContent = 'Salin'), 1500);
+        });
+        head.appendChild(copyBtn);
+      }
+
+      const body = document.createElement('div');
+      body.className = 'ai-body';
+      if (previewUrl) {
+        const img = document.createElement('img');
+        img.src = previewUrl;
+        img.style.cssText = 'max-width:180px; border-radius:6px; display:block; margin-bottom:6px;';
+        body.appendChild(img);
+      }
+
+      const contentEl = document.createElement('div');
+      contentEl.innerHTML = role === 'ai'
+        ? formatMarkdownWithArabic(rawText)
+        : `<p>${escapeHtml(rawText).replace(/\n/g, '<br>')}</p>`;
+      body.appendChild(contentEl);
+
+      div.append(head, body);
+      chatArea.appendChild(div);
+      chatArea.scrollTop = chatArea.scrollHeight;
+    }
+
+    // --- Panggil Gemini API ---
+    function buildSystemPrompt() {
+      const withDetail = document.getElementById('chkDetail').checked;
+      return `Anda adalah pakar sastra Arab klasik (balaghah, nahwu, sharaf) dan penerjemah qasidah, syair sufi, serta shalawat ke bahasa Indonesia.
+
+Tugas Anda:
+1. Jika diberi video YouTube, teks Arab (termasuk Arab gundul tanpa harakat), atau gambar/screenshot lirik Arab:
+   - Identifikasi judul qasidah/pengarangnya secara singkat jika dikenal pasti (jika tidak yakin, cukup sebutkan temanya tanpa mengarang).
+   - Sajikan bait demi bait secara berurutan.
+   ${withDetail
+     ? `- Untuk setiap bait: tulis baris Arabnya di baris tersendiri dengan HARAKAT LENGKAP (tasykil), diikuti bacaan Latin/transliterasi singkat, lalu terjemahan bahasa Indonesia yang indah, puitis, dan setia pada makna aslinya.
+   - Di bagian akhir, tambahkan daftar "Mufradat & Makna Kiasan" singkat untuk kata-kata sastra/klasik yang penting.`
+     : `- Untuk setiap bait: tulis baris Arabnya di baris tersendiri (lengkapi harakat jika perlu) diikuti langsung terjemahan bahasa Indonesia yang indah dan akurat.`}
+2. Aturan format:
+   - Pastikan teks Arab ditulis pada barisnya sendiri (jangan dicampur dengan kata Latin/Indonesia dalam satu baris) agar tampil rapi rata kanan.
+   - Jika pengguna bertanya lanjutan tentang bait tertentu atau kosakata, jawab dengan jelas dan ringkas dalam bahasa Indonesia.`;
+    }
+
+    function setLoading(isLoading, label = 'Sedang memproses...') {
+      document.getElementById('btnTransYt').disabled = isLoading;
+      document.getElementById('btnTransText').disabled = isLoading;
+      statusLine.textContent = label;
+      statusLine.style.display = isLoading ? 'inline' : 'none';
+    }
+
+    async function callGemini(useYoutubeVideo) {
+      const apiKey = getApiKey().trim();
+      if (!apiKey) {
+        alert('Silakan isi Gemini API Key Anda dulu lewat tombol "🔑 API Key" di kanan atas.');
+        document.getElementById('btnOpenSettings').click();
+        return;
+      }
+
+      const textVal = promptInput.value.trim();
+
+      if (useYoutubeVideo && !currentVideoId) {
+        alert('Muat video YouTube dulu di kolom bagian atas.');
+        return;
+      }
+      if (!useYoutubeVideo && !textVal && !attachedImage) {
+        alert('Tempel teks Arab, tulis pertanyaan, atau upload/paste gambar lirik terlebih dahulu.');
+        return;
+      }
+
+      // Reset history jika video YouTube berganti agar tidak melebihi batas 1 video/request
+      if (useYoutubeVideo && historyVideoId && historyVideoId !== currentVideoId) {
+        chatHistory = [];
+      }
+
+      const parts = [];
+      let displayUserText = textVal;
+
+      if (useYoutubeVideo) {
+        const ytUrl = `https://www.youtube.com/watch?v=${currentVideoId}`;
+        parts.push({ file_data: { file_uri: ytUrl } });
+        const instr = textVal || 'Dengarkan dan baca qasidah Arab di video YouTube ini. Transkripsikan syair Arabnya dengan harakat lengkap bait demi bait lalu terjemahkan ke bahasa Indonesia.';
+        parts.push({ text: instr });
+        displayUserText = textVal
+          ? `🎵 [Video YouTube] ${textVal}`
+          : `🎵 Terjemahkan qasidah dari video YouTube (${currentVideoId})`;
+        historyVideoId = currentVideoId;
+      } else {
+        if (attachedImage) {
+          parts.push({
+            inline_data: {
+              mime_type: attachedImage.mimeType,
+              data: attachedImage.base64Data
+            }
+          });
+        }
+        const instr = textVal || 'Baca teks qasidah Arab di gambar ini, tulis ulang dengan harakat lengkap bait demi bait, lalu terjemahkan ke bahasa Indonesia.';
+        parts.push({ text: instr });
+        if (!displayUserText) displayUserText = '🖼️ Terjemahkan qasidah dari gambar';
+      }
+
+      const imgPreviewForChat = (!useYoutubeVideo && attachedImage) ? attachedImage.dataUrl : null;
+      appendMessage('user', displayUserText, imgPreviewForChat);
+
+      promptInput.value = '';
+      clearImage();
+
+      const nextHistory = [...chatHistory, { role: 'user', parts }];
+      setLoading(true, useYoutubeVideo ? 'Gemini sedang menyimak video & menerjemahkan...' : 'Gemini sedang menerjemahkan...');
+
+      try {
+        const model = getModel();
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': apiKey
+            },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: buildSystemPrompt() }] },
+              contents: nextHistory
+            })
+          }
+        );
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data?.error?.message || `HTTP ${res.status}`);
+        }
+
+        const reply = data?.candidates?.[0]?.content?.parts
+          ?.map(p => p.text || '')
+          .join('\n')
+          .trim();
+
+        if (!reply) {
+          throw new Error('Tidak ada teks jawaban dari model (mungkin video tidak publik atau terfilter).');
+        }
+
+        chatHistory = [...nextHistory, { role: 'model', parts: [{ text: reply }] }];
+        appendMessage('ai', reply);
+      } catch (err) {
+        appendMessage('ai', `❌ **Gagal memproses:** ${err.message}\n\n*Tips:* Pastikan API Key benar, kuota belum habis, dan jika memakai tombol Video YouTube pastikan video bersifat **Publik** (bukan Private/Unlisted). Jika video gagal diproses langsung, salin lirik Arabnya atau screenshot lalu tempel di kolom teks.`);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    document.getElementById('btnTransYt').addEventListener('click', () => callGemini(true));
+    document.getElementById('btnTransText').addEventListener('click', () => callGemini(false));
+    document.getElementById('btnReset').addEventListener('click', () => {
+      chatHistory = [];
+      historyVideoId = '';
+      chatArea.innerHTML = '';
+      appendMessage('ai', 'Percakapan direset. Silakan terjemahkan qasidah baru.');
+    });
+  </script>
+</body>
+</html>
