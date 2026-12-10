@@ -208,6 +208,28 @@
       .gallery-item-actions{top:3px;right:3px;gap:3px}
       .gallery-btn{width:24px;height:24px;font-size:11px}
     }
+
+    /* === TOPBAR KOMPAK (aman untuk split view di HP) === */
+    .topbar-inner{padding:6px 12px;gap:6px}
+    .brand{gap:8px}
+    .brand-logo{width:28px;height:28px;border-radius:8px;font-size:12px;box-shadow:0 0 12px rgba(245,158,11,.3)}
+    .brand-text h1{font-size:13px;line-height:1.2}
+    .brand-text span.sub{font-size:10.5px;line-height:1.2}
+    .status-pills{gap:5px}
+    .topbar .pill{padding:4px 9px;font-size:11.5px;min-height:0;gap:5px;white-space:nowrap}
+    .topbar select.pill{padding-right:9px}
+    @media (max-width:680px){
+      .topbar-inner{flex-wrap:nowrap;padding:5px 8px;gap:6px}
+      .brand-text{display:none}
+      .brand-logo{width:26px;height:26px;font-size:11px;flex-shrink:0}
+      .status-pills{flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-end;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+      .status-pills::-webkit-scrollbar{display:none}
+      .topbar .pill{flex-shrink:0;padding:3px 8px;font-size:11px;min-height:26px}
+    }
+    @media (max-width:520px){
+      .topbar .pill .lbl{display:none}
+      #pillKoofr,#pillGemini{font-size:10.5px}
+    }
   </style>
 </head>
 <body>
@@ -223,8 +245,8 @@
       </div>
       <div class="status-pills">
         <select id="themeSelect" class="pill" onchange="setTheme(this.value)" aria-label="Tema"><option value="auto">◐ Otomatis</option><option value="dark">☾ Gelap</option><option value="light">☀ Terang</option></select>
-        <button class="pill magic" onclick="openSuggestModal(null)">✦ Sarankan Prompt</button>
-        <button class="pill" onclick="openNewCardModal()">+ Kartu Manual</button>
+        <button class="pill magic" onclick="openSuggestModal(null)" title="Sarankan Prompt">✦<span class="lbl"> Sarankan Prompt</span></button>
+        <button class="pill" onclick="openNewCardModal()" title="Kartu Manual">+<span class="lbl"> Kartu Manual</span></button>
         <button class="pill" onclick="openModal('koofrModal')"><span class="dot warn" id="dotKoofr"></span><span id="pillKoofr">🔒 Koofr Sync</span></button>
         <button class="pill" onclick="openModal('geminiModal')"><span class="dot" id="dotGemini"></span><span id="pillGemini">Gemini API</span></button>
       </div>
@@ -825,7 +847,7 @@
           <button class="gallery-btn" onclick="openDetail('${c.key}')" title="Buka kartu">↗</button>
         </div></div>`).join("")+`</div>`;
     }
-    function openFavLightbox(n){LB={list:FAVLIST.map(x=>x.img.dataUrl),ids:FAVLIST.map(x=>({key:x.card.key,id:x.img.id})),i:n};showLb()}
+    function openFavLightbox(n){LB={list:FAVLIST.map(x=>x.img.dataUrl),ids:FAVLIST.map(x=>({key:x.card.key,id:x.img.id})),i:n,favOnly:true};showLb()}
 
     function renderMyCards(){
       const q=document.getElementById("searchInput").value.trim().toLowerCase();
@@ -1006,7 +1028,15 @@
     function handleCardImageDrop(e,k,el){e.preventDefault();el.classList.remove("dragover");if(e.dataTransfer.files?.length)addImagesToPrompt(k,e.dataTransfer.files)}
     let LB={list:[],ids:null,i:0};
     function openLightbox(src){LB={list:[src],ids:null,i:0};showLb()}
-    function openLightboxList(key,i){const imgs=state.imagesByKey[key]||[];LB={list:imgs.map(x=>x.dataUrl),ids:imgs.map(x=>({key,id:x.id})),i};showLb()}
+    function openLightboxList(key,i){
+      /* Full view menelusuri foto semua kartu (urutan Kartu Saya yang tampil), lalu kembali ke awal. */
+      const fk=state.filteredMineKeys||[];
+      const order=fk.includes(key)?fk:state.myCards.map(c=>c.key);
+      const list=[],ids=[];let start=0;
+      order.forEach(k=>{(state.imagesByKey[k]||[]).forEach((x,n)=>{if(k===key&&n===i)start=list.length;list.push(x.dataUrl);ids.push({key:k,id:x.id})})});
+      if(!list.length)return;
+      LB={list,ids,i:start,favOnly:false};showLb();
+    }
     function showLb(){
       const lb=document.getElementById("lightbox"),n=LB.list.length;
       document.getElementById("lightboxImg").src=LB.list[LB.i]||"";
@@ -1019,7 +1049,7 @@
     async function lbToggleFav(e){
       e.stopPropagation(); const r=LB.ids?.[LB.i]; if(!r)return;
       await toggleImgFav(r.key,r.id);
-      if(state.activeTab==="fav"&&!favSet(r.key).has(r.id)){
+      if(LB.favOnly&&!favSet(r.key).has(r.id)){
         LB.list.splice(LB.i,1);LB.ids.splice(LB.i,1);
         if(!LB.list.length)return document.getElementById("lightbox").classList.remove("open");
         LB.i=Math.min(LB.i,LB.list.length-1);
