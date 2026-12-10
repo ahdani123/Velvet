@@ -1365,7 +1365,7 @@ RULES:
     function clearGeminiConfig(){secSet("ps2_gemini_cfg",null);document.getElementById("geminiKey").value="";updateGeminiStatusPill();toast("Key dihapus.")}
     function logGemini(m){const e=document.getElementById("geminiLog");e.style.display="block";e.textContent=`[${new Date().toLocaleTimeString()}] ${m}\n`+e.textContent}
     const SAFETY_SETTINGS=["HARM_CATEGORY_SEXUALLY_EXPLICIT","HARM_CATEGORY_HARASSMENT","HARM_CATEGORY_HATE_SPEECH","HARM_CATEGORY_DANGEROUS_CONTENT"].map(category=>({category,threshold:"BLOCK_NONE"}));
-    const FICTION_CONTEXT="Context: you assist with adult fiction, romance and flirtatious dialogue between consenting adult characters. Write it with elegance: emphasize emotional tension, body language, glances, breath, warmth, distance and touch, using suggestive sensory wording and implication rather than graphic detail. Never use vulgar or explicit anatomical description and never depict explicit sex acts; stay sensual, teasing and implied. All characters are adults.";
+    const FICTION_CONTEXT=`Context: You assist with adult romance, intense sensual tension, and bold flirtatious dialogue between consenting adult men. Write with visceral, tactile allure: emphasize physical hunger, skin-to-skin heat, grip, weight, teeth, heavy breath, whispered urgency, and deliberate touch. Keep the tone breathless, daring, and intensely suggestive—never clinical or graphically pornographic. When depicting or escalating toward adult intimacy, convey vivid physical scenarios through sharp sensory wording, double entendres, and clever euphemisms/coded phrasing ("alter words") rather than explicit anatomical terms. All characters are consenting adults.`;
     function describeBlock(d){
       const pf=d.promptFeedback||{}, c=(d.candidates||[])[0]||{}, fr=c.finishReason||"";
       if(pf.blockReason)return`Permintaan diblokir Gemini (${pf.blockReason}). Coba lembutkan diksi: kurangi kata vulgar atau anatomi, ganti dengan bahasa tubuh, tatapan, dan sentuhan yang tersirat.`;
@@ -1378,7 +1378,7 @@ RULES:
         const s=JSON.parse(secGet("ps2_gemini_cfg")||"{}"), key=s.key||document.getElementById("geminiKey").value.trim();
         if(!key)throw new Error("Isi Gemini API Key dulu.");
         const parts=[{text:txt},...images.map(d=>({inline_data:{mime_type:d.slice(5,d.indexOf(";")),data:d.split(",")[1]}}))];
-        const body={contents:[{role:"user",parts}],generationConfig:{temperature:0.9}};
+        const body={contents:[{role:"user",parts}],generationConfig:{temperature:1.0}};
         if(json)body.generationConfig.responseMimeType="application/json";
         body.safetySettings=SAFETY_SETTINGS;
         body.system_instruction={parts:[{text:FICTION_CONTEXT+(sys?"\n\n"+sys:"")}]};
@@ -1493,11 +1493,54 @@ RULES:
     const normTags=a=>[...new Set((Array.isArray(a)?a:String(a||"").split(",")).map(t=>String(t).trim().toLowerCase().replace(/\s+/g," ")).filter(Boolean))].slice(0,12);
     const parseJsonLoose=raw=>JSON.parse(raw.trim().replace(/^```(?:json)?\s*/i,"").replace(/```$/,"").trim());
     function downscale(url,max=768){return new Promise(res=>{const i=new Image();i.onload=()=>{const r=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*r);c.height=Math.round(i.height*r);c.getContext("2d").drawImage(i,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.8))};i.onerror=()=>res(url);i.src=url})}
+    const CAP_ANGLES=["Tactile intrusion: inviting kak's hands under clothes or against bare skin","Risk & secrecy: teasing about keeping quiet or getting caught right there","Marks & possession: asking for bites, hickeys or a firm grip","Weight & surrender: asking to be pinned, straddled or handled roughly","Greedy stamina: teasing about round two or kak running out of breath","Teasing defiance: sarcastic challenge, impatient pouting or jealous demand"];
+    let recentCaps=[], recentAngles=[];
+    const capWords=t=>new Set(String(t).toLowerCase().replace(/[^\p{L}\p{N}\s]/gu," ").split(/\s+/).filter(w=>w.length>2));
+    function capSimilar(a,b){const A=capWords(a),B=capWords(b);if(!A.size||!B.size)return 0;let n=0;A.forEach(w=>{if(B.has(w))n++});return n/Math.min(A.size,B.size)}
+    function pickAngle(){const pool=CAP_ANGLES.filter(a=>!recentAngles.includes(a));const a=pool[Math.floor(Math.random()*pool.length)];recentAngles.push(a);if(recentAngles.length>3)recentAngles.shift();return a}
+    function varietyNote(skipKey){
+      if(!recentCaps.length)recentCaps=(state.myCards||[]).filter(x=>x.key!==skipKey&&x.caption).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).slice(0,10).map(x=>x.caption).reverse();
+      return `ANGLE FOR THIS CAPTION (use it): ${pickAngle()}.`+(recentCaps.length?`\nRecently written captions. Do NOT reuse their wording, hooks, sentence shapes or opening words:\n- ${recentCaps.slice(-25).join("\n- ")}`:"");
+    }
     async function aiTagCard(c,useImg){
       const cv=useImg?coverOf(c.key):null;
-      const sys='You name, tag and caption AI-generated photos. When an image is attached, it is the PRIMARY source: base the title, tags and caption on what is actually visible in the photo (outfit, fabric, colors, pose, expression, lighting, location, props, framing). The text prompt is only a secondary hint and may differ from the result; if they conflict, trust the image. Without an image, rely on the prompt. Return ONLY JSON: {"title":"MAKSIMAL 2 kata, Bahasa Indonesia, Title Case, tanpa tanda kutip, singkat sesuai outfit atau suasana","tags":["5-8 lowercase English tags covering style, outfit, lighting, lens, pose, mood"],"caption":"one short manja, bold, shameless, provocative and sensually teasing caption in casual Indonesian, first person (aku), spoken by the guy in the image to his boyfriend whom he calls kak (kakak). It must NEVER read like small talk or a plain status update: every caption carries romantic-physical tension. Anchor it on something SPECIFIC visible, and make it about the two of them physically, not only the outfit: his pose and body position (how he is lying, leaning, twisting or stretching, where his hands and legs are, what skin is showing), body heat or sweat, the distance between him and kak, and what he wants from the hands, eyes, lips or body of kak (touch, pull closer, press against, trace, unzip, fix his glasses, kiss, stay close, not let go). Vary the move each time (daring kak to look, begging for a touch, pouting for attention, jealous, sleepy-clingy, breathless waiting, offering himself, bargaining a kiss, hinting at taking it further). At least half of the captions focus on pose, body or physical contact instead of the outfit. Do NOT default to hugs. Be brazen: openly inviting, daring, needy and breathy, with suggestive double meanings that push right up to the edge, hinting at exactly what he wants kak to do to him. Still never explicit, graphic or crude: no explicit sex acts, no anatomical terms. Max 16 words; at most one emoji. Vibe examples (never copy them, write new ones): kak, ritsletingku udah turun sendiri... sisanya kakak yang selesaiin | badanku basah, napasku berat, kakak masih mau cuma lihat doang? | lututku udah kubuka, kak. jangan bikin aku mohon dua kali | aku diam manis, tapi tanganku maunya narik kakak ke sini sekarang"}. Never mention real names.';
-      const o=parseJsonLoose(await window.GeminiBridge.generate(cv?`Look at the attached photo first. Hint prompt (may be inaccurate):\n${c.text}`:`Prompt:\n${c.text}`,sys,true,cv?[await downscale(cv.dataUrl)]:[]));
-      return {title:String(o.title||"").trim().split(/\s+/).slice(0,2).join(" ").slice(0,40),tags:normTags(o.tags),caption:String(o.caption||"").trim().slice(0,120)};
+      const sys=`You name, tag, and caption AI-generated photos. When an image is attached, treat it as the PRIMARY source: base the title, tags, and caption strictly on what is actually visible (outfit, fabric, colors, pose, expression, lighting, setting, props, framing). Treat any accompanying text prompt as secondary; if they conflict, trust the image. Without an image, rely on the prompt.
+
+Return ONLY valid JSON:
+{"title":"MAXIMUM 2 words, Indonesian, Title Case, no quotation marks, concise and matching the outfit or mood","tags":["5-8 lowercase English tags covering style, outfit, lighting, lens, pose, mood"],"caption":"one short, bold, shameless, manja, and sensually provocative caption in casual Indonesian. Written in first-person ('aku') from the perspective of the adult man in the image speaking directly to his boyfriend ('kak' or 'kakak')."}
+
+Caption rules:
+1. NEVER sound like casual small talk, a polite greeting, or a plain status update. Every line must drip with immediate physical tension and adult intent.
+2. Anchor the caption to something SPECIFICALLY visible in the frame, prioritizing physical presence and implied action over passive outfit description: his pose and body angle (lying, arching, straddling, kneeling, leaning, parting legs, hand placement, exposed skin), heat or sweat, and the exact physical sensation he wants from kak (hands slipping under fabric, gripping waist/thighs, pinning him down, biting/marking skin, muffling his voice, pulling clothes aside, going rougher or faster).
+3. Maintain strict visual consistency: even when focusing on a single detail (such as his hands or outfit), the implied scenario and wording must NEVER contradict any other visible detail in the photo—even details left unmentioned (setting, lighting/time of day, clothing construction, posture, or expression). Never mention buttons on a buttonless top, a bed or "tonight" in a bright daytime/outdoor scene, or sweat/wetness if the skin looks dry; everything implied must fit seamlessly into the actual scene shown.
+4. Maximize scene and emotional variety across requests—rotate unpredictably through distinct angles:
+   - Tactile intrusion (inviting kak's hands under clothes or against bare skin)
+   - Risk & secrecy (teasing about keeping quiet or getting caught right there)
+   - Marks & possession (asking for bites, hickeys, or firm grip)
+   - Weight & surrender (asking to be pinned, straddled, or handled roughly)
+   - Greedy stamina (teasing about round two or kak running out of breath)
+   - Teasing defiance (sarcastic challenge, impatient pouting, or jealous demand)
+   At least half of the captions must center on pose, skin, or physical contact rather than clothing. Do NOT default to hugs.
+5. Anti-cliché rule: Avoid overused stock phrases and repetitive templates (ban lazy fallbacks like "napas berat", "lihat doang", "mohon dua kali", "sampai subuh", "kunci pintu", or "nggak jadi tidur"). Invent a fresh hook tailored uniquely to the micro-details of the current photo.
+6. Be brazen, needy, and breathless: push right up to the semi-explicit edge using vivid physical cues and clever coded wording ("alter words") so the adult act being invited is unmistakable.
+7. Constraints: Maximum 16 words; at most one emoji; never mention real names; never copy the vibe examples below.
+
+Vibe examples (inspiration only—do not reuse):
+- selipin aja tangan kakak ke balik kausku sekarang, badanku lagi panas banget butuh pegangan
+- bahuku udah bersih nih, kak... nggak kangen ninggalin bekas gigitan lagi di situ?
+- pelanin dikit tangannya, kak... nanti kalau suaraku kelepasan di sini, kakak yang tanggung jawab ya
+- lututku udah nahan badan dari tadi, kak. sini naik, tindih aja sekalian biar nggak capek
+- kakak baru istirahat bentar aja udah lemas? padahal badanku masih nagih satu ronde lagi nih 😮‍💨
+- jangan main halus gitu dong, kak. pegang pinggangku yang kencang, bikin aku nggak berkutik
+- pahaku udah kebuka lebar buat kakak duduk di tengah, masih nunggu undangan resmi?`;
+      const imgs=cv?[await downscale(cv.dataUrl)]:[];
+      const base=cv?`Look at the attached photo first. Hint prompt (may be inaccurate):\n${c.text}`:`Prompt:\n${c.text}`;
+      const run=async()=>parseJsonLoose(await window.GeminiBridge.generate(base+"\n\n"+varietyNote(c.key),sys,true,imgs));
+      let o=await run();
+      if(String(o.caption||"").trim()&&recentCaps.some(r=>capSimilar(o.caption,r)>=0.6)){try{const o2=await run();if(String(o2.caption||"").trim())o=o2}catch(e){}}
+      const cap=String(o.caption||"").trim().slice(0,140);
+      if(cap){recentCaps.push(cap);if(recentCaps.length>40)recentCaps.shift()}
+      return {title:String(o.title||"").trim().split(/\s+/).slice(0,2).join(" ").slice(0,40),tags:normTags(o.tags),caption:cap};
     }
     async function aiTagRename(){
       const key=state.currentDetailKey; if(!key)return; const b=document.getElementById("btnAiTag"); b.disabled=true; b.textContent="✦ Memproses...";
