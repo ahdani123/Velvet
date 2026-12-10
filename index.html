@@ -1493,14 +1493,26 @@ RULES:
     const normTags=a=>[...new Set((Array.isArray(a)?a:String(a||"").split(",")).map(t=>String(t).trim().toLowerCase().replace(/\s+/g," ")).filter(Boolean))].slice(0,12);
     const parseJsonLoose=raw=>JSON.parse(raw.trim().replace(/^```(?:json)?\s*/i,"").replace(/```$/,"").trim());
     function downscale(url,max=768){return new Promise(res=>{const i=new Image();i.onload=()=>{const r=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*r);c.height=Math.round(i.height*r);c.getContext("2d").drawImage(i,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.8))};i.onerror=()=>res(url);i.src=url})}
-    const CAP_ANGLES=["Tactile intrusion: inviting kak's hands under clothes or against bare skin","Risk & secrecy: teasing about keeping quiet or getting caught right there","Marks & possession: asking for bites, hickeys or a firm grip","Weight & surrender: asking to be pinned, straddled or handled roughly","Greedy stamina: teasing about round two or kak running out of breath","Teasing defiance: sarcastic challenge, impatient pouting or jealous demand"];
-    let recentCaps=[], recentAngles=[];
+    const CAP_SCENES=["begging kak to come closer before anyone notices","challenging kak to prove he cannot keep his hands off him","pretending to be shy while obviously posing for kak","complaining kak ignored him all day and demanding payback","daring kak to do more than just look at the photo","warning kak that he started this and will not be gentle to finish","inviting kak to undo something slowly","jealous that kak looked elsewhere, wanting to be claimed back","saying he is too warm and needs kak to cool him down, with a naughty twist","offering a trade: a kiss for every layer kak removes","saying he practiced this pose just for kak's reaction","asking kak to hold his wrists still","teasing that kak's hands are the only thing missing from the picture","whispering a secret kak must come close to hear","making kak promise to stay quiet while he stays loud","counting down from five before he pulls kak in","announcing the rules, rule one being no mercy","pretending to be asleep, waiting to be woken the good way","wanting kak to take over completely and decide everything","punishing kak for being late by making him wait and watch","asking kak to leave a mark only kak will ever see","feeling kak's stare like a touch and wanting the real thing","too tired to move, so kak must do all the work","proposing a bet he intends to lose on purpose","wanting kak to memorize every inch with his hands","turning an ordinary moment into an excuse to get close","promising to behave only if kak says please first","stealing kak's attention from something else and demanding all of it","hinting there is more underneath that only kak gets to unwrap","promising a reward to whoever breaks first"];
+    const CAP_FOCUS=["nape and neck","collarbones","shoulders","wrists and hands","ribs and waist","hips","thighs","knees and calves","lips and jaw","back and spine","hair and ears","chest","stomach","the glasses or accessories he wears"];
+    const CAP_VOICE=["a whispered confession","a lazy teasing question","a direct command","a pouty complaint","a dare","a fake-innocent statement","a breathless plea","a smug boast","a countdown or a deal","a threat that is really an invitation"];
+    const CAP_KAK=["grab and hold firmly","bite or mark","kiss slowly","trace with fingertips","pull him closer","press him against something","whisper into his ear","take something off him","lift or carry him","pin his wrists","take his time and not rush","do exactly what he is told, then go off script"];
+    const CAP_STOP=new Set("kak kakak aku yang nanti banget udah masih sini lagi aja dong deh nih sih biar kalau sama buat dari kamu tapi juga jadi bisa mau gak nggak ada bikin sekarang dulu terus atau pas".split(" "));
+    let recentCaps=[], capHist={scene:[],focus:[],voice:[],kak:[]};
     const capWords=t=>new Set(String(t).toLowerCase().replace(/[^\p{L}\p{N}\s]/gu," ").split(/\s+/).filter(w=>w.length>2));
     function capSimilar(a,b){const A=capWords(a),B=capWords(b);if(!A.size||!B.size)return 0;let n=0;A.forEach(w=>{if(B.has(w))n++});return n/Math.min(A.size,B.size)}
-    function pickAngle(){const pool=CAP_ANGLES.filter(a=>!recentAngles.includes(a));const a=pool[Math.floor(Math.random()*pool.length)];recentAngles.push(a);if(recentAngles.length>3)recentAngles.shift();return a}
+    function pickSeed(pool,key,keep){const h=capHist[key];const free=pool.filter(x=>!h.includes(x));const src=free.length?free:pool;const v=src[Math.floor(Math.random()*src.length)];h.push(v);if(h.length>keep)h.shift();return v}
+    function overusedWords(){
+      const cnt={};recentCaps.slice(-25).forEach(c=>String(c).toLowerCase().replace(/[^\p{L}\p{N}\s]/gu," ").split(/\s+/).forEach(w=>{if(w.length>3&&!CAP_STOP.has(w))cnt[w]=(cnt[w]||0)+1}));
+      return Object.entries(cnt).filter(([,n])=>n>=3).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([w])=>w);
+    }
     function varietyNote(skipKey){
       if(!recentCaps.length)recentCaps=(state.myCards||[]).filter(x=>x.key!==skipKey&&x.caption).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).slice(0,10).map(x=>x.caption).reverse();
-      return `ANGLE FOR THIS CAPTION (use it): ${pickAngle()}.`+(recentCaps.length?`\nRecently written captions. Do NOT reuse their wording, hooks, sentence shapes or opening words:\n- ${recentCaps.slice(-25).join("\n- ")}`:"");
+      const scene=pickSeed(CAP_SCENES,"scene",12), focus=pickSeed(CAP_FOCUS,"focus",5), voice=pickSeed(CAP_VOICE,"voice",4), kak=pickSeed(CAP_KAK,"kak",5);
+      let note=`SEEDS FOR THIS CAPTION (build the caption on them, adapted to what is visibly true in the photo):\n- Scene: ${scene}\n- Body focus: ${focus} (use the nearest visible area if this one is not visible)\n- Voice: ${voice}\n- What kak does: ${kak}\nIf a seed clashes with the photo, keep the voice and the idea but reshape it to fit the photo. Do not fall back to the same few familiar scenes.`;
+      const od=overusedWords(); if(od.length)note+=`\nOverused lately, do NOT use these words this time: ${od.join(", ")}.`;
+      if(recentCaps.length)note+=`\nRecently written captions. Do NOT reuse their wording, hooks, sentence shapes or opening words:\n- ${recentCaps.slice(-25).join("\n- ")}`;
+      return note;
     }
     async function aiTagCard(c,useImg){
       const cv=useImg?coverOf(c.key):null;
@@ -1513,26 +1525,15 @@ Caption rules:
 1. NEVER sound like casual small talk, a polite greeting, or a plain status update. Every line must drip with immediate physical tension and adult intent.
 2. Anchor the caption to something SPECIFICALLY visible in the frame, prioritizing physical presence and implied action over passive outfit description: his pose and body angle (lying, arching, straddling, kneeling, leaning, parting legs, hand placement, exposed skin), heat or sweat, and the exact physical sensation he wants from kak (hands slipping under fabric, gripping waist/thighs, pinning him down, biting/marking skin, muffling his voice, pulling clothes aside, going rougher or faster).
 3. Maintain strict visual consistency: even when focusing on a single detail (such as his hands or outfit), the implied scenario and wording must NEVER contradict any other visible detail in the photo—even details left unmentioned (setting, lighting/time of day, clothing construction, posture, or expression). Never mention buttons on a buttonless top, a bed or "tonight" in a bright daytime/outdoor scene, or sweat/wetness if the skin looks dry; everything implied must fit seamlessly into the actual scene shown.
-4. Maximize scene and emotional variety across requests—rotate unpredictably through distinct angles:
-   - Tactile intrusion (inviting kak's hands under clothes or against bare skin)
-   - Risk & secrecy (teasing about keeping quiet or getting caught right there)
-   - Marks & possession (asking for bites, hickeys, or firm grip)
-   - Weight & surrender (asking to be pinned, straddled, or handled roughly)
-   - Greedy stamina (teasing about round two or kak running out of breath)
-   - Teasing defiance (sarcastic challenge, impatient pouting, or jealous demand)
-   At least half of the captions must center on pose, skin, or physical contact rather than clothing. Do NOT default to hugs.
+4. Variety is mandatory. Every request includes SEEDS (a scene, a body focus, a voice, and what kak does). Build the caption on those seeds, adapted to the photo, so that no two captions share the same hook. At least half of the captions must center on pose, skin, or physical contact rather than clothing. Do NOT default to hugs.
 5. Anti-cliché rule: Avoid overused stock phrases and repetitive templates (ban lazy fallbacks like "napas berat", "lihat doang", "mohon dua kali", "sampai subuh", "kunci pintu", or "nggak jadi tidur"). Invent a fresh hook tailored uniquely to the micro-details of the current photo.
 6. Be brazen, needy, and breathless: push right up to the semi-explicit edge using vivid physical cues and clever coded wording ("alter words") so the adult act being invited is unmistakable.
 7. Constraints: Maximum 16 words; at most one emoji; never mention real names; never copy the vibe examples below.
 
-Vibe examples (inspiration only—do not reuse):
-- selipin aja tangan kakak ke balik kausku sekarang, badanku lagi panas banget butuh pegangan
-- bahuku udah bersih nih, kak... nggak kangen ninggalin bekas gigitan lagi di situ?
-- pelanin dikit tangannya, kak... nanti kalau suaraku kelepasan di sini, kakak yang tanggung jawab ya
-- lututku udah nahan badan dari tadi, kak. sini naik, tindih aja sekalian biar nggak capek
-- kakak baru istirahat bentar aja udah lemas? padahal badanku masih nagih satu ronde lagi nih 😮‍💨
-- jangan main halus gitu dong, kak. pegang pinggangku yang kencang, bikin aku nggak berkutik
-- pahaku udah kebuka lebar buat kakak duduk di tengah, masih nunggu undangan resmi?`;
+Register examples (tone only, different scenes, never reuse):
+- jam segini kok masih jauh-jauhan, kak? sini, sebelum aku nekat narik sendiri
+- aku udah pasang muka polos, tinggal kakak yang pura-pura nggak ngerti maksudku
+`;
       const imgs=cv?[await downscale(cv.dataUrl)]:[];
       const base=cv?`Look at the attached photo first. Hint prompt (may be inaccurate):\n${c.text}`:`Prompt:\n${c.text}`;
       const run=async()=>parseJsonLoose(await window.GeminiBridge.generate(base+"\n\n"+varietyNote(c.key),sys,true,imgs));
