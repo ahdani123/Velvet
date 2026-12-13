@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>GitHub HP Manager — Rename, Push & Deploy Status</title>
+  <style>
+    :root {
+      --bg:#090a0d; --card:#13161f; --elev:#1a1e2a; --border:rgba(255,255,255,.1);
+      --text:#eef0f6; --muted:#949bb0; --accent:#f59e0b; --cyan:#22d3ee;
+      --green:#10b981; --red:#ef4444; --radius:12px;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;min-height:100vh}
+    .wrap{max-width:860px;margin:0 auto;padding:14px;display:flex;flex-direction:column;gap:14px;padding-bottom:92px}
+
+    h1{margin:0;font-size:17px;display:flex;align-items:center;gap:8px}
+    .sub{font-size:12px;color:var(--muted)}
+    .box{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;display:flex;flex-direction:column;gap:10px}
+    .box-title{font-size:13px;font-weight:700;color:var(--cyan);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
+
+    .row-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .row-3{display:grid;grid-template-columns:1fr 1fr 110px;gap:8px}
+    @media(max-width:600px){.row-2,.row-3{grid-template-columns:1fr}}
+
+    label{font-size:11.5px;font-weight:600;color:var(--muted);display:block;margin-bottom:4px}
+    input,textarea{
+      width:100%;background:#0a0c10;border:1px solid var(--border);color:var(--text);
+      border-radius:9px;padding:9px 11px;font-size:13px;font-family:inherit;outline:none;
+    }
+    input:focus,textarea:focus{border-color:var(--accent)}
+    textarea{font-family:ui-monospace,monospace;font-size:12px;line-height:1.5}
+
+    .btn{
+      background:var(--elev);border:1px solid var(--border);color:var(--text);
+      padding:8px 12px;border-radius:9px;font-size:12.5px;font-weight:600;cursor:pointer;
+      display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;text-decoration:none;
+    }
+    .btn:disabled{opacity:.5;cursor:not-allowed}
+    .btn-primary{background:linear-gradient(135deg,#f59e0b,#d97706);color:#090a0d;border:none}
+    .btn-cyan{background:rgba(34,211,238,.14);border-color:rgba(34,211,238,.35);color:var(--cyan)}
+    .btn-green{background:rgba(16,185,129,.15);border-color:rgba(16,185,129,.4);color:#6ee7b7}
+    .btn-red{background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.35);color:#fca5a5}
+    .btn-sm{padding:5px 9px;font-size:11.5px;min-height:30px}
+
+    /* Deploy Status Banner */
+    .deploy-card{
+      background:#0c0f16;border:1px solid var(--border);border-radius:10px;padding:11px 12px;
+      display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    }
+    .deploy-card.ok{border-color:rgba(16,185,129,.45);background:rgba(16,185,129,.07)}
+    .deploy-card.building{border-color:rgba(245,158,11,.45);background:rgba(245,158,11,.08)}
+    .deploy-card.err{border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.08)}
+    .deploy-main{display:flex;flex-direction:column;gap:3px;min-width:190px;flex:1}
+    .deploy-title{font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
+    .deploy-meta{font-size:11.5px;color:var(--muted);line-height:1.4}
+
+    .stage-item{
+      background:#0e1017;border:1px solid var(--border);border-radius:10px;padding:10px;
+      display:flex;flex-direction:column;gap:8px;
+    }
+    .stage-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    .op-badge{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:5px;text-transform:uppercase}
+    .op-upsert{background:rgba(16,185,129,.16);color:#6ee7b7}
+    .op-rename{background:rgba(34,211,238,.16);color:var(--cyan)}
+    .op-delete{background:rgba(239,68,68,.16);color:#fca5a5}
+
+    .file-row{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+      padding:9px 10px;background:#0d0f15;border:1px solid var(--border);border-radius:9px;
+    }
+    .file-path{font-family:ui-monospace,monospace;font-size:12.5px;word-break:break-all;flex:1;min-width:160px}
+    .file-size{font-size:11px;color:var(--muted)}
+
+    .push-bar{
+      position:fixed;bottom:0;left:0;right:0;z-index:30;
+      background:rgba(15,17,24,.95);backdrop-filter:blur(12px);border-top:1px solid var(--border);
+      padding:10px 14px;display:flex;justify-content:center;
+    }
+    .push-bar-inner{width:100%;max-width:860px;display:flex;gap:8px;align-items:center}
+
+    .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:60;display:none;align-items:center;justify-content:center;padding:10px}
+    .modal-bg.open{display:flex}
+    .modal{width:100%;max-width:740px;max-height:92dvh;background:var(--card);border:1px solid var(--border);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}
+    .modal-h{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:14px}
+    .modal-b{padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;flex:1}
+    .modal-f{padding:12px 14px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+
+    .log{background:#08090c;border:1px solid var(--border);border-radius:8px;padding:10px;font-family:ui-monospace,monospace;font-size:11.5px;color:#cbd5e1;white-space:pre-wrap;max-height:130px;overflow-y:auto;display:none}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div>
+      <h1>⚡ GitHub HP Manager</h1>
+      <span class="sub">Upload, Rename File Sebelum Push, Edit &amp; Pantau Status Build GitHub Pages.</span>
+    </div>
+
+    <!-- 1. Koneksi & Status Deploy -->
+    <section class="box">
+      <div class="box-title">
+        <span>1. Koneksi Repository &amp; Status Deploy</span>
+        <span id="repoStatus" style="font-size:11.5px;color:var(--muted);">Belum terhubung</span>
+      </div>
+      <div class="row-3">
+        <div><label>Username / Owner</label><input id="ghOwner" placeholder="misal: budi123" /></div>
+        <div><label>Nama Repository</label><input id="ghRepo" placeholder="misal: prompt-studio" /></div>
+        <div><label>Branch</label><input id="ghBranch" value="main" /></div>
+      </div>
+      <div>
+        <label>GitHub Token (PAT — Scope: Contents Read &amp; Write + Pages Read)</label>
+        <div style="display:flex;gap:6px;">
+          <input type="password" id="ghToken" placeholder="ghp_... atau github_pat_..." />
+          <button class="btn btn-sm" onclick="toggleTokenVis()">👁</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="loadRepoTree()">🔄 Muat Repo &amp; Status</button>
+        <button class="btn btn-cyan" onclick="checkDeployStatus()">📡 Cek Deploy</button>
+        <button class="btn btn-red btn-sm" onclick="clearAuth()">Hapus Token</button>
+      </div>
+
+      <!-- Status Build / Deploy Pages -->
+      <div class="deploy-card" id="deployCard">
+        <div class="deploy-main">
+          <div class="deploy-title" id="deployTitle">⚪ Status Deploy Pages: Belum dicek</div>
+          <div class="deploy-meta" id="deployMeta">Klik "Muat Repo &amp; Status" atau "Cek Deploy" untuk melihat apakah build sudah selesai dan siap dibuka.</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-sm" id="stopPollBtn" onclick="stopDeployPolling()" style="display:none;">⏹ Stop</button>
+          <button class="btn btn-sm btn-green" id="openPagesBtn" onclick="openPagesLink()">🌐 Buka Web</button>
+        </div>
+      </div>
+
+      <div id="logBox" class="log"></div>
+    </section>
+
+    <!-- 2. Antrean Push (Rename Sebelum Push!) -->
+    <section class="box">
+      <div class="box-title">
+        <span>2. Antrean Push (<span id="stageCount">0</span> perubahan siap push)</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <input type="file" id="pickFilesInput" multiple hidden />
+          <button class="btn btn-sm btn-cyan" onclick="document.getElementById('pickFilesInput').click()">+ Upload File HP</button>
+          <button class="btn btn-sm btn-green" onclick="openEditorNew()">+ Buat / Paste Kode</button>
+          <button class="btn btn-sm" onclick="clearStage()">Bersihkan</button>
+        </div>
+      </div>
+      <div id="stageList" style="display:flex;flex-direction:column;gap:8px;">
+        <div style="font-size:12.5px;color:var(--muted);">Belum ada file di antrean. Pilih file dari HP lalu <strong>rename nama file</strong> di sini sebelum push.</div>
+      </div>
+    </section>
+
+    <!-- 3. Isi Repository -->
+    <section class="box">
+      <div class="box-title">
+        <span>3. File di Repository (<span id="repoFileCount">0</span>)</span>
+        <input id="repoSearch" placeholder="Cari nama file..." style="width:170px;padding:5px 9px;font-size:12px;" oninput="renderRepoList()" />
+      </div>
+      <div id="repoList" style="display:flex;flex-direction:column;gap:7px;">
+        <div style="font-size:12.5px;color:var(--muted);">Klik "Muat Repo &amp; Status" untuk melihat file.</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Sticky Bottom Push Bar -->
+  <div class="push-bar">
+    <div class="push-bar-inner">
+      <input id="commitMsg" value="Update via GitHub HP Manager" placeholder="Pesan commit..." style="flex:1;min-width:120px;" />
+      <button class="btn btn-primary" id="btnPushAll" onclick="pushAllChanges()" disabled>🚀 Push (0)</button>
+    </div>
+  </div>
+
+  <!-- Modal Editor / Rename -->
+  <div class="modal-bg" id="editorModal">
+    <div class="modal">
+      <div class="modal-h">
+        <span id="edTitle">Edit / Rename File</span>
+        <button class="btn btn-sm" onclick="closeEditor()">✕</button>
+      </div>
+      <div class="modal-b">
+        <div>
+          <label>Nama File / Path di Repo (Edit untuk Rename sebelum push!)</label>
+          <input id="edPath" placeholder="contoh: index.html" />
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;">
+          <label>Isi File (HTML / JS / TXT / JSON)</label>
+          <textarea id="edContent" rows="14" placeholder="Paste kode di sini..."></textarea>
+        </div>
+      </div>
+      <div class="modal-f">
+        <button class="btn" onclick="closeEditor()">Batal</button>
+        <button class="btn btn-primary" onclick="saveEditorToStage()">+ Masukkan ke Antrean</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let state = {
+      repoFiles: [],
+      headSha: null,
+      baseTreeSha: null,
+      isEmptyRepo: false,
+      staged: [],
+      editingContext: null,
+      pagesUrl: "",
+      pollTimer: null
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+
+    function log(msg) {
+      const el = $("logBox");
+      el.style.display = "block";
+      el.textContent = `[${new Date().toLocaleTimeString()}] ${msg}\n` + el.textContent;
+    }
+
+    function uint8ToBase64(bytes) {
+      let b = "", c = 0x8000;
+      for (let i = 0; i < bytes.length; i += c) b += String.fromCharCode.apply(null, bytes.subarray(i, i + c));
+      return btoa(b);
+    }
+    function base64ToUint8(b64) {
+      const bin = atob(b64.replace(/\s/g, ""));
+      const u = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      return u;
+    }
+    const textToBase64 = (txt) => uint8ToBase64(new TextEncoder().encode(txt));
+    const base64ToText = (b64) => new TextDecoder().decode(base64ToUint8(b64));
+
+    function toggleTokenVis() {
+      const el = $("ghToken");
+      el.type = el.type === "password" ? "text" : "password";
+    }
+
+    function saveAuthConfig() {
+      const cfg = {
+        owner: $("ghOwner").value.trim(),
+        repo: $("ghRepo").value.trim(),
+        branch: $("ghBranch").value.trim() || "main",
+        token: $("ghToken").value.trim()
+      };
+      localStorage.setItem("gh_hp_mgr_cfg", JSON.stringify(cfg));
+      return cfg;
+    }
+
+    function loadAuthConfig() {
+      const cfg = JSON.parse(localStorage.getItem("gh_hp_mgr_cfg") || "{}");
+      if (cfg.owner) $("ghOwner").value = cfg.owner;
+      if (cfg.repo) $("ghRepo").value = cfg.repo;
+      if (cfg.branch) $("ghBranch").value = cfg.branch;
+      if (cfg.token) $("ghToken").value = cfg.token;
+    }
+
+    function clearAuth() {
+      localStorage.removeItem("gh_hp_mgr_cfg");
+      $("ghToken").value = "";
+      log("Token dihapus dari browser.");
+    }
+
+    function openPagesLink() {
+      const o = $("ghOwner").value.trim(), r = $("ghRepo").value.trim();
+      const url = state.pagesUrl || (o && r ? `https://${o}.github.io/${r}/` : "");
+      if (!url) return alert("Isi Username dan Nama Repository dulu.");
+      window.open(url, "_blank");
+    }
+
+    async function ghFetch(endpoint, opt = {}) {
+      const cfg = saveAuthConfig();
+      if (!cfg.owner || !cfg.repo || !cfg.token) throw new Error("Isi Owner, Nama Repo, dan Token GitHub dulu.");
+      const res = await fetch(`https://api.github.com${endpoint}`, {
+        ...opt,
+        headers: {
+          "Authorization": `Bearer ${cfg.token}`,
+          "Accept": "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28",
+          ...(opt.headers || {})
+        }
+      });
+      const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const err = new Error(data.message || `HTTP ${res.status}`);
+        err.status = res.status;
+        throw err;
+      }
+      return data;
+    }
+
+    async function loadRepoTree() {
+      const cfg = saveAuthConfig();
+      try {
+        $("repoStatus").textContent = "Memuat...";
+        const repoInfo = await ghFetch(`/repos/${cfg.owner}/${cfg.repo}`);
+        const branch = cfg.branch || repoInfo.default_branch || "main";
+        $("ghBranch").value = branch;
+
+        try {
+          const ref = await ghFetch(`/repos/${cfg.owner}/${cfg.repo}/git/ref/heads/${encodeURIComponent(branch)}`);
+          state.headSha = ref.object.sha;
+          const commit = await ghFetch(`/repos/${cfg.owner}/${cfg.repo}/git/commits/${state.headSha}`);
+          state.baseTreeSha = commit.tree.sha;
+          const tree = await ghFetch(`/repos/${cfg.owner}/${cfg.repo}/git/trees/${state.baseTreeSha}?recursive=1`);
+          state.repoFiles = (tree.tree || []).filter(t => t.type === "blob");
+          state.isEmptyRepo = false;
+        } catch (err) {
+          if (err.message.includes("empty") || err.status === 404 || err.status === 409) {
+            state.isEmptyRepo = true;
+            state.repoFiles = [];
+            state.headSha = null;
+          } else throw err;
+        }
+
+        $("repoStatus").textContent = `Terhubung (${branch})`;
+        $("repoStatus").style.color = "var(--green)";
+        renderRepoList();
+        log(`Repo dimuat: ${state.repoFiles.length} file.`);
+        checkDeployStatus();
+      } catch (e) {
+        $("repoStatus").textContent = "Gagal";
+        $("repoStatus").style.color = "var(--red)";
+        log(`Error: ${e.message}`);
+      }
+    }
+
+    /* === DEPLOY / BUILD STATUS MONITOR === */
+    function setDeployUI(kind, title, meta) {
+      const card = $("deployCard");
+      card.className = "deploy-card " + (kind || "");
+      $("deployTitle").textContent = title;
+      $("deployMeta").textContent = meta;
+    }
+
+    function stopDeployPolling() {
+      if (state.pollTimer) {
+        clearTimeout(state.pollTimer);
+        state.pollTimer = null;
+      }
+      $("stopPollBtn").style.display = "none";
+    }
+
+    async function checkDeployStatus(expectedSha = null, attempt = 0) {
+      const cfg = saveAuthConfig();
+      if (!cfg.owner || !cfg.repo || !cfg.token) return;
+
+      try {
+        const pages = await ghFetch(`/repos/${cfg.owner}/${cfg.repo}/pages`);
+        state.pagesUrl = pages.html_url || `https://${cfg.owner}.github.io/${cfg.repo}/`;
+        const buildType = pages.build_type || "legacy";
+
+        if (buildType === "workflow") {
+          let run = null;
+          try {
+            const runs = await ghFetch(`/repos/${cfg.owner}/${cfg.repo}/actions/runs?per_page=3`);
+            run = (runs.workflow_runs || []).find(r => /pages/i.test(r.name || "")) || runs.workflow_runs?.[0];
+          } catch {}
+
+          if (run) {
+            const shortSha = (run.head_sha || "").slice(0, 7);
+            const time = new Date(run.updated_at).toLocaleTimeString();
+            const isMatching = !expectedSha || run.head_sha === expectedSha;
+
+            if (run.status === "completed" && run.conclusion === "success" && isMatching) {
+              setDeployUI("ok", "✅ Deploy Selesai — Web Sudah Siap!", `Build Actions sukses · Commit ${shortSha} · Update ${time} · ${state.pagesUrl}`);
+              stopDeployPolling();
+              return;
+            }
+            if (run.status === "completed" && run.conclusion !== "success") {
+              setDeployUI("err", `❌ Build Gagal (${run.conclusion})`, `Commit ${shortSha} · Cek tab Actions di GitHub.`);
+              stopDeployPolling();
+              return;
+            }
+            setDeployUI("building", "⏳ Sedang Build / Deploy (Actions)...", `Status: ${run.status} · Commit ${shortSha || "..."}`);
+          } else {
+            const st = pages.status;
+            if (st === "built" && (!expectedSha || attempt > 4)) {
+              setDeployUI("ok", "✅ Pages Aktif & Siap", `Status: built · ${state.pagesUrl}`);
+              stopDeployPolling();
+              return;
+            }
+            setDeployUI("building", `⏳ Status Pages: ${st || "memproses..."}`, state.pagesUrl);
+          }
+        } else {
+          // Classic branch-based GitHub Pages
+          let latest = null;
+          try {
+            latest = await ghFetch(`/repos/${cfg.owner}/${cfg.repo}/pages/builds/latest`);
+          } catch {}
+
+          const st = latest?.status || pages.status;
+          const commitSha = latest?.commit || "";
+          const shortSha = commitSha.slice(0, 7);
+          const time = latest?.updated_at ? new Date(latest.updated_at).toLocaleTimeString() : "";
+          const isMatching = !expectedSha || commitSha === expectedSha;
+
+          if (st === "built" && isMatching) {
+            setDeployUI("ok", "✅ Deploy Selesai — Web Sudah Siap!", `Commit ${shortSha || "-"} · Live pukul ${time} · ${state.pagesUrl}`);
+            stopDeployPolling();
+            return;
+          }
+          if (st === "errored") {
+            setDeployUI("err", "❌ Build GitHub Pages Gagal", latest?.error?.message || "Cek pengaturan GitHub Pages.");
+            stopDeployPolling();
+            return;
+          }
+          setDeployUI("building", "⏳ Sedang Build GitHub Pages...", `Status: ${st || "queued"}${expectedSha && !isMatching ? " (menunggu commit baru masuk antrean)" : ""} · Cek ke-${attempt + 1}`);
+        }
+
+        // Continue auto-polling if triggered after Push (max ~2 minutes = 30 attempts x 4s)
+        if (expectedSha && attempt < 30) {
+          $("stopPollBtn").style.display = "inline-flex";
+          state.pollTimer = setTimeout(() => checkDeployStatus(expectedSha, attempt + 1), 4000);
+        } else {
+          stopDeployPolling();
+        }
+      } catch (e) {
+        stopDeployPolling();
+        if (e.status === 404) {
+          setDeployUI("err", "⚪ GitHub Pages Belum Aktif", "Aktifkan di GitHub Repo → Settings → Pages → Source: Deploy from branch (main).");
+        } else if (e.status === 403) {
+          setDeployUI("", "🔒 Status Pages Terkunci Izin Token", "Tambahkan permission 'Pages: Read' di Token jika ingin cek otomatis, atau klik 'Buka Web' langsung.");
+        } else {
+          setDeployUI("err", "⚠ Gagal Cek Deploy", e.message);
+        }
+      }
+    }
+
+    function renderRepoList() {
+      const q = $("repoSearch").value.trim().toLowerCase();
+      const list = state.repoFiles.filter(f => !q || f.path.toLowerCase().includes(q));
+      $("repoFileCount").textContent = state.repoFiles.length;
+      const wrap = $("repoList");
+      if (!list.length) {
+        wrap.innerHTML = `<div style="font-size:12.5px;color:var(--muted);">${state.isEmptyRepo ? "Repository masih kosong." : "Tidak ada file cocok."}</div>`;
+        return;
+      }
+      wrap.innerHTML = list.map(f => {
+        const kb = f.size > 1024 ? `${(f.size / 1024).toFixed(1)} KB` : `${f.size} B`;
+        return `<div class="file-row">
+          <div class="file-path">${esc(f.path)} <span class="file-size">(${kb})</span></div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button class="btn btn-sm" onclick="openRepoFileEditor('${esc(f.path)}','${f.sha}')">✏️ Edit / Rename</button>
+            <button class="btn btn-sm btn-cyan" onclick="quickRenameRepoFile('${esc(f.path)}','${f.sha}')">🏷 Rename</button>
+            <button class="btn btn-sm btn-red" onclick="stageDelete('${esc(f.path)}')">🗑</button>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    /* === STAGING QUEUE (RENAME SEBELUM PUSH) === */
+    function renderStage() {
+      $("stageCount").textContent = state.staged.length;
+      const pushBtn = $("btnPushAll");
+      pushBtn.textContent = `🚀 Push (${state.staged.length})`;
+      pushBtn.disabled = state.staged.length === 0;
+
+      const wrap = $("stageList");
+      if (!state.staged.length) {
+        wrap.innerHTML = `<div style="font-size:12.5px;color:var(--muted);">Belum ada file di antrean. Pilih file dari HP lalu <strong>rename nama file</strong> di sini sebelum push.</div>`;
+        return;
+      }
+
+      wrap.innerHTML = state.staged.map((s, idx) => {
+        if (s.op === "delete") {
+          return `<div class="stage-item"><div class="stage-top">
+            <span class="op-badge op-delete">HAPUS</span><span class="file-path">${esc(s.path)}</span>
+            <button class="btn btn-sm" onclick="removeStage(${idx})">Batal</button>
+          </div></div>`;
+        }
+        const badgeClass = s.op === "rename" ? "op-rename" : "op-upsert";
+        const badgeTxt = s.op === "rename" ? "RENAME" : (s.oldPath ? "EDIT/RENAME" : "UPLOAD/BARU");
+        return `<div class="stage-item">
+          <div class="stage-top">
+            <span class="op-badge ${badgeClass}">${badgeTxt}</span>
+            ${s.oldPath ? `<span style="font-size:11.5px;color:var(--muted);">dari: <code>${esc(s.oldPath)}</code> →</span>` : ""}
+            <button class="btn btn-sm" style="margin-left:auto;" onclick="removeStage(${idx})">✕ Batal</button>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input value="${esc(s.path)}" oninput="updateStagePath(${idx}, this.value)" placeholder="Nama file tujuan..." />
+            ${s.isText ? `<button class="btn btn-sm" onclick="editStagedText(${idx})">✏️ Isi</button>` : ""}
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    function updateStagePath(idx, val) { state.staged[idx].path = val.trim(); }
+    function removeStage(idx) { state.staged.splice(idx, 1); renderStage(); }
+    function clearStage() { state.staged = []; renderStage(); }
+
+    $("pickFilesInput").addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      for (const f of files) {
+        const b64 = await new Promise((res, rej) => {
+          const r = new FileReader();
+          r.onload = () => res(r.result.split(",")[1]);
+          r.onerror = rej;
+          r.readAsDataURL(f);
+        });
+        const isText = /\.(html?|txt|js|css|json|md|yml|yaml|svg)$/i.test(f.name) || f.type.startsWith("text/");
+        state.staged.push({
+          id: Date.now() + Math.random(),
+          op: "upsert",
+          path: f.name,
+          oldPath: null,
+          contentBase64: b64,
+          isText,
+          rawText: isText ? await f.text() : null
+        });
+      }
+      renderStage();
+      e.target.value = "";
+    });
+
+    function quickRenameRepoFile(path, sha) {
+      state.staged.push({ id: Date.now() + Math.random(), op: "rename", path, oldPath: path, sha });
+      renderStage();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    function stageDelete(path) {
+      state.staged.push({ id: Date.now() + Math.random(), op: "delete", path });
+      renderStage();
+    }
+
+    /* === EDITOR MODAL === */
+    function openEditorNew() {
+      state.editingContext = { mode: "new" };
+      $("edTitle").textContent = "Buat / Paste File Baru";
+      $("edPath").value = "index.html";
+      $("edContent").value = "";
+      $("editorModal").classList.add("open");
+    }
+
+    async function openRepoFileEditor(path, sha) {
+      const cfg = saveAuthConfig();
+      try {
+        const blob = await ghFetch(`/repos/${cfg.owner}/${cfg.repo}/git/blobs/${sha}`);
+        state.editingContext = { mode: "repo", oldPath: path };
+        $("edTitle").textContent = `Edit / Rename: ${path}`;
+        $("edPath").value = path;
+        $("edContent").value = base64ToText(blob.content || "");
+        $("editorModal").classList.add("open");
+      } catch (e) { log(`Gagal buka file: ${e.message}`); }
+    }
+
+    function editStagedText(idx) {
+      const item = state.staged[idx];
+      state.editingContext = { mode: "staged", idx };
+      $("edTitle").textContent = `Edit Antrean: ${item.path}`;
+      $("edPath").value = item.path;
+      $("edContent").value = item.rawText ?? base64ToText(item.contentBase64);
+      $("editorModal").classList.add("open");
+    }
+
+    function closeEditor() {
+      $("editorModal").classList.remove("open");
+      state.editingContext = null;
+    }
+
+    function saveEditorToStage() {
+      const path = $("edPath").value.trim().replace(/^\/+/, "");
+      const text = $("edContent").value;
+      if (!path) return alert("Isi nama file!");
+      const b64 = textToBase64(text);
+
+      if (state.editingContext?.mode === "staged") {
+        const item = state.staged[state.editingContext.idx];
+        item.path = path; item.rawText = text; item.contentBase64 = b64;
+      } else {
+        state.staged.push({
+          id: Date.now() + Math.random(),
+          op: "upsert",
+          path,
+          oldPath: state.editingContext?.mode === "repo" ? state.editingContext.oldPath : null,
+          contentBase64: b64,
+          isText: true,
+          rawText: text
+        });
+      }
+      closeEditor();
+      renderStage();
+    }
+
+    /* === PUSH & AUTO-MONITOR DEPLOY === */
+    async function pushAllChanges() {
+      const cfg = saveAuthConfig();
+      const msg = $("commitMsg").value.trim() || "Update via GitHub HP Manager";
+      const btn = $("btnPushAll");
+      if (!state.staged.length) return;
+      for (const s of state.staged) if (!s.path) return alert("Ada nama file yang kosong!");
+
+      stopDeployPolling();
+      btn.disabled = true;
+      btn.textContent = "⏳ Pushing...";
+      let pushedCommitSha = null;
+
+      try {
+        if (state.isEmptyRepo) {
+          for (const s of state.staged) {
+            if (s.op !== "upsert") continue;
+            const putRes = await ghFetch(`/repos/${cfg.owner}/${cfg.repo}/contents/${s.path.split("/").map(encodeURIComponent).join("/")}`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ message: msg, content: s.contentBase64, branch: cfg.branch })
+            });
+            pushedCommitSha = putRes.commit?.sha || null;
+          }
+        } else {
+          const writePaths = new Set(state.staged.filter(s => s.op !== "delete").map(s => s.path));
+          const treeEntries = [];
+
+          for (const s of state.staged) {
+            if (s.op === "upsert") {
+              const blob = await ghFetch(`/repos/${cfg.owner}/${cfg.repo}/git/blobs`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ content: s.contentBase64, encoding: "base64" })
+              });
+              treeEntries.push({ path: s.path, mode: "100644", type: "blob", sha: blob.sha });
+              if (s.oldPath && s.oldPath !== s.path && !writePaths.has(s.oldPath)) {
+                treeEntries.push({ path: s.oldPath, mode: "100644", type: "blob", sha: null });
+              }
+            } else if (s.op === "rename" && s.path !== s.oldPath) {
+              treeEntries.push({ path: s.path, mode: "100644", type: "blob", sha: s.sha });
+              if (!writePaths.has(s.oldPath)) treeEntries.push({ path: s.oldPath, mode: "100644", type: "blob", sha: null });
+            } else if (s.op === "delete") {
+              treeEntries.push({ path: s.path, mode: "100644", type: "blob", sha: null });
+            }
+          }
+
+          if (!treeEntries.length) { state.staged = []; renderStage(); return; }
+
+          const newTree = await ghFetch(`/repos/${cfg.owner}/${cfg.repo}/git/trees`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ base_tree: state.baseTreeSha, tree: treeEntries })
+          });
+          const newCommit = await ghFetch(`/repos/${cfg.owner}/${cfg.repo}/git/commits`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: msg, tree: newTree.sha, parents: [state.headSha] })
+          });
+          await ghFetch(`/repos/${cfg.owner}/${cfg.repo}/git/refs/heads/${encodeURIComponent(cfg.branch)}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ sha: newCommit.sha })
+          });
+          pushedCommitSha = newCommit.sha;
+        }
+
+        log(`✅ SUKSES PUSH! Commit: ${(pushedCommitSha || "").slice(0, 7)}. Memantau build Pages...`);
+        state.staged = [];
+        renderStage();
+        await loadRepoTree();
+
+        // Start polling GitHub Pages deploy until built!
+        if (pushedCommitSha) {
+          setDeployUI("building", "⏳ Push Berhasil! Menunggu GitHub Pages Build...", `Commit ${pushedCommitSha.slice(0, 7)} sedang diproses...`);
+          setTimeout(() => checkDeployStatus(pushedCommitSha, 0), 2500);
+        }
+      } catch (e) {
+        log(`❌ Push gagal: ${e.message}`);
+        alert(`Push gagal: ${e.message}`);
+      } finally {
+        btn.disabled = state.staged.length === 0;
+        btn.textContent = `🚀 Push (${state.staged.length})`;
+      }
+    }
+
+    loadAuthConfig();
+  </script>
+</body>
+</html>

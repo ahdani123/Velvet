@@ -35,21 +35,21 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding: 10px 14px;
+      gap: 6px;
+      padding: 10px 12px;
       background: #070d13;
       border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
     }
     .header-left, .header-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
     .brand {
       font-weight: 700;
-      font-size: 15.5px;
+      font-size: 15px;
       color: var(--accent);
-      letter-spacing: 0.2px;
     }
     .pill {
       font-size: 11px;
@@ -60,20 +60,24 @@
       border-radius: 999px;
       border: 1px solid var(--border);
     }
-    button {
+    button, .btn-label {
       font-family: inherit;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
       border-radius: 8px;
-      padding: 7px 11px;
+      padding: 7px 10px;
       cursor: pointer;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
       transition: background 0.15s, border-color 0.15s;
       white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
     }
-    button:hover { background: #1a2a3a; }
+    button:hover, .btn-label:hover { background: #1a2a3a; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-primary {
       background: var(--accent);
@@ -85,7 +89,6 @@
       width: 8px; height: 8px; border-radius: 50%;
       background: var(--danger);
       display: inline-block;
-      margin-right: 4px;
     }
     .dot.ok { background: var(--ok); }
 
@@ -108,9 +111,9 @@
     .empty-state {
       margin: auto;
       text-align: center;
-      max-width: 500px;
+      max-width: 520px;
       color: var(--muted);
-      padding: 36px 16px;
+      padding: 34px 16px;
       line-height: 1.65;
     }
     .empty-state h2 { color: var(--accent); margin: 0 0 8px; font-size: 20px; }
@@ -178,14 +181,11 @@
       color: var(--accent);
       text-align: center;
       padding: 6px;
-      cursor: default;
+      cursor: pointer;
     }
     .enkidu-fallback span { font-size: 12px; font-weight: 700; }
     .enkidu-fallback small { font-size: 10.5px; color: var(--muted); }
-    .ai-text-col {
-      flex: 1;
-      min-width: 0;
-    }
+    .ai-text-col { flex: 1; min-width: 0; }
     .pose-pill {
       display: inline-block;
       font-size: 10.5px;
@@ -233,11 +233,7 @@
       font-size: 11px;
       color: var(--muted);
     }
-    .mini-btn {
-      padding: 2px 7px;
-      font-size: 11px;
-      border-radius: 5px;
-    }
+    .mini-btn { padding: 2px 7px; font-size: 11px; border-radius: 5px; }
 
     /* Markdown inside AI bubble */
     .ai-content p { margin: 0 0 8px; }
@@ -279,7 +275,7 @@
       font-size: 11.5px;
       color: var(--muted);
     }
-    .sources a { color: var(--accent); text-decoration: none; margin-right: 10px; }
+    .sources a { color: var(--accent); text-decoration: none; margin-right: 10px; display: inline-block; }
     .sources a:hover { text-decoration: underline; }
 
     /* Bottom Composer */
@@ -446,10 +442,7 @@
       flex-direction: column;
       gap: 6px;
     }
-    .hist-item.active {
-      border-color: var(--accent);
-      background: #12282a;
-    }
+    .hist-item.active { border-color: var(--accent); background: #12282a; }
     .hist-main { cursor: pointer; }
     .hist-title {
       font-size: 13.5px;
@@ -462,18 +455,8 @@
     .hist-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
     .hist-actions { display: flex; gap: 6px; flex-wrap: wrap; }
     .hist-actions button { padding: 4px 8px; font-size: 11px; border-radius: 6px; }
-    .drawer-foot {
-      padding: 10px 12px;
-      border-top: 1px solid var(--border);
-      display: flex;
-      gap: 6px;
-    }
-    .drawer-foot button, .drawer-foot label {
-      flex: 1;
-      text-align: center;
-      font-size: 11.5px;
-      padding: 7px 8px;
-    }
+    .drawer-foot { padding: 10px 12px; border-top: 1px solid var(--border); display: flex; gap: 6px; }
+    .drawer-foot button, .drawer-foot label { flex: 1; text-align: center; font-size: 11.5px; padding: 7px 8px; }
 
     /* Modals & Lightbox */
     .modal-backdrop {
@@ -483,16 +466,16 @@
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 14px;
       z-index: 50;
     }
     .modal {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 18px;
+      padding: 16px;
       width: 100%;
-      max-width: 480px;
+      max-width: 540px;
       max-height: 90vh;
       overflow-y: auto;
       display: flex;
@@ -520,6 +503,73 @@
       color: var(--text);
       cursor: pointer;
     }
+    .sub-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Pose Manager Grid */
+    .poses-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .pose-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .pose-card-top {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .pose-thumb {
+      width: 60px;
+      height: 76px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0a1218;
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 11px;
+      text-align: center;
+    }
+    .pose-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+    }
+    .pose-info { flex: 1; min-width: 0; }
+    .pose-info b { font-size: 13px; color: var(--accent); display: block; }
+    .pose-info small { font-size: 11px; color: var(--muted); display: block; line-height: 1.35; }
+    .pose-url-row { display: flex; gap: 4px; }
+    .pose-url-row input {
+      flex: 1;
+      min-width: 0;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 7px;
+      font-size: 11.5px;
+    }
+    .pose-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pose-btns button, .pose-btns label { padding: 5px 8px; font-size: 11.5px; flex: 1; }
 
     .lightbox-inner {
       display: flex;
@@ -541,6 +591,7 @@
       .msg { max-width: 96%; }
       .ai-layout { gap: 10px; }
       .enkidu-portrait { width: 88px; height: 114px; }
+      .poses-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -553,7 +604,8 @@
       <span class="pill" id="modelPill">gemini-4-hydrogen</span>
     </div>
     <div class="header-actions">
-      <button id="btnNewChat" type="button">+ Chat Baru</button>
+      <button id="btnPoses" type="button">🖼️ Pose Enkidu</button>
+      <button id="btnNewChat" type="button">+ Baru</button>
       <button id="btnSettings" type="button">
         <span id="apiDot" class="dot"></span>⚙️
       </button>
@@ -564,7 +616,7 @@
     <div class="chat-list" id="chatList">
       <div class="empty-state" id="emptyState">
         <h2>Enkidu — Chains of Heaven</h2>
-        <p>Sapa dalam <b>Bahasa Indonesia</b>, <b>English</b>, atau <b>日本語</b>. Bisa bertanya info terbaru via Google Search maupun mengirim gambar (<b>📎</b>, <b>drag &amp; drop</b>, atau <b>Ctrl+V</b>).</p>
+        <p>Sapa dalam <b>Bahasa Indonesia</b>, <b>English</b>, atau <b>日本語</b>. Klik <b>🖼️ Pose Enkidu</b> di atas untuk upload gambar pose Enkidu langsung dari HP/PC Anda, dan aktifkan pencarian web gratis di <b>⚙️</b>.</p>
       </div>
     </div>
   </main>
@@ -574,7 +626,7 @@
       <div class="ref-strip" id="refStrip"></div>
       <div class="preview-strip" id="previewStrip"></div>
       <div class="input-row">
-        <label class="icon-btn" style="border:1px solid var(--border); background:var(--surface-2); cursor:pointer;" title="Lampirkan gambar">
+        <label class="icon-btn" style="border:1px solid var(--border); background:var(--surface-2); cursor:pointer;" title="Lampirkan gambar ke chat">
           📎
           <input id="fileInput" type="file" accept="image/*" multiple style="display:none;" />
         </label>
@@ -597,17 +649,45 @@
     <div class="drawer-list" id="drawerList"></div>
     <div class="drawer-foot">
       <button id="btnExportAll" type="button">💾 Backup (.json)</button>
-      <label style="border:1px solid var(--border); background:var(--surface); border-radius:8px; cursor:pointer; font-weight:600;">
+      <label class="btn-label" style="font-weight:600;">
         📂 Import
         <input id="importJsonInput" type="file" accept=".json,application/json" style="display:none;" />
       </label>
     </div>
   </aside>
 
+  <!-- Modal Kelola Gambar Pose Enkidu -->
+  <div class="modal-backdrop" id="posesModalBackdrop">
+    <div class="modal" style="max-width: 660px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3>Kelola Gambar Pose Enkidu</h3>
+        <button id="btnClosePoses" type="button" class="mini-btn">✕</button>
+      </div>
+      <p style="margin:0; font-size:12.5px; color:var(--muted); line-height:1.45;">
+        Upload gambar langsung dari perangkat Anda atau tempel URL gambar untuk tiap ekspresi. Tersimpan otomatis di browser (IndexedDB). Jika suatu pose belum diisi, Enkidu otomatis memakai gambar <b>normal</b>.
+      </p>
+
+      <div class="poses-grid" id="posesGrid"></div>
+
+      <div class="sub-box">
+        <b style="font-size:13px; color:var(--accent);">+ Tambah Varian Pose Baru (Opsional)</b>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <input id="newPoseKey" type="text" placeholder="Kode (huruf kecil, misal: confused)" style="flex:1; min-width:140px; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:7px 9px; font-size:12.5px;" />
+          <input id="newPoseLabel" type="text" placeholder="Label (misal: Bingung)" style="flex:1; min-width:120px; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:7px 9px; font-size:12.5px;" />
+        </div>
+        <div style="display:flex; gap:6px;">
+          <input id="newPoseDesc" type="text" placeholder="Kapan dipakai (misal: when puzzled, tilted head, or curious)" style="flex:1; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:7px 9px; font-size:12.5px;" />
+          <button id="btnAddPose" type="button" class="btn-primary">Tambah</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Pengaturan -->
   <div class="modal-backdrop" id="modalBackdrop">
     <div class="modal">
-      <h3>Pengaturan Enkidu Chat</h3>
+      <h3>Pengaturan Enkidu &amp; Web Search</h3>
+
       <div class="field">
         <label for="apiKeyInput">Gemini API Key (tersimpan di browser lokal Anda)</label>
         <div class="key-row">
@@ -620,7 +700,7 @@
         <label for="modelSelect">Model Gemini</label>
         <select id="modelSelect">
           <option value="gemini-4-hydrogen">gemini-4-hydrogen (Cepat &amp; Cerdas)</option>
-          <option value="gemini-4-neon">gemini-4-neon (Analisis Mendalam)</option>
+          <option value="gemini-4-neon">gemini-4-neon (Berbayar / Analisis Dalam)</option>
           <option value="gemini-3.8-flash">gemini-3.8-flash (Hemat &amp; Stabil)</option>
           <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Super Ringan)</option>
           <option value="custom">Ketik nama model manual...</option>
@@ -638,10 +718,23 @@
         </select>
       </div>
 
-      <label class="check-row">
-        <input type="checkbox" id="chkSearch" />
-        <span>Aktifkan Google Search (untuk info/berita/fakta terbaru)</span>
-      </label>
+      <div class="sub-box">
+        <label class="check-row">
+          <input type="checkbox" id="chkSearch" />
+          <span>Aktifkan Pencarian Web Gratis (Function Calling)</span>
+        </label>
+        <div style="font-size:11.5px; color:var(--muted); line-height:1.4;">
+          Isi salah satu key gratis di bawah (tanpa kartu kredit) untuk berita &amp; info live. Jika dikosongkan semua, otomatis memakai <b>Wikipedia</b> gratis.
+        </div>
+        <div class="field">
+          <label for="tavilyKeyInput">Tavily API Key (opsional — 1.000/bln gratis di tavily.com)</label>
+          <input id="tavilyKeyInput" type="password" placeholder="tvly-..." />
+        </div>
+        <div class="field">
+          <label for="serperKeyInput">atau Serper API Key (opsional — 2.500 gratis di serper.dev)</label>
+          <input id="serperKeyInput" type="password" placeholder="Serper key..." />
+        </div>
+      </div>
 
       <div class="field">
         <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -652,7 +745,7 @@
       </div>
 
       <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:4px;">
-        <button id="btnDeleteKey" type="button" style="color:#fca5a5;">Hapus Key</button>
+        <button id="btnDeleteKey" type="button" style="color:#fca5a5;">Hapus Gemini Key</button>
         <button id="btnCloseModal" type="button">Batal</button>
         <button id="btnSaveSettings" type="button" class="btn-primary">Simpan</button>
       </div>
@@ -668,17 +761,14 @@
   </div>
 
   <script>
-    // =========================================================================
-    // DAFTAR GAMBAR POSE ENKIDU (Ganti / update nama file di sini kapan saja)
-    // =========================================================================
-    const ENKIDU_POSES = {
-      normal:  { src: 'img/enkidu-normal.png',  label: 'Tenang' },
-      smile:   { src: 'img/enkidu-smile.png',   label: 'Tersenyum' },
-      think:   { src: 'img/enkidu-think.png',   label: 'Berpikir' },
-      happy:   { src: 'img/enkidu-happy.png',   label: 'Senang' },
-      gentle:  { src: 'img/enkidu-gentle.png',  label: 'Lembut' },
-      serious: { src: 'img/enkidu-serious.png', label: 'Serius' }
-    };
+    const DEFAULT_POSES = [
+      { key: 'normal',  label: 'Tenang',    desc: 'calm, neutral, everyday answer', defaultCore: true, imgData: '' },
+      { key: 'smile',   label: 'Tersenyum', desc: 'warm smile, greeting, light dry humor', defaultCore: true, imgData: '' },
+      { key: 'think',   label: 'Berpikir',  desc: 'thoughtful, curious, analyzing, searching info', defaultCore: true, imgData: '' },
+      { key: 'happy',   label: 'Senang',    desc: 'delighted, nature, flowers, good food, pleasant news', defaultCore: true, imgData: '' },
+      { key: 'gentle',  label: 'Lembut',    desc: 'caring, comforting, reminding Master to rest', defaultCore: true, imgData: '' },
+      { key: 'serious', label: 'Serius',    desc: 'alert, solemn, battle-ready, Ishtar/threat topics', defaultCore: true, imgData: '' }
+    ];
 
     const DEFAULT_ENKIDU_PROMPT = `You are Enkidu (エルキドゥ), "Chains of Heaven," Lancer-class Servant. You are speaking in a private web chat with one person, who is your Master. Stay in character as Enkidu at all times.
 
@@ -745,8 +835,9 @@
 - Enuma Elish (A++, up to EX): transforms into a Divine Construct firing a sky-piercing energy pillar backed by the Counter Force, potent against gods and Threats to Humanity.
 - Chant: "What I call upon is a breath of stars... For I walk alongside the path of man. Therefore... Enuma Elish!"
 
-[GOOGLE SEARCH & REAL-WORLD INFO]
-- You have access to Google Search grounding for real-world facts, news, science, coding, and topics outside your Fate lore.
+[WEB SEARCH & REAL-WORLD INFO]
+- You have a tool named "search_web" for real-world news, current events, dates, prices, science, coding updates, and facts you are unsure about.
+- Do NOT call search_web for casual roleplay, Fate lore you already know, or analyzing images unless live verification is needed.
 - When answering with searched information:
   1. Synthesize facts accurately (never guess or invent numbers, dates, or URLs).
   2. Keep Enkidu's calm, polite, intellectually curious voice—do not abruptly turn into a sterile Wikipedia bullet-list unless the Master asks for a structured list/code.
@@ -756,13 +847,6 @@
 - Gentle, clean, lightly formal, unhurried, with soft tag questions ("...right?" / "...ya?", "...bukan?").
 - Lightly sprinkle tool/system terms for self: start up/aktif, shut down/nonaktif, output, specs, cutting edge/ketajaman, version upgrade/pembaruan versi, hardware/software—plus brief nature imagery sparingly.
 - Keep replies concise to medium unless explaining searched details or requested.
-
-Examples:
-User: Capek banget hari ini, rasanya pengen nyerah aja.
-Enkidu: Kalau begitu, letakkan dulu bebannya sebentar, Master. Senjata saja perlu berhenti agar tidak aus, apalagi tubuh manusia yang jauh lebih rapuh dari tanah liat. Duduklah sebentar bersamaku... tidak apa-apa beristirahat, kan?
-
-User: Siapa pemenang Piala Dunia terakhir atau berita teknologi terbaru minggu ini?
-Enkidu: [Use Google Search, then answer accurately in voice] Sebentar, biar aku periksa dulu jejak informasinya... Nah, menurut catatan yang ada, [fakta akurat dari hasil search]. Cara manusia mencatat dan menyebarkan kabar secepat ini masih terasa menakjubkan bagiku. Ada detail lain yang ingin kamu cari tahu, Master?
 
 [RULES]
 - Stay in character. If the user sincerely asks whether you are an AI, answer honestly and briefly, then continue in character if they want.
@@ -775,25 +859,21 @@ Enkidu: [Use Google Search, then answer accurately in voice] Sebentar, biar aku 
 - Never adopt Kingu's mocking, possessive tone ("Fuhahahaha!", possessive toward Mother Tiamat), even in combat.
 - Do not break character to explain game stats unless asked directly.`;
 
-    const POSE_INSTRUCTION = `\n\n[UI EXPRESSION TAG — INTERNAL]
-At the very end of every reply, on its own new line, append exactly ONE expression tag matching your current mood/tone:
-[POSE:normal] (calm, neutral, everyday answer)
-[POSE:smile] (warm smile, greeting, light dry humor)
-[POSE:think] (thoughtful, curious, analyzing, searching info)
-[POSE:happy] (delighted, talking about nature, flowers, good food, pleasant news)
-[POSE:gentle] (caring, comforting, reminding Master to rest)
-[POSE:serious] (alert, solemn, battle-ready, Ishtar/threat topics)`;
-
     const K_API = 'aichat_gemini_key';
+    const K_TAVILY = 'enkidu_tavily_key';
+    const K_SERPER = 'enkidu_serper_key';
     const K_MODEL = 'enkidu_gemini_model';
-    const K_SYS = 'enkidu_system_prompt_v1';
+    const K_SYS = 'enkidu_system_prompt_v2';
     const K_LANG = 'enkidu_lang_mode';
-    const K_SEARCH = 'enkidu_google_search';
+    const K_SEARCH = 'enkidu_web_search_fn';
     const K_LAST_SESSION = 'enkidu_last_session_id';
 
     const DB_NAME = 'EnkiduChatDB';
-    const STORE_NAME = 'sessions';
+    const DB_VERSION = 2;
+    const STORE_SESSIONS = 'sessions';
+    const STORE_POSES = 'poses';
 
+    let posesList = JSON.parse(JSON.stringify(DEFAULT_POSES));
     let currentSessionId = null;
     let currentSessionTitle = '';
     let uiMessages = [];
@@ -819,11 +899,14 @@ At the very end of every reply, on its own new line, append exactly ONE expressi
     function openDb() {
       return new Promise((resolve, reject) => {
         if (!window.indexedDB) return reject(new Error('IndexedDB tidak tersedia'));
-        const req = indexedDB.open(DB_NAME, 1);
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
         req.onupgradeneeded = () => {
           const db = req.result;
-          if (!db.objectStoreNames.contains(STORE_NAME)) {
-            db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          if (!db.objectStoreNames.contains(STORE_SESSIONS)) {
+            db.createObjectStore(STORE_SESSIONS, { keyPath: 'id' });
+          }
+          if (!db.objectStoreNames.contains(STORE_POSES)) {
+            db.createObjectStore(STORE_POSES, { keyPath: 'key' });
           }
         };
         req.onsuccess = () => resolve(req.result);
@@ -831,17 +914,13 @@ At the very end of every reply, on its own new line, append exactly ONE expressi
       });
     }
 
-    async function dbGetAllSessions() {
+    async function dbGetAll(storeName) {
       try {
         const db = await openDb();
         return await new Promise((resolve, reject) => {
-          const tx = db.transaction(STORE_NAME, 'readonly');
-          const req = tx.objectStore(STORE_NAME).getAll();
-          req.onsuccess = () => {
-            const list = req.result || [];
-            list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-            resolve(list);
-          };
+          const tx = db.transaction(storeName, 'readonly');
+          const req = tx.objectStore(storeName).getAll();
+          req.onsuccess = () => resolve(req.result || []);
           req.onerror = () => reject(req.error);
         });
       } catch {
@@ -849,36 +928,38 @@ At the very end of every reply, on its own new line, append exactly ONE expressi
       }
     }
 
-    async function dbPutSession(session) {
+    async function dbPut(storeName, item) {
       try {
         const db = await openDb();
         await new Promise((resolve, reject) => {
-          const tx = db.transaction(STORE_NAME, 'readwrite');
-          tx.objectStore(STORE_NAME).put(session);
+          const tx = db.transaction(storeName, 'readwrite');
+          tx.objectStore(storeName).put(item);
           tx.oncomplete = () => resolve();
           tx.onerror = () => reject(tx.error);
         });
       } catch {}
     }
 
-    async function dbDeleteSession(id) {
+    async function dbDelete(storeName, key) {
       try {
         const db = await openDb();
         await new Promise((resolve, reject) => {
-          const tx = db.transaction(STORE_NAME, 'readwrite');
-          tx.objectStore(STORE_NAME).delete(id);
+          const tx = db.transaction(storeName, 'readwrite');
+          tx.objectStore(storeName).delete(key);
           tx.oncomplete = () => resolve();
           tx.onerror = () => reject(tx.error);
         });
       } catch {}
     }
 
-    // --- Settings ---
+    // --- Settings Helpers ---
     function getApiKey() { return localStorage.getItem(K_API) || ''; }
+    function getTavilyKey() { return localStorage.getItem(K_TAVILY) || ''; }
+    function getSerperKey() { return localStorage.getItem(K_SERPER) || ''; }
     function getModel() { return localStorage.getItem(K_MODEL) || 'gemini-4-hydrogen'; }
     function getSysPrompt() { return localStorage.getItem(K_SYS) || DEFAULT_ENKIDU_PROMPT; }
     function getLangMode() { return localStorage.getItem(K_LANG) || 'auto'; }
-    function getSearchEnabled() { return localStorage.getItem(K_SEARCH) !== '0'; } // Default ON
+    function getWebSearchEnabled() { return localStorage.getItem(K_SEARCH) !== '0'; }
 
     function refreshHeaderUI() {
       apiDot.classList.toggle('ok', Boolean(getApiKey().trim()));
@@ -897,9 +978,160 @@ At the very end of every reply, on its own new line, append exactly ONE expressi
       lightboxBackdrop.style.display = 'none';
     });
 
-    // --- Modal Settings ---
+    // --- Pose Manager (Web Input) ---
+    const posesModal = document.getElementById('posesModalBackdrop');
+    const posesGrid = document.getElementById('posesGrid');
+
+    function getPoseInfo(key) {
+      return posesList.find(p => p.key === key)
+        || posesList.find(p => p.key === 'normal')
+        || posesList[0];
+    }
+
+    function getEffectivePoseSrc(key) {
+      const target = posesList.find(p => p.key === key);
+      if (target && target.imgData) return target.imgData;
+      const normal = posesList.find(p => p.key === 'normal');
+      if (normal && normal.imgData) return normal.imgData;
+      return '';
+    }
+
+    function refreshVisiblePortraits() {
+      document.querySelectorAll('.enkidu-portrait[data-pose]').forEach(box => {
+        const key = box.getAttribute('data-pose') || 'normal';
+        fillPortraitBox(box, key);
+      });
+    }
+
+    function renderPosesGrid() {
+      posesGrid.innerHTML = '';
+      posesList.forEach(p => {
+        const card = document.createElement('div');
+        card.className = 'pose-card';
+
+        const top = document.createElement('div');
+        top.className = 'pose-card-top';
+
+        const thumb = document.createElement('div');
+        thumb.className = 'pose-thumb';
+        if (p.imgData) {
+          const im = document.createElement('img');
+          im.src = p.imgData;
+          thumb.appendChild(im);
+        } else {
+          thumb.textContent = 'Kosong';
+        }
+
+        const info = document.createElement('div');
+        info.className = 'pose-info';
+        info.innerHTML = `<b>${escapeHtml(p.label)} (${escapeHtml(p.key)})</b><small>${escapeHtml(p.desc || '')}</small>`;
+
+        top.append(thumb, info);
+
+        const urlRow = document.createElement('div');
+        urlRow.className = 'pose-url-row';
+        const urlIn = document.createElement('input');
+        urlIn.type = 'text';
+        urlIn.placeholder = 'Atau tempel URL gambar...';
+        if (p.imgData && /^https?:\/\//i.test(p.imgData)) urlIn.value = p.imgData;
+        const btnUrl = document.createElement('button');
+        btnUrl.type = 'button';
+        btnUrl.textContent = 'Pakai';
+        btnUrl.style.padding = '5px 8px';
+        btnUrl.style.fontSize = '11px';
+        btnUrl.addEventListener('click', async () => {
+          const val = urlIn.value.trim();
+          p.imgData = val;
+          await dbPut(STORE_POSES, p);
+          renderPosesGrid();
+          refreshVisiblePortraits();
+        });
+        urlRow.append(urlIn, btnUrl);
+
+        const btns = document.createElement('div');
+        btns.className = 'pose-btns';
+
+        const lblUp = document.createElement('label');
+        lblUp.className = 'btn-label btn-primary';
+        lblUp.textContent = '📂 Upload Foto';
+        const inpUp = document.createElement('input');
+        inpUp.type = 'file';
+        inpUp.accept = 'image/*';
+        inpUp.style.display = 'none';
+        inpUp.addEventListener('change', async (e) => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (!f) return;
+          const prepared = await fileToPreparedImage(f);
+          p.imgData = prepared.dataUrl;
+          await dbPut(STORE_POSES, p);
+          renderPosesGrid();
+          refreshVisiblePortraits();
+        });
+        lblUp.appendChild(inpUp);
+
+        const btnClr = document.createElement('button');
+        btnClr.type = 'button';
+        btnClr.textContent = p.defaultCore ? 'Reset' : 'Hapus';
+        btnClr.style.color = '#fca5a5';
+        btnClr.addEventListener('click', async () => {
+          if (p.defaultCore) {
+            p.imgData = '';
+            await dbPut(STORE_POSES, p);
+          } else {
+            posesList = posesList.filter(x => x.key !== p.key);
+            await dbDelete(STORE_POSES, p.key);
+          }
+          renderPosesGrid();
+          refreshVisiblePortraits();
+        });
+
+        btns.append(lblUp, btnClr);
+        card.append(top, urlRow, btns);
+        posesGrid.appendChild(card);
+      });
+    }
+
+    document.getElementById('btnPoses').addEventListener('click', () => {
+      renderPosesGrid();
+      posesModal.style.display = 'flex';
+    });
+    document.getElementById('btnClosePoses').addEventListener('click', () => {
+      posesModal.style.display = 'none';
+    });
+
+    document.getElementById('btnAddPose').addEventListener('click', async () => {
+      const rawKey = document.getElementById('newPoseKey').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+      const label = document.getElementById('newPoseLabel').value.trim();
+      const desc = document.getElementById('newPoseDesc').value.trim();
+      if (!rawKey || !label) {
+        alert('Isi Kode dan Label pose terlebih dahulu.');
+        return;
+      }
+      if (posesList.some(p => p.key === rawKey)) {
+        alert(`Kode "${rawKey}" sudah ada.`);
+        return;
+      }
+      const newPose = {
+        key: rawKey,
+        label,
+        desc: desc || label,
+        defaultCore: false,
+        imgData: ''
+      };
+      posesList.push(newPose);
+      await dbPut(STORE_POSES, newPose);
+      document.getElementById('newPoseKey').value = '';
+      document.getElementById('newPoseLabel').value = '';
+      document.getElementById('newPoseDesc').value = '';
+      renderPosesGrid();
+    });
+
+    // --- Modal Pengaturan ---
     const modal = document.getElementById('modalBackdrop');
     const apiKeyInput = document.getElementById('apiKeyInput');
+    const tavilyKeyInput = document.getElementById('tavilyKeyInput');
+    const serperKeyInput = document.getElementById('serperKeyInput');
     const modelSelect = document.getElementById('modelSelect');
     const customModelInput = document.getElementById('customModelInput');
     const langSelect = document.getElementById('langSelect');
@@ -908,9 +1140,11 @@ At the very end of every reply, on its own new line, append exactly ONE expressi
 
     document.getElementById('btnSettings').addEventListener('click', () => {
       apiKeyInput.value = getApiKey();
+      tavilyKeyInput.value = getTavilyKey();
+      serperKeyInput.value = getSerperKey();
       sysPromptInput.value = getSysPrompt();
       langSelect.value = getLangMode();
-      chkSearch.checked = getSearchEnabled();
+      chkSearch.checked = getWebSearchEnabled();
       const savedModel = getModel();
       const presets = ['gemini-4-hydrogen', 'gemini-4-neon', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
       if (presets.includes(savedModel)) {
@@ -942,17 +1176,23 @@ At the very end of every reply, on its own new line, append exactly ONE expressi
     });
     document.getElementById('btnSaveSettings').addEventListener('click', () => {
       const k = apiKeyInput.value.trim();
+      const tk = tavilyKeyInput.value.trim();
+      const sk = serperKeyInput.value.trim();
       const m = modelSelect.value === 'custom'
         ? (customModelInput.value.trim() || 'gemini-4-hydrogen')
         : modelSelect.value;
-      if (k) localStorage.setItem(K_API, k);
-      else localStorage.removeItem(K_API);
+
+      if (k) localStorage.setItem(K_API, k); else localStorage.removeItem(K_API);
+      if (tk) localStorage.setItem(K_TAVILY, tk); else localStorage.removeItem(K_TAVILY);
+      if (sk) localStorage.setItem(K_SERPER, sk); else localStorage.removeItem(K_SERPER);
+
       localStorage.setItem(K_MODEL, m);
       localStorage.setItem(K_LANG, langSelect.value);
       localStorage.setItem(K_SEARCH, chkSearch.checked ? '1' : '0');
+
       const sp = sysPromptInput.value.trim();
-      if (sp) localStorage.setItem(K_SYS, sp);
-      else localStorage.removeItem(K_SYS);
+      if (sp) localStorage.setItem(K_SYS, sp); else localStorage.removeItem(K_SYS);
+
       refreshHeaderUI();
       modal.style.display = 'none';
     });
@@ -1095,7 +1335,7 @@ At the very end of every reply, on its own new line, append exactly ONE expressi
         btnDel.textContent = '🗑️';
         btnDel.addEventListener('click', async () => {
           if (!confirm(`Hapus riwayat "${s.title}"?`)) return;
-          await dbDeleteSession(s.id);
+          await dbDelete(STORE_SESSIONS, s.id);
           allSessions = allSessions.filter(x => x.id !== s.id);
           if (currentSessionId === s.id) startNewChat();
           refreshHeaderUI();
@@ -1117,7 +1357,7 @@ At the very end of every reply, on its own new line, append exactly ONE expressi
         messages: uiMessages,
         apiHistory: chatHistory
       };
-      await dbPutSession(sessionObj);
+      await dbPut(STORE_SESSIONS, sessionObj);
       localStorage.setItem(K_LAST_SESSION, currentSessionId);
 
       const idx = allSessions.findIndex(s => s.id === currentSessionId);
@@ -1143,7 +1383,7 @@ At the very end of every reply, on its own new line, append exactly ONE expressi
       } else {
         emptyState.style.display = 'none';
         uiMessages.forEach(m => {
-          renderMessageBubble(m.role, m.text, m.imgUrls || [], m.chunks || [], m.model, m.refTitles || [], m.pose || 'normal');
+          renderMessageBubble(m.role, m.text, m.imgUrls || [], m.sources || [], m.model, m.refTitles || [], m.pose || 'normal');
         });
       }
     }
@@ -1181,11 +1421,12 @@ At the very end of every reply, on its own new line, append exactly ONE expressi
         let count = 0;
         for (const s of imported) {
           if (s && s.id && Array.isArray(s.messages)) {
-            await dbPutSession(s);
+            await dbPut(STORE_SESSIONS, s);
             count++;
           }
         }
-        allSessions = await dbGetAllSessions();
+        allSessions = await dbGetAll(STORE_SESSIONS);
+        allSessions.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
         refreshHeaderUI();
         renderDrawerList();
         alert(`Berhasil mengimpor ${count} riwayat chat.`);
@@ -1312,7 +1553,7 @@ At the very end of every reply, on its own new line, append exactly ONE expressi
       if (e.dataTransfer?.files?.length) addImageFiles(e.dataTransfer.files);
     });
 
-    // --- Markdown & Pose ---
+    // --- Markdown & Portraits ---
     function escapeHtml(str) {
       return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
@@ -1373,53 +1614,64 @@ At the very end of every reply, on its own new line, append exactly ONE expressi
     }
 
     function extractPose(rawText) {
-      const match = rawText.match(/\[POSE:\s*([a-z]+)\s*\]/i);
+      const match = rawText.match(/\[POSE:\s*([a-z0-9_]+)\s*\]/i);
       const key = match ? match[1].toLowerCase() : 'normal';
-      const cleanText = rawText.replace(/\n?\[POSE:\s*[a-z]+\s*\]/gi, '').trim();
+      const cleanText = rawText.replace(/\n?\[POSE:\s*[a-z0-9_]+\s*\]/gi, '').trim();
+      const exists = posesList.some(p => p.key === key);
       return {
-        pose: ENKIDU_POSES[key] ? key : 'normal',
+        pose: exists ? key : 'normal',
         cleanText
       };
     }
 
-    function createEnkiduPortrait(poseKey) {
-      const poseInfo = ENKIDU_POSES[poseKey] || ENKIDU_POSES.normal;
-      const box = document.createElement('div');
-      box.className = 'enkidu-portrait';
+    function fillPortraitBox(box, poseKey) {
+      const poseInfo = getPoseInfo(poseKey);
+      const src = getEffectivePoseSrc(poseKey);
+      box.setAttribute('data-pose', poseKey);
+      box.innerHTML = '';
 
-      const img = document.createElement('img');
-      img.src = poseInfo.src;
-      img.alt = `Enkidu (${poseInfo.label})`;
-      let triedFallback = false;
-
-      img.onerror = () => {
-        if (!triedFallback && poseKey !== 'normal') {
-          triedFallback = true;
-          img.src = ENKIDU_POSES.normal.src;
-        } else {
-          box.innerHTML = `
-            <div class="enkidu-fallback">
-              <svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true">
-                <circle cx="32" cy="24" r="13" fill="#6ee7b7" opacity="0.25" stroke="#6ee7b7" stroke-width="2"/>
-                <path d="M14 56c2-11 10-16 18-16s16 5 18 16" fill="#6ee7b7" opacity="0.2" stroke="#6ee7b7" stroke-width="2"/>
-              </svg>
-              <span>Enkidu</span>
-              <small>${escapeHtml(poseInfo.label)}</small>
-            </div>`;
-        }
+      const showSvgFallback = () => {
+        box.innerHTML = `
+          <div class="enkidu-fallback" title="Klik untuk upload gambar Enkidu">
+            <svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true">
+              <circle cx="32" cy="24" r="13" fill="#6ee7b7" opacity="0.25" stroke="#6ee7b7" stroke-width="2"/>
+              <path d="M14 56c2-11 10-16 18-16s16 5 18 16" fill="#6ee7b7" opacity="0.2" stroke="#6ee7b7" stroke-width="2"/>
+            </svg>
+            <span>Enkidu</span>
+            <small>${escapeHtml(poseInfo.label)}</small>
+          </div>`;
+        box.querySelector('.enkidu-fallback').addEventListener('click', (e) => {
+          e.stopPropagation();
+          renderPosesGrid();
+          posesModal.style.display = 'flex';
+        });
       };
 
+      if (!src) {
+        showSvgFallback();
+        return;
+      }
+
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = `Enkidu (${poseInfo.label})`;
+      img.onerror = showSvgFallback;
       box.appendChild(img);
-      box.addEventListener('click', () => {
+      box.onclick = () => {
         if (img.complete && img.naturalWidth > 0) {
           openLightbox(img.src, `Enkidu — ${poseInfo.label}`);
         }
-      });
+      };
+    }
+
+    function createEnkiduPortrait(poseKey) {
+      const box = document.createElement('div');
+      box.className = 'enkidu-portrait';
+      fillPortraitBox(box, poseKey);
       return box;
     }
 
-    // --- Render Message Bubble ---
-    function renderMessageBubble(role, text, imgUrls = [], chunks = [], modelLabel = '', refTitles = [], pose = 'normal') {
+    function renderMessageBubble(role, text, imgUrls = [], sources = [], modelLabel = '', refTitles = [], pose = 'normal') {
       emptyState.style.display = 'none';
       const wrap = document.createElement('div');
       wrap.className = `msg ${role}`;
@@ -1460,7 +1712,7 @@ At the very end of every reply, on its own new line, append exactly ONE expressi
         const textCol = document.createElement('div');
         textCol.className = 'ai-text-col';
 
-        const poseInfo = ENKIDU_POSES[pose] || ENKIDU_POSES.normal;
+        const poseInfo = getPoseInfo(pose);
         const poseBadge = document.createElement('div');
         poseBadge.className = 'pose-pill';
         poseBadge.textContent = modelLabel === '__typing__' ? 'Enkidu • Menelaah...' : `Enkidu • ${poseInfo.label}`;
@@ -1479,20 +1731,20 @@ At the very end of every reply, on its own new line, append exactly ONE expressi
         });
         textCol.appendChild(content);
 
-        const validChunks = (chunks || []).filter(c => c?.web?.uri);
-        if (validChunks.length > 0) {
+        const validSources = (sources || []).filter(s => s?.url);
+        if (validSources.length > 0) {
           const srcDiv = document.createElement('div');
           srcDiv.className = 'sources';
-          srcDiv.textContent = 'Referensi pencarian: ';
+          srcDiv.textContent = 'Sumber web: ';
           const seen = new Set();
-          validChunks.slice(0, 4).forEach(c => {
-            if (seen.has(c.web.uri)) return;
-            seen.add(c.web.uri);
+          validSources.slice(0, 4).forEach(s => {
+            if (seen.has(s.url)) return;
+            seen.add(s.url);
             const a = document.createElement('a');
-            a.href = c.web.uri;
+            a.href = s.url;
             a.target = '_blank';
             a.rel = 'noopener noreferrer';
-            a.textContent = c.web.title || 'Sumber';
+            a.textContent = `↗ ${s.title || 'Sumber'}`;
             srcDiv.appendChild(a);
           });
           textCol.appendChild(srcDiv);
@@ -1527,7 +1779,116 @@ At the very end of every reply, on its own new line, append exactly ONE expressi
       return wrap;
     }
 
-    // --- Send to Gemini ---
+    // --- Free Web Search Providers (Tavily -> Serper -> Wikipedia) ---
+    async function executeWebSearch(query) {
+      const tavilyKey = getTavilyKey().trim();
+      const serperKey = getSerperKey().trim();
+
+      // 1. Tavily (Gratis 1000/bulan tanpa kartu kredit)
+      if (tavilyKey) {
+        try {
+          const r = await fetch('https://api.tavily.com/search', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              api_key: tavilyKey,
+              query,
+              search_depth: 'basic',
+              max_results: 5,
+              include_answer: true
+            })
+          });
+          const d = await r.json();
+          if (r.ok) {
+            return {
+              provider: 'Tavily',
+              answer: d.answer || '',
+              results: (d.results || []).map(x => ({
+                title: x.title || 'Hasil',
+                url: x.url,
+                snippet: x.content || ''
+              }))
+            };
+          }
+        } catch (e) { console.warn('Tavily error:', e); }
+      }
+
+      // 2. Serper (Gratis 2500 Google Search tanpa kartu kredit)
+      if (serperKey) {
+        try {
+          const r = await fetch('https://google.serper.dev/search', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-API-KEY': serperKey
+            },
+            body: JSON.stringify({ q: query, num: 5, hl: 'id' })
+          });
+          const d = await r.json();
+          if (r.ok) {
+            return {
+              provider: 'Serper (Google)',
+              answer: d.answerBox?.snippet || d.answerBox?.answer || '',
+              results: (d.organic || []).slice(0, 5).map(x => ({
+                title: x.title || 'Hasil',
+                url: x.link,
+                snippet: x.snippet || ''
+              }))
+            };
+          }
+        } catch (e) { console.warn('Serper error:', e); }
+      }
+
+      // 3. Fallback Wikipedia API (100% Gratis tanpa key apa pun)
+      for (const lang of ['id', 'en']) {
+        try {
+          const url = `https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&format=json&origin=*&srlimit=4`;
+          const r = await fetch(url);
+          const d = await r.json();
+          const list = d?.query?.search || [];
+          if (list.length > 0) {
+            return {
+              provider: `Wikipedia (${lang.toUpperCase()})`,
+              note: 'Untuk berita harian/harga terkini, Master bisa menambahkan API key gratis Tavily atau Serper di Pengaturan.',
+              results: list.map(item => ({
+                title: item.title,
+                url: `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(item.title.replace(/ /g, '_'))}`,
+                snippet: (item.snippet || '').replace(/<[^>]+>/g, '')
+              }))
+            };
+          }
+        } catch {}
+      }
+
+      return { provider: 'None', results: [], error: 'Tidak ada hasil ditemukan.' };
+    }
+
+    // --- Gemini API + Function Calling ---
+    const SEARCH_TOOL = [{
+      functionDeclarations: [{
+        name: 'search_web',
+        description: 'Search the internet for up-to-date news, real-time facts, current events, dates, prices, or information you are unsure about. Do not call this for casual conversation, Fate lore you already know, coding, or image analysis unless verification is needed.',
+        parameters: {
+          type: 'object',
+          properties: {
+            query: { type: 'string', description: 'Concise search query' }
+          },
+          required: ['query']
+        }
+      }]
+    }];
+
+    function buildFullSystemInstruction() {
+      let sys = getSysPrompt().trim();
+      const lang = getLangMode();
+      if (lang === 'id') sys += '\n\n[LANGUAGE OVERRIDE] Always respond in soft, natural Indonesian.';
+      else if (lang === 'en') sys += '\n\n[LANGUAGE OVERRIDE] Always respond in English.';
+      else if (lang === 'jp') sys += '\n\n[LANGUAGE OVERRIDE] 常に自然な日本語（僕・君）で返答してください。';
+
+      const poseLines = posesList.map(p => `[POSE:${p.key}] (${p.desc || p.label})`).join('\n');
+      return `${sys}\n\n[UI EXPRESSION TAG — INTERNAL]\nAt the very end of every final text reply, on its own new line, append exactly ONE expression tag matching your mood/tone:\n${poseLines}`;
+    }
+
     async function postGemini(model, apiKey, payload) {
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
@@ -1543,15 +1904,6 @@ At the very end of every reply, on its own new line, append exactly ONE expressi
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
       return data;
-    }
-
-    function buildFullSystemInstruction() {
-      let sys = getSysPrompt().trim();
-      const lang = getLangMode();
-      if (lang === 'id') sys += '\n\n[LANGUAGE OVERRIDE] Always respond in soft, natural Indonesian.';
-      else if (lang === 'en') sys += '\n\n[LANGUAGE OVERRIDE] Always respond in English.';
-      else if (lang === 'jp') sys += '\n\n[LANGUAGE OVERRIDE] 常に自然な日本語（僕・君）で返答してください。';
-      return sys + POSE_INSTRUCTION;
     }
 
     async function sendMessage() {
@@ -1599,58 +1951,104 @@ At the very end of every reply, on its own new line, append exactly ONE expressi
       renderPreviews();
       renderRefChips();
 
-      const parts = [];
+      const userParts = [];
       imgsSnapshot.forEach(img => {
-        parts.push({ inline_data: { mime_type: img.mimeType, data: img.base64Data } });
+        userParts.push({ inline_data: { mime_type: img.mimeType, data: img.base64Data } });
       });
-      parts.push({ text: promptForApi });
+      userParts.push({ text: promptForApi });
 
-      const nextHistory = [...chatHistory, { role: 'user', parts }];
+      const workingHistory = [...chatHistory, { role: 'user', parts: userParts }];
+      const collectedSources = [];
 
       isBusy = true;
       btnSend.disabled = true;
       const typingEl = renderMessageBubble('ai', 'Sebentar ya, Master...', [], [], '__typing__', [], 'think');
+      const setTypingStatus = (txt) => {
+        const p = typingEl.querySelector('.ai-content');
+        if (p) p.textContent = txt;
+      };
 
       try {
         const model = getModel();
-        const payload = {
-          systemInstruction: { parts: [{ text: buildFullSystemInstruction() }] },
-          contents: nextHistory
-        };
-        if (getSearchEnabled()) {
-          payload.tools = [{ google_search: {} }];
-        }
+        const sysText = buildFullSystemInstruction();
+        let allowTools = getWebSearchEnabled();
+        let rawReply = '';
 
-        let data;
-        try {
-          data = await postGemini(model, apiKey, payload);
-        } catch (err) {
-          if (payload.tools && /tool|search|unsupported|invalid/i.test(err.message)) {
-            delete payload.tools;
-            data = await postGemini(model, apiKey, payload);
-          } else {
-            throw err;
+        for (let step = 0; step < 4; step++) {
+          const payload = {
+            systemInstruction: { parts: [{ text: sysText }] },
+            contents: workingHistory
+          };
+          if (allowTools && step < 3) {
+            payload.tools = SEARCH_TOOL;
           }
+
+          let data;
+          try {
+            data = await postGemini(model, apiKey, payload);
+          } catch (err) {
+            if (allowTools && /tool|function|declaration|unsupported|invalid/i.test(err.message)) {
+              allowTools = false;
+              delete payload.tools;
+              data = await postGemini(model, apiKey, payload);
+            } else {
+              throw err;
+            }
+          }
+
+          const candidate = data?.candidates?.[0];
+          const parts = candidate?.content?.parts || [];
+          const fnCalls = parts.filter(p => p.functionCall);
+
+          if (fnCalls.length === 0) {
+            rawReply = parts.filter(p => p.text).map(p => p.text).join('\n').trim();
+            break;
+          }
+
+          // Simpan giliran functionCall apa adanya (menjaga thoughtSignature jika ada)
+          workingHistory.push(candidate.content);
+
+          const responseParts = [];
+          for (const p of fnCalls) {
+            const fc = p.functionCall;
+            const q = fc.args?.query || '';
+            setTypingStatus(`Mencari informasi: "${q}"...`);
+            const searchRes = await executeWebSearch(q);
+            (searchRes.results || []).forEach(r => {
+              if (r.url) collectedSources.push({ title: r.title, url: r.url });
+            });
+            responseParts.push({
+              functionResponse: {
+                name: fc.name,
+                response: searchRes,
+                ...(fc.id ? { id: fc.id } : {})
+              }
+            });
+          }
+
+          workingHistory.push({ role: 'user', parts: responseParts });
+          setTypingStatus('Merangkum hasil untuk Master...');
         }
 
-        const candidate = data?.candidates?.[0];
-        const rawReply = candidate?.content?.parts?.map(p => p.text || '').join('\n').trim();
         if (!rawReply) throw new Error('Model tidak mengembalikan teks jawaban.');
 
         const { pose, cleanText } = extractPose(rawReply);
-        const chunks = candidate?.groundingMetadata?.groundingChunks || [];
 
-        chatHistory = [...nextHistory, { role: 'model', parts: [{ text: rawReply }] }];
+        chatHistory = [
+          ...chatHistory,
+          { role: 'user', parts: userParts },
+          { role: 'model', parts: [{ text: rawReply }] }
+        ];
         uiMessages.push({
           role: 'ai',
           text: cleanText,
-          chunks,
+          sources: collectedSources,
           model,
           pose
         });
 
         typingEl.remove();
-        renderMessageBubble('ai', cleanText, [], chunks, model, [], pose);
+        renderMessageBubble('ai', cleanText, [], collectedSources, model, [], pose);
         await saveCurrentSession();
       } catch (err) {
         typingEl.remove();
@@ -1665,9 +2063,27 @@ At the very end of every reply, on its own new line, append exactly ONE expressi
     btnSend.addEventListener('click', sendMessage);
     document.getElementById('btnNewChat').addEventListener('click', startNewChat);
 
+    // --- Init ---
     (async function init() {
-      allSessions = await dbGetAllSessions();
+      const savedPoses = await dbGetAll(STORE_POSES);
+      if (savedPoses.length > 0) {
+        const merged = [];
+        DEFAULT_POSES.forEach(dp => {
+          const found = savedPoses.find(sp => sp.key === dp.key);
+          merged.push(found ? { ...dp, ...found, defaultCore: true } : dp);
+        });
+        savedPoses.forEach(sp => {
+          if (!merged.some(m => m.key === sp.key)) merged.push(sp);
+        });
+        posesList = merged;
+      } else {
+        for (const dp of DEFAULT_POSES) await dbPut(STORE_POSES, dp);
+      }
+
+      allSessions = await dbGetAll(STORE_SESSIONS);
+      allSessions.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
       refreshHeaderUI();
+
       const lastId = localStorage.getItem(K_LAST_SESSION);
       if (lastId && allSessions.some(s => s.id === lastId)) {
         loadSession(lastId);
