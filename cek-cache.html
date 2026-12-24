@@ -226,5 +226,97 @@
 
     scanAll();
   </script>
+<style>
+  body{margin:0;padding:12px;background:#090a0d;color:#eef0f6;font:12px/1.45 ui-monospace,monospace}
+  button{padding:7px 10px;margin:0 6px 8px 0;border-radius:8px;border:1px solid #444;background:#151821;color:#fff}
+  .row{border-bottom:1px solid #222;padding:6px 0;word-break:break-all}
+</style>
+<h3>koofr_vfs_v1 Inspector</h3>
+<div id="bar">
+  <button id="btnList">List 377 Entry</button>
+  <button id="btnFilter">Filter Text/JSON/ENC</button>
+  <button id="btnDumpText">Export Semua Text/JSON</button>
+  <button id="btnBatch">Export Batch 1 (0-49)</button>
+</div>
+<div id="status">Menunggu...</div>
+<div id="list"></div>
+<script>
+const CACHE_NAME = "koofr_vfs_v1";
+let entries = [];
+let batchIdx = 0;
+
+async function loadList() {
+  const cache = await caches.open(CACHE_NAME);
+  const reqs = await cache.keys();
+  entries = [];
+  for (const r of reqs) {
+    const res = await cache.match(r);
+    const len = Number(res?.headers.get("content-length") || 0);
+    const ct = res?.headers.get("content-type") || "";
+    entries.push({ url: r.url, len, ct, res });
+  }
+  document.getElementById("status").textContent = `Total: ${entries.length} entry`;
+  render(entries);
+}
+
+function render(arr) {
+  document.getElementById("list").innerHTML = arr.map((e, i) =>
+    `<div class="row"><b>#${i}</b> ${(e.len/1024).toFixed(1)} KB | ${e.ct || "-"}<br>${e.url}
+     <br><button onclick="peek(${i})">Baca/Download</button></div>`
+  ).join("");
+}
+
+window.peek = async (i) => {
+  const e = entries[i];
+  const blob = await e.res.clone().blob();
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `vfs_${i}_${decodeURIComponent(e.url.split("/").pop() || "item").slice(0,40)}`;
+  a.click();
+};
+
+document.getElementById("btnList").onclick = loadList;
+document.getElementById("btnFilter").onclick = () => {
+  const f = entries.filter(e => /json|text|enc|manifest|meta/i.test(e.url + " " + e.ct));
+  document.getElementById("status").textContent = `Filter: ${f.length} / ${entries.length}`;
+  render(f);
+};
+document.getElementById("btnDumpText").onclick = async () => {
+  const out = [];
+  for (const e of entries) {
+    if (!/json|text|enc|manifest|meta/i.test(e.url + " " + e.ct)) continue;
+    try {
+      const txt = await e.res.clone().text();
+      out.push({ url: e.url, ct: e.ct, text: txt.slice(0, 200000) });
+    } catch {}
+  }
+  const b = new Blob([JSON.stringify(out, null, 2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(b);
+  a.download = "koofr_vfs_text_dump.json";
+  a.click();
+};
+document.getElementById("btnBatch").onclick = async () => {
+  const size = 50;
+  const slice = entries.slice(batchIdx, batchIdx + size);
+  if (!slice.length) return alert("Habis.");
+  const pack = [];
+  for (const e of slice) {
+    const buf = await e.res.clone().arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    let bin = "";
+    for (let j = 0; j < bytes.length; j += 0x8000) bin += String.fromCharCode(...bytes.subarray(j, j + 0x8000));
+    pack.push({ url: e.url, ct: e.ct, b64: btoa(bin) });
+  }
+  const b = new Blob([JSON.stringify(pack)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(b);
+  a.download = `koofr_vfs_batch_${batchIdx}_${batchIdx + slice.length - 1}.json`;
+  a.click();
+  batchIdx += size;
+  document.getElementById("btnBatch").textContent = `Export Batch (${batchIdx}-${batchIdx + size - 1})`;
+};
+loadList();
+</script>
 </body>
 </html>
