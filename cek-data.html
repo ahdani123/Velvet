@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cek Data Browser</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:640px;margin:0 auto;padding:16px;background:#111319;color:#eef0f6;word-break:break-word}
+.d{border:1px solid #444;border-radius:8px;padding:10px;margin:10px 0}
+button{font-size:15px;padding:10px;border-radius:8px;border:1px solid #555;background:#1b1f2b;color:#eef0f6}
+a{color:#22d3ee;display:block;padding:8px 0}
+</style>
+</head>
+<body>
+<h3>Cek Data Browser (hanya membaca)</h3>
+<p id="status">Membaca...</p>
+<div id="out"></div>
+<script>
+const out=document.getElementById("out"), status=document.getElementById("status");
+const el=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e};
+const req=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const toDataUrl=b=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(f.result);f.onerror=()=>rej(f.error);f.readAsDataURL(b)});
+/* Baca satu per satu agar hemat memori */
+const keyAt=(db,store,after)=>req(db.transaction(store).objectStore(store).openKeyCursor(after===undefined?null:IDBKeyRange.lowerBound(after,true))).then(c=>c?c.key:undefined);
+async function backup(db,button){
+  button.disabled=true;
+  try{
+    const parts=["{"]; let first=true,n=0;
+    for(const store of db.objectStoreNames){
+      const name=db.name.startsWith("PromptStudioDB")&&store==="meta"?"metas":store;
+      parts.push((first?"":",")+JSON.stringify(name)+":["); first=false;
+      let key, comma="";
+      while((key=await keyAt(db,store,key))!==undefined){
+        let v=await req(db.transaction(store).objectStore(store).get(key));
+        if(v instanceof Blob)v={key,blob:await toDataUrl(v)};
+        else if(v&&typeof v==="object")for(const p in v)if(v[p] instanceof Blob)v[p]=await toDataUrl(v[p]);
+        parts.push(new Blob([comma+JSON.stringify(v)])); comma=",";
+        if(++n%20===0)button.textContent="Memproses "+n+"...";
+      }
+      parts.push("]");
+    }
+    parts.push("}");
+    const a=el("a","⬇ Simpan file cadangan "+db.name,button.parentElement);
+    a.href=URL.createObjectURL(new Blob(parts,{type:"application/json"}));
+    a.download="cadangan-"+db.name+".json";
+    button.textContent="Siap, tekan tautan di bawah";
+  }catch(e){button.textContent="Gagal: "+e.message;button.disabled=false}
+}
+(async()=>{
+  try{
+    el("p","Alamat: "+location.origin,out);
+    if(navigator.storage?.estimate){const s=await navigator.storage.estimate();el("p","Terpakai: "+(s.usage/1048576).toFixed(1)+" MB",out)}
+    const dbs=await indexedDB.databases();
+    el("h4","Database: "+dbs.length,out);
+    for(const {name} of dbs){
+      const box=el("div","",out);box.className="d";el("b",name,box);
+      try{
+        const db=await req(indexedDB.open(name));
+        for(const store of db.objectStoreNames)el("div",store+": "+await req(db.transaction(store).objectStore(store).count())+" item",box);
+        if(db.objectStoreNames.length){const b=el("button","Buat cadangan",box);b.onclick=()=>backup(db,b)}
+      }catch(e){el("div","Tidak bisa dibuka: "+e.message,box)}
+    }
+    el("h4","Cache file",out);
+    for(const k of await caches.keys()){const c=await caches.open(k);el("div",k+": "+(await c.keys()).length+" file",out)}
+    status.textContent="Selesai.";
+  }catch(e){status.textContent="Gagal: "+e.message}
+})();
+</script>
+</body>
+</html>
