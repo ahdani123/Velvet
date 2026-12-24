@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Scanner Cache &amp; IndexedDB — PromptStudio</title>
+  <style>
+    :root {
+      --bg:#090a0d; --card:#151821; --border:rgba(255,255,255,.12);
+      --text:#eef0f6; --muted:#949bb0; --accent:#f59e0b; --cyan:#22d3ee; --green:#10b981;
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:14px; background:var(--bg); color:var(--text); font:13px/1.5 system-ui,-apple-system,sans-serif; }
+    h1 { font-size:16px; margin:0 0 6px; }
+    p.sub { margin:0 0 12px; color:var(--muted); font-size:12px; }
+    .bar { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+    button {
+      background:var(--card); color:var(--text); border:1px solid var(--border);
+      padding:8px 12px; border-radius:8px; font:600 12px system-ui,sans-serif; cursor:pointer;
+    }
+    button.primary { background:var(--accent); color:#090a0d; border-color:transparent; }
+    .box {
+      background:var(--card); border:1px solid var(--border); border-radius:10px;
+      padding:12px; margin-bottom:12px; white-space:pre-wrap; word-break:break-word;
+      font:12px/1.5 ui-monospace,monospace;
+    }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(92px,1fr)); gap:8px; margin-top:10px; }
+    .thumb {
+      background:#000; border:1px solid var(--border); border-radius:8px; overflow:hidden;
+      font:10px/1.25 ui-monospace,monospace; color:var(--muted);
+    }
+    .thumb img { width:100%; height:92px; object-fit:cover; display:block; }
+    .thumb div { padding:4px; word-break:break-all; }
+    .warn { color:#fbbf24; }
+    .ok { color:var(--green); }
+  </style>
+</head>
+<body>
+  <h1>Scanner Cache &amp; IndexedDB</h1>
+  <p class="sub">Upload file ini ke repo GitHub <code>ahdani123.github.io</code> (mis. sebagai <code>cek-cache.html</code>), lalu buka <code>https://ahdani123.github.io/cek-cache.html</code> di browser HP yang sama.</p>
+
+  <div class="bar">
+    <button class="primary" id="btnScan">Scan Ulang Semua</button>
+    <button id="btnExport">Export Semua Gambar (JSON)</button>
+  </div>
+
+  <div class="box" id="summary">Memindai storage origin ini...</div>
+  <div class="box" id="cacheBox">Memindai Cache Storage...</div>
+  <div class="box" id="dbBox">Memindai IndexedDB...</div>
+  <div id="galleryWrap" style="display:none;">
+    <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">Pratinjau gambar ditemukan (maks 120):</div>
+    <div class="grid" id="gallery"></div>
+  </div>
+
+  <script>
+    const fmtMB = (b) => (b / 1048576).toFixed(2) + " MB";
+    let foundImages = [];
+
+    function extractDataUrl(obj) {
+      if (!obj || typeof obj !== "object") return null;
+      if (typeof obj.dataUrl === "string" && obj.dataUrl.startsWith("data:image/")) return obj.dataUrl;
+      if (typeof obj.url === "string" && obj.url.startsWith("data:image/")) return obj.url;
+      if (typeof obj.src === "string" && obj.src.startsWith("data:image/")) return obj.src;
+      return null;
+    }
+
+    function openDb(name) {
+      return new Promise((res, rej) => {
+        const r = indexedDB.open(name);
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      });
+    }
+
+    function getAllStore(db, store) {
+      return new Promise((res) => {
+        try {
+          const req = db.transaction(store, "readonly").objectStore(store).getAll();
+          req.onsuccess = () => res(req.result || []);
+          req.onerror = () => res([]);
+        } catch {
+          res([]);
+        }
+      });
+    }
+
+    async function scanAll() {
+      foundImages = [];
+      const sumEl = document.getElementById("summary");
+      const cacheEl = document.getElementById("cacheBox");
+      const dbEl = document.getElementById("dbBox");
+      const galWrap = document.getElementById("galleryWrap");
+      const galEl = document.getElementById("gallery");
+      galEl.innerHTML = "";
+      galWrap.style.display = "none";
+
+      // 1. Storage estimate
+      let sumLines = [
+        "Origin : " + location.origin,
+        "Path   : " + location.pathname,
+      ];
+      if (navigator.storage && navigator.storage.estimate) {
+        try {
+          const est = await navigator.storage.estimate();
+          sumLines.push(`Usage  : ${fmtMB(est.usage || 0)} / Quota: ${fmtMB(est.quota || 0)}`);
+        } catch (e) {
+          sumLines.push("Usage  : gagal dibaca (" + e.message + ")");
+        }
+      } else {
+        sumLines.push("Usage  : navigator.storage.estimate tidak didukung.");
+      }
+      if (location.protocol !== "https:" && location.protocol !== "http:") {
+        sumLines.push("⚠️ PERINGATAN: File dibuka lokal (" + location.protocol + "). Upload ke ahdani123.github.io agar membaca storage origin yang sama!");
+      }
+      sumEl.textContent = sumLines.join("\n");
+
+      // 2. Cache Storage
+      let cacheLines = ["=== CACHE STORAGE ==="];
+      if ("caches" in window) {
+        try {
+          const names = await caches.keys();
+          if (!names.length) {
+            cacheLines.push("Kosong (0 cache).");
+          } else {
+            for (const n of names) {
+              const c = await caches.open(n);
+              const reqs = await c.keys();
+              let bytes = 0;
+              for (const req of reqs) {
+                try {
+                  const res = await c.match(req);
+                  if (res) {
+                    const blob = await res.clone().blob();
+                    bytes += blob.size || 0;
+                  }
+                } catch {}
+              }
+              cacheLines.push(`- ${n}: ${reqs.length} entry (~${fmtMB(bytes)})`);
+            }
+          }
+        } catch (e) {
+          cacheLines.push("Gagal baca Cache Storage: " + e.message);
+        }
+      } else {
+        cacheLines.push("Cache Storage tidak didukung.");
+      }
+      cacheEl.textContent = cacheLines.join("\n");
+
+      // 3. IndexedDB (semua DB yang terdeteksi)
+      let dbLines = ["=== INDEXEDDB ==="];
+      let dbs = [];
+      if (indexedDB.databases) {
+        try {
+          dbs = await indexedDB.databases();
+        } catch (e) {
+          dbLines.push("Gagal list DB: " + e.message);
+        }
+      }
+      if (!dbs.length) {
+        dbLines.push("Tidak ada DB terdeteksi via indexedDB.databases(). Mencoba PromptStudioDB_v2...");
+        dbs = [{ name: "PromptStudioDB_v2", version: "?" }];
+      }
+
+      for (const d of dbs) {
+        if (!d || !d.name) continue;
+        dbLines.push(`\n[${d.name}] (v${d.version})`);
+        try {
+          const db = await openDb(d.name);
+          const stores = [...db.objectStoreNames];
+          if (!stores.length) {
+            dbLines.push("  (tidak ada objectStore)");
+          }
+          for (const s of stores) {
+            const rows = await getAllStore(db, s);
+            let bytes = 0;
+            let imgCount = 0;
+            for (const row of rows) {
+              const du = extractDataUrl(row);
+              if (du) {
+                imgCount++;
+                const sz = row.size || Math.round(du.length * 0.75);
+                bytes += sz;
+                foundImages.push({
+                  db: d.name,
+                  store: s,
+                  name: row.name || row.id || "img",
+                  promptKey: row.promptKey || "",
+                  size: sz,
+                  dataUrl: du
+                });
+              } else if (row && typeof row === "object") {
+                bytes += row.size || JSON.stringify(row).length;
+              }
+            }
+            dbLines.push(`  - ${s}: ${rows.length} item | ${imgCount} gambar (~${fmtMB(bytes)})`);
+          }
+          db.close();
+        } catch (e) {
+          dbLines.push("  Error buka DB: " + e.message);
+        }
+      }
+
+      dbLines.push(`\nTotal gambar ditemukan di semua DB: ${foundImages.length}`);
+      dbEl.textContent = dbLines.join("\n");
+
+      if (foundImages.length) {
+        galWrap.style.display = "block";
+        galEl.innerHTML = foundImages.slice(0, 120).map((img) => `
+          <div class="thumb">
+            <img src="${img.dataUrl}" loading="lazy" alt="">
+            <div>${img.db}/${img.store}<br>${String(img.name).slice(0, 18)} (${(img.size/1024).toFixed(0)}KB)</div>
+          </div>
+        `).join("");
+      }
+    }
+
+    document.getElementById("btnScan").onclick = scanAll;
+    document.getElementById("btnExport").onclick = () => {
+      if (!foundImages.length) return alert("Belum ada gambar ditemukan di origin ini.");
+      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), origin: location.origin, count: foundImages.length, images: foundImages })], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `recovered-images-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    };
+
+    scanAll();
+  </script>
+</body>
+</html>
