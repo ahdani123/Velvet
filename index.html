@@ -2,13 +2,13 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="theme-color" content="#090a0d" />
+  <meta name="theme-color" content="#121116" />
   <script>(function(){var p=localStorage.getItem("ps2_theme")||"auto",l=matchMedia("(prefers-color-scheme: light)").matches;document.documentElement.dataset.theme=p==="auto"?(l?"light":"dark"):p})()</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>PromptStudio — Kartu Saya, Referensi & Encrypted Koofr Sync</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Sora:wght@600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg:#090a0d; --bg-elev:#111319; --bg-card:#151821; --bg-hover:#1b1f2b;
@@ -230,6 +230,54 @@
       .topbar .pill .lbl{display:none}
       #pillKoofr,#pillGemini{font-size:10.5px}
     }
+
+    /* === STYLE BARU === */
+    :root{--bg:#121116;--bg-elev:#1a191f;--bg-card:#1f1e25;--bg-hover:#29272f;--border:rgba(236,232,255,.09);--border-strong:rgba(236,232,255,.18);--text:#f4f2f8;--text-muted:#a9a5b5;--text-dim:#747081;--accent:#ff6f61;--accent-soft:rgba(255,111,97,.16);--amber-t:#ff9b90;--topbar:rgba(18,17,22,.86);--radius:20px;--radius-sm:12px;--font-sans:'DM Sans',system-ui,sans-serif;--font-head:'Sora','DM Sans',sans-serif}
+    :root[data-theme="light"]{--bg:#f3f2f6;--bg-elev:#fff;--bg-card:#fff;--bg-hover:#e9e7ef;--border:rgba(35,28,60,.11);--border-strong:rgba(35,28,60,.22);--text:#1d1a26;--text-muted:#5d586c;--text-dim:#878296;--accent-soft:rgba(255,111,97,.16);--amber-t:#b8362a;--topbar:rgba(243,242,246,.86)}
+    body::before{display:none}
+    .container,.topbar-inner{max-width:1280px}
+    .brand-logo,.topbar .brand-logo{background:var(--accent);color:#1a0b09;box-shadow:none;border-radius:50%}
+    .brand-text h1,.modal-header h2,.mini-title{font-family:var(--font-head)}
+    .topbar .pill{background:transparent}
+    .tabs-bar{padding:10px 0 14px}
+    .tabs-group{background:transparent;border:0;padding:0;gap:6px}
+    .tab-btn{border-radius:999px;border:1px solid var(--border);padding:9px 16px}
+    .tab-btn.active{background:var(--text);color:var(--bg);border-color:var(--text)}
+    .tab-btn.active .tab-count.mine,.tab-btn.active .tab-count.ref{background:var(--accent);color:#1a0b09}
+    .controls-panel{background:transparent;border:0;padding:0;gap:12px}
+    .search-wrap input{background:var(--bg-elev);border-radius:999px;padding-top:12px;padding-bottom:12px}
+    select,.btn{border-radius:999px;background:var(--bg-elev)}
+    .field input,.field textarea,.field select{border-radius:var(--radius-sm);background:var(--bg)}
+    .btn-primary{background:var(--accent);color:#1a0b09}
+    .btn-primary:hover{background:var(--accent);filter:brightness(1.08)}
+    .btn-purple,.btn-cyan,.btn-green{background:var(--bg-elev);border-color:var(--border-strong);color:var(--text)}
+    .pill.magic{background:var(--accent-soft);border-color:transparent;color:var(--amber-t)}
+    .chip{padding:6px 13px;background:transparent}
+    .chips-row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+    .chip{white-space:nowrap;flex-shrink:0}
+    .card{border:0;box-shadow:0 1px 0 var(--border)}
+    .grid.mine-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:20px 14px}
+    .card.mini{background:transparent;box-shadow:none;padding:0;gap:6px;border-radius:0}
+    .mini-img{border-radius:18px;border:0;background:var(--bg-card);transition:transform .18s}
+    .mini-img:hover{transform:translateY(-3px)}
+    .mini-ico{width:32px;height:32px;top:8px;backdrop-filter:blur(8px)}
+    .mini-ico.l{left:8px}.mini-ico.r{right:8px}
+    .mini-title{font-size:13px;padding:2px 4px 0}
+    .mini-cap{font-size:12.5px;padding:0 4px}
+    .modal{border-radius:24px}
+    .gallery-item,.hero,.suggest-card{border-radius:16px}
+    @media (prefers-reduced-motion:reduce){.mini-img{transition:none}}
+    @media (max-width:680px){
+      .grid.mine-grid{grid-template-columns:repeat(2,1fr);gap:16px 10px}
+      .card.mini{padding:0;border-radius:0}
+      .mini-img{border-radius:14px}
+      .mini-ico{width:28px;height:28px;top:6px}.mini-ico.l{left:6px}.mini-ico.r{right:6px}
+      .mini-title{font-size:12px}.mini-cap{font-size:11.5px}
+      .tabs-group{flex-wrap:nowrap;overflow-x:auto;max-width:100%}
+      .tab-btn{white-space:nowrap;padding:8px 10px;font-size:12px;gap:5px}
+      .modal-backdrop{align-items:flex-end;padding:0}
+      .modal{border-radius:24px 24px 0 0}
+    }
   </style>
 </head>
 <body>
@@ -263,7 +311,7 @@
           <span>♥ Favorit</span><span class="tab-count mine" id="countFav">0</span>
         </button>
         <button class="tab-btn" id="tabRefBtn" onclick="switchTab('ref')">
-          <span>📚 Referensi (2 JS/TXT)</span><span class="tab-count ref" id="countRef">0</span>
+          <span>📚 Referensi</span><span class="tab-count ref" id="countRef">0</span>
         </button>
       </div>
       <button class="btn btn-sm" onclick="openModal('sourcesModal')">⚙ File Referensi</button>
@@ -330,11 +378,8 @@
         </div>
       </div>
       <div class="modal-body">
-        <div class="row-2">
-          <div class="field"><label>Judul / Konsep</label><input type="text" id="detailTitleInput" /></div>
-          <div class="field"><label>Catatan / Seed / Model</label><input type="text" id="detailNote" placeholder="Seed, model..." /></div>
-        </div>
-        <div class="field"><label>Caption (review rating, deadpan)</label><input type="text" id="detailCaption" maxlength="120" placeholder="Contoh: ★★★★☆ (4/5) — Kemeja rapi, tembok terlalu polos." /></div>
+        <div class="field"><label>Judul / Konsep</label><input type="text" id="detailTitleInput" /></div>
+        <div class="field"><label>Caption (outfit, pose, latar, cahaya)</label><input type="text" id="detailCaption" maxlength="200" placeholder="Dia bersandar, kemeja putih terbuka, cahaya siang lembut." /></div>
         <div class="field"><label>Teks Prompt</label><textarea id="detailTextInput" rows="5"></textarea></div>
         <div class="field"><label>Tag (pisahkan dengan koma)</label>
           <div style="display:flex;gap:7px;flex-wrap:wrap;"><input type="text" id="detailTags" style="flex:1;min-width:180px;" placeholder="studio, sheer, 85mm" /><button class="btn btn-sm btn-purple" id="btnAiTag" onclick="aiTagRename()">✦ Tag &amp; Rename AI</button></div>
@@ -949,7 +994,7 @@
       document.getElementById("detailCaption").value=c.caption||"";
       document.getElementById("detailTextInput").value=c.text||"";
       const meta=state.metaByKey[key];
-      document.getElementById("detailNote").value=meta?.note||""; document.getElementById("detailTags").value=(c.tags||[]).join(", ");
+      document.getElementById("detailTags").value=(c.tags||[]).join(", ");
       updateDetailFavBtn(!!meta?.favorite);
       renderDetailGallery(key);
       openModal("detailModal");
@@ -980,7 +1025,7 @@
       c.text=document.getElementById("detailTextInput").value.trim(); c.caption=document.getElementById("detailCaption").value.trim();
       c.tags=normTags(document.getElementById("detailTags").value); c.updatedAt=Date.now(); await idbPut("myCards",c);
       const cur=state.metaByKey[key]||{promptKey:key,favorite:false,note:""};
-      cur.note=document.getElementById("detailNote").value.trim(); cur.updatedAt=Date.now();
+      cur.updatedAt=Date.now();
       state.metaByKey[key]=cur; await idbPut("meta",cur);
       document.getElementById("detailTitleHead").textContent=c.title;
       renderCurrentView(); toast("Disimpan.");
@@ -1507,7 +1552,7 @@ RULES:
     setInterval(checkIdle,30000); document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkIdle()});
 
     /* === THEME, TAGS, COVER, BEFORE/AFTER === */
-    function applyTheme(p){const r=p==="auto"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):p;document.documentElement.dataset.theme=r;document.querySelector('meta[name=theme-color]')?.setAttribute("content",r==="light"?"#f4f5f9":"#090a0d")}
+    function applyTheme(p){const r=p==="auto"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):p;document.documentElement.dataset.theme=r;document.querySelector('meta[name=theme-color]')?.setAttribute("content",r==="light"?"#f3f2f6":"#121116")}
     function setTheme(p){localStorage.setItem("ps2_theme",p);applyTheme(p)}
     const clampRatio=i=>i&&i.w&&i.h?Math.min(1.6,Math.max(.75,i.w/i.h)):.8;
     function fitHero(img){if(img.naturalWidth)img.parentElement.style.aspectRatio=Math.min(1.6,Math.max(.75,img.naturalWidth/img.naturalHeight))}
@@ -1531,34 +1576,34 @@ RULES:
       const cnt={};recentCaps.slice(-25).forEach(c=>String(c).toLowerCase().replace(/[^\p{L}\p{N}\s]/gu," ").split(/\s+/).forEach(w=>{if(w.length>3&&!CAP_STOP.has(w))cnt[w]=(cnt[w]||0)+1}));
       return Object.entries(cnt).filter(([,n])=>n>=3).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([w])=>w);
     }
-    function varietyNote(skipKey){
-      if(!recentCaps.length)recentCaps=(state.myCards||[]).filter(x=>x.key!==skipKey&&/^[★☆]/.test(x.caption||"")).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).slice(0,10).map(x=>x.caption).reverse();
+    function varietyNote(){
       let note="";
       const od=overusedWords(); if(od.length)note+=`Overused words lately, AVOID using them this time: ${od.join(", ")}.`;
-      if(recentCaps.length)note+=`${note?"\n":""}Recently written reviews. Do NOT reuse their jokes, phrasing, or exact score pattern:\n- ${recentCaps.slice(-20).join("\n- ")}`;
+      if(recentCaps.length)note+=`${note?"\n":""}Recently written captions. Do NOT reuse their wording or phrasing:\n- ${recentCaps.slice(-20).join("\n- ")}`;
       return note;
     }
     async function aiTagCard(c,useImg){
       const cv=useImg?coverOf(c.key):null;
-      const sys=`You name, tag, and write deadpan review-style captions for photos. When an image is attached, treat it as the PRIMARY source: base the title, tags, and caption strictly on what is actually visible (outfit, fabric, colors, glasses, hair, pose, expression, lighting, props, setting, framing). If the text prompt conflicts with the image, trust the image. Without an image, rely on the prompt.
+      const sys=`You name, tag, and write short descriptive captions for photos. When an image is attached, treat it as the PRIMARY source: base the title, tags, and caption strictly on what is actually visible (outfit, fabric, colors, glasses, hair, pose, expression, lighting, props, setting, framing). If the text prompt conflicts with the image, trust the image. Without an image, rely on the prompt.
 
 Return ONLY valid JSON:
-{"title":"MAXIMUM 2 words, Indonesian, Title Case, no quotation marks","tags":["5-8 lowercase English tags covering style, outfit, lighting, lens, pose, mood"],"caption":"1 short deadpan product/Google-Maps-style review in casual Indonesian."}
+{"title":"MAXIMUM 2 words, Indonesian, Title Case, no quotation marks","tags":["5-8 lowercase English tags covering style, outfit, lighting, lens, pose, mood"],"caption":"1 very short Indonesian description starting with Dia, under 70 characters."}
 
 Caption rules:
-1. Format: [STARS] ([SCORE]/5) — [1 short note referencing 2-3 SPECIFIC visible details from the photo]. [1 short deadpan verdict, recommendation, or funny harmless nitpick matching the scene].
-2. Vary the star rating naturally (mostly 4/5, 4.5/5, or 5/5; occasionally 3/5 for a silly visual nitpick like a blank wall, messy hair, or overly stiff pose). Use unicode stars ★ and ☆ (e.g. ★★★★★ (5/5), ★★★★☆ (4/5), ★★★★½ (4.5/5)).
-3. Strict visual accuracy: NEVER invent details that aren't visible (no unseen furniture, weather, time of day, clothing parts, or moods that contradict the frame).
-4. Tone: flat, matter-of-fact, dryly funny Indonesian reviewer voice. Never romantic, flirty, dramatic, or poetic.
-5. Keep jokes and phrasing varied. Do NOT fall back to "cocok buat gabut", "pencahayaan cakep", or "ekspresi susah ditebak".
-6. Total length under 115 characters (including stars and spaces). No emojis other than ★ and ☆.`;
+1. Write in casual INDONESIAN, starting with "Dia": ONE short sentence covering the visible OUTFIT, POSE, BACKGROUND and LIGHTING, 2-3 words each, separated by commas.
+2. Outfit: describe only what is actually worn. If the man is shirtless, do NOT invent a top; mention the visible pants or accessories.
+3. Non-interactive, third person: never address the viewer, no questions, no commands.
+4. A little adult spice in word choice is fine. Suggestive only: never explicit, no sexual acts. If the person could be under 18, write a plain neutral description instead.
+5. Do NOT mention glasses. NO rating, score, stars or emojis.
+6. Never invent anything that is not visible. Vary sentence openings between captions.
+7. MAXIMUM 12 words and under 70 characters. Shorter is better.`;
       const imgs=cv?[await downscale(cv.dataUrl)]:[];
       const base=cv?`Look at the attached photo first. Hint prompt (may be inaccurate):\n${c.text}`:`Prompt:\n${c.text}`;
-      const vn=varietyNote(c.key);
+      const vn=varietyNote();
       const run=async()=>parseJsonLoose(await window.GeminiBridge.generate(vn?base+"\n\n"+vn:base,sys,true,imgs));
       let o=await run();
       if(String(o.caption||"").trim()&&recentCaps.some(r=>capSimilar(o.caption,r)>=0.6)){try{const o2=await run();if(String(o2.caption||"").trim())o=o2}catch(e){}}
-      const cap=String(o.caption||"").trim().slice(0,120);
+      const cap=String(o.caption||"").trim().slice(0,200);
       if(cap){recentCaps.push(cap);if(recentCaps.length>40)recentCaps.shift()}
       return {title:String(o.title||"").trim().split(/\s+/).slice(0,2).join(" ").slice(0,40),tags:normTags(o.tags),caption:cap};
     }
