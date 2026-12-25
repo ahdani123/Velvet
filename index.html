@@ -188,8 +188,8 @@
 
     .mini-n.count{left:auto;right:5px}
     .fav-bar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-    .toast-wrap{position:fixed;bottom:16px;right:16px;z-index:150;display:flex;flex-direction:column;gap:8px;max-width:calc(100vw - 32px)}
-    .toast{background:var(--bg-card);border:1px solid var(--border-strong);color:var(--text);padding:10px 14px;border-radius:10px;font-size:13px;box-shadow:var(--shadow)}
+    .toast-wrap{position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:150;display:flex;flex-direction:column;align-items:center;gap:4px;width:max-content;max-width:calc(100vw - 32px);pointer-events:none}
+    .toast{background:var(--bg-card);border:1px solid var(--border-strong);color:var(--text);padding:5px 12px;border-radius:999px;font-size:12px;opacity:.92;box-shadow:var(--shadow)}
 
     .row-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     .row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
@@ -282,6 +282,30 @@
       .modal-backdrop{align-items:flex-end;padding:0}
       .modal{border-radius:24px 24px 0 0}
     }
+
+    /* === TEMA SENJA NEON === */
+    .stories{display:none}
+    :root[data-theme="neon"]{--bg:#0e1024;--bg-elev:#171a36;--bg-card:#1b1e3d;--bg-hover:#252a52;--border:rgba(200,205,255,.12);--border-strong:rgba(200,205,255,.24);--text:#eef0ff;--text-muted:#a5a8c9;--text-dim:#777ba3;--accent:#8b5cf6;--accent-soft:rgba(139,92,246,.22);--amber-t:#c4b5fd;--cyan:#22d3ee;--topbar:rgba(14,16,36,.82);color-scheme:dark}
+    [data-theme="neon"] body{background:radial-gradient(circle at 10% 0,rgba(139,92,246,.32),transparent 40%),radial-gradient(circle at 95% 30%,rgba(34,211,238,.2),transparent 40%),var(--bg);background-attachment:fixed}
+    [data-theme="neon"] .brand-logo,[data-theme="neon"] .btn-primary{background:linear-gradient(90deg,#8b5cf6,#22d3ee);color:#0b0d1c;box-shadow:0 0 16px rgba(139,92,246,.45)}
+    [data-theme="neon"] .brand-text h1{background:linear-gradient(90deg,#a78bfa,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+    [data-theme="neon"] .container{padding-bottom:96px}
+    [data-theme="neon"] .tabs-bar{position:static;background:transparent;justify-content:flex-end}
+    [data-theme="neon"] .tabs-group{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:36;flex-wrap:nowrap;width:max-content;max-width:calc(100vw - 16px);padding:6px;gap:4px;border-radius:999px;background:rgba(27,30,61,.86);border:1px solid var(--border-strong);backdrop-filter:blur(14px)}
+    [data-theme="neon"] .tab-btn{border-color:transparent;white-space:nowrap}
+    [data-theme="neon"] .tab-btn.active{background:linear-gradient(90deg,#8b5cf6,#22d3ee);color:#0b0d1c;box-shadow:0 0 18px rgba(139,92,246,.6)}
+    [data-theme="neon"] .tab-btn.active .tab-count.mine,[data-theme="neon"] .tab-btn.active .tab-count.ref{background:#0b0d1c;color:#fff}
+    [data-theme="neon"] .stories:not(:empty){display:flex;gap:12px;overflow-x:auto;padding:2px 0 14px;scrollbar-width:none}
+    .story{flex:0 0 62px;border:0;background:none;color:var(--text-muted);font:10px var(--font-sans);cursor:pointer;padding:0;overflow:hidden;white-space:nowrap}
+    .story img{display:block;width:62px;height:62px;object-fit:cover;border-radius:50%;border:3px solid transparent;margin-bottom:4px;background:linear-gradient(var(--bg),var(--bg)) padding-box,linear-gradient(135deg,#8b5cf6,#22d3ee) border-box}
+    [data-theme="neon"] .grid.mine-grid{grid-template-columns:repeat(3,1fr);grid-auto-rows:clamp(130px,19vw,220px);grid-auto-flow:dense;gap:8px}
+    [data-theme="neon"] .mine-grid>:not(.card){grid-row:span 3}
+    [data-theme="neon"] .mine-grid>.card{min-height:0;min-width:0}
+    [data-theme="neon"] .mine-grid>.card:nth-child(9n+1),[data-theme="neon"] .mine-grid>.card:nth-child(9n+8){grid-column:span 2;grid-row:span 2}
+    [data-theme="neon"] .mine-grid>.card:nth-child(9n+4){grid-row:span 2}
+    [data-theme="neon"] .mine-grid .mini-img{aspect-ratio:auto;height:100%;border-radius:20px;border:1px solid var(--border)}
+    [data-theme="neon"] .mine-grid .mini-img img{object-fit:cover}
+    [data-theme="neon"] .mine-grid .mini-title,[data-theme="neon"] .mine-grid .mini-cap{display:none}
   </style>
 </head>
 <body>
@@ -296,7 +320,7 @@
         </div>
       </div>
       <div class="status-pills">
-        <select id="themeSelect" class="pill" onchange="setTheme(this.value)" aria-label="Tema"><option value="auto">◐ Otomatis</option><option value="dark">☾ Gelap</option><option value="light">☀ Terang</option></select>
+        <select id="themeSelect" class="pill" onchange="setTheme(this.value)" aria-label="Tema"><option value="auto">◐ Otomatis</option><option value="dark">☾ Gelap</option><option value="light">☀ Terang</option><option value="neon">✦ Senja Neon</option></select>
         <button class="pill magic" onclick="openSuggestModal(null)" title="Sarankan Prompt">✦<span class="lbl"> Sarankan Prompt</span></button>
         <button class="pill" onclick="openNewCardModal()" title="Kartu Manual">+<span class="lbl"> Kartu Manual</span></button>
         <button class="pill" onclick="openModal('koofrModal')"><span class="dot warn" id="dotKoofr"></span><span id="pillKoofr">🔒 Koofr Sync</span></button>
@@ -365,6 +389,7 @@
       <div id="storageStats">0 foto di browser</div>
     </div>
 
+    <div class="stories" id="stories"></div>
     <section class="grid" id="promptGrid"></section>
   </main>
 
@@ -547,6 +572,7 @@
           <button class="btn btn-sm" onclick="testKoofrConnection()">🔌 Test</button>
           <button class="btn btn-sm btn-primary" onclick="pushToKoofr()">🔒⬆ Push Koofr</button>
           <button class="btn btn-sm btn-cyan" onclick="pullFromKoofr()">🔓⬇ Pull Koofr</button>
+          <button class="btn btn-sm" id="btnCleanKoofr" onclick="cleanKoofrOrphans()" style="color:var(--red-t);">🧹 Cek Foto Tak Terpakai</button>
         </div>
         <div id="koofrLog" class="prompt-full-box log-box" style="display:none;"></div>
         <hr style="border:none;border-top:1px solid var(--border);width:100%;" />
@@ -629,6 +655,24 @@
           <button class="btn btn-sm btn-primary" onclick="saveSourceSettings()">Simpan &amp; Muat Ulang</button>
           <button class="btn btn-sm" onclick="clearCachedTxtFiles()" style="color:var(--red-t);">Reset Cache .txt</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="orphanModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>🧹 Foto Tak Terpakai di Koofr</h2>
+        <button class="icon-btn" onclick="closeModal('orphanModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="warn-box" id="orphanInfo"></div>
+        <div class="gallery-grid" id="orphanGrid" style="flex-shrink:0;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeModal('orphanModal')">Batal</button>
+        <button class="btn" onclick="orphanSelectAll()">Pilih / Lepas Semua</button>
+        <button class="btn btn-primary" id="btnOrphanDel" onclick="deleteOrphans()" disabled>Hapus Terpilih (0)</button>
       </div>
     </div>
   </div>
@@ -869,7 +913,14 @@
       if(l.includes("cosplay"))tags.push("cosplay"); if(l.includes("feminine"))tags.push("fem");
       if(l.includes("sheer"))tags.push("sheer"); return tags.slice(0,3);
     }
-    function renderCurrentView(){state.activeTab==="mine"?renderMyCards():state.activeTab==="fav"?renderFavorites():renderRefPrompts()}
+    function renderStories(){
+      const el=document.getElementById("stories");
+      if(state.activeTab!=="mine"||document.documentElement.dataset.theme!=="neon"){el.innerHTML="";return}
+      const fav=c=>state.metaByKey[c.key]?.favorite?1:0;
+      el.innerHTML=state.myCards.filter(c=>coverOf(c.key)).sort((a,b)=>fav(b)-fav(a)).slice(0,12)
+        .map(c=>`<button class="story" onclick="openDetail('${c.key}')"><img src="${coverOf(c.key).dataUrl}" alt="" />${escapeHtml(c.title||c.num)}</button>`).join("");
+    }
+    function renderCurrentView(){renderStories();state.activeTab==="mine"?renderMyCards():state.activeTab==="fav"?renderFavorites():renderRefPrompts()}
 
     /* === FOTO FAVORIT === */
     const favSet=key=>new Set(state.metaByKey[key]?.favImgs||[]);
@@ -1411,8 +1462,69 @@ RULES:
         const mr=await davFetch(`${cfg.folder}/vault-manifest.enc`,{method:"PUT",headers:{"Content-Type":"application/json"},body:man});
         if(!mr.ok)throw new Error(`Upload manifest gagal (HTTP ${mr.status})`);
         document.getElementById("koofrForceOverwrite").checked=false;
-        logKoofr(`SELESAI! ${myCards.length} kartu, ${up} foto baru.`); toast("Push selesai!");
+        logKoofr(`SELESAI! ${myCards.length} kartu, ${up} foto baru.`); toast("Push selesai!"); return true;
       }catch(e){logKoofr(`Push gagal: ${e.message}`)}
+    }
+    /* Foto di <folder>/images yang tidak terikat kartu di browser ini: tampilkan dulu, hapus hanya yang dicentang. */
+    const orphanChecks=()=>[...document.querySelectorAll("#orphanGrid input[type=checkbox]")];
+    function orphanCount(){
+      const n=orphanChecks().filter(x=>x.checked).length, b=document.getElementById("btnOrphanDel");
+      b.disabled=!n; b.textContent=`Hapus Terpilih (${n})`;
+    }
+    function orphanSelectAll(){const c=orphanChecks(), on=c.some(x=>!x.checked); c.forEach(x=>x.checked=on); orphanCount()}
+    let orphanRun=0;
+    async function cleanKoofrOrphans(){
+      const b=document.getElementById("btnCleanKoofr"); b.disabled=true;
+      try{
+        const cfg=saveKoofrConfig(); if(!cfg.encKey)throw new Error("Isi Kode Enkripsi dulu!");
+        const cards=await idbGetAll("myCards"), cardBy=new Map(cards.map(c=>[c.key,c]));
+        const keep=new Set((await idbGetAll("images")).filter(i=>cardBy.has(i.promptKey)).map(i=>i.id));
+        if(!keep.size)throw new Error("Browser ini belum punya foto. Pull dulu, supaya cadangan tidak terhapus.");
+        logKoofr("Mencari foto tak terpakai...");
+        const mr=await davFetch(`${cfg.folder}/vault-manifest.enc`,{method:"GET"});
+        if(!mr.ok)throw new Error(`Manifest tidak terbaca (HTTP ${mr.status}). Push dulu.`);
+        const man=await decryptJsonPayload(await mr.text(),cfg.encKey), known=new Set(man.imageIds||[]);
+        const lr=await davFetch(`${cfg.folder}/images/`,{method:"PROPFIND",headers:{"Depth":"1"}});
+        if(lr.status!==207&&!lr.ok)throw new Error(`Tidak bisa membaca daftar file (HTTP ${lr.status}). Cek apakah Worker mengizinkan PROPFIND.`);
+        const xml=new DOMParser().parseFromString(await lr.text(),"application/xml");
+        const names=[...xml.getElementsByTagNameNS("DAV:","href")].map(h=>decodeURIComponent(h.textContent.replace(/\/+$/,"").split("/").pop()));
+        const orphans=names.filter(n=>/^\d+_[a-z0-9]+\.enc$/.test(n)&&!keep.has(n.slice(0,-4)));
+        if(!orphans.length){logKoofr("Tidak ada foto yang perlu dihapus.");return toast("Koofr sudah bersih.")}
+        const info=document.getElementById("orphanInfo"), grid=document.getElementById("orphanGrid"), run=++orphanRun;
+        const head=`${orphans.length} foto tidak terikat kartu di browser ini, ${keep.size} foto masih dipakai. Centang yang mau dihapus. Kalau ada foto dari HP/laptop lain, tutup lalu Pull dulu.`;
+        info.textContent=head; grid.innerHTML=""; orphanCount(); openModal("orphanModal");
+        let n=0;
+        for(const name of orphans){
+          if(run!==orphanRun||!document.getElementById("orphanModal").classList.contains("open"))return;
+          info.textContent=`Memuat ${++n}/${orphans.length}... ${head}`;
+          let img=null;
+          try{const r=await davFetch(`${cfg.folder}/images/${name}`,{method:"GET"});if(r.ok)img=await decryptJsonPayload(await r.text(),cfg.encKey)}catch{}
+          const card=img&&cardBy.get(img.promptKey), box=document.createElement("label"); box.className="gallery-item";
+          box.innerHTML=`${img?`<img src="${escapeHtml(img.dataUrl)}" alt="" />`:`<span style="display:block;padding:40px 8px;font-size:12px;">Tidak bisa dibuka</span>`}
+            <input type="checkbox" value="${escapeHtml(name)}" onchange="orphanCount()" style="position:absolute;top:8px;left:8px;width:24px;height:24px;" />
+            <span class="mini-tag" style="position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.7);color:#fff">${card?escapeHtml(card.num):"tanpa kartu"}${img?.w?` · ${img.w}×${img.h}`:""}${img?.size?` · ${Math.round(img.size/1024)} KB`:""}${known.has(name.slice(0,-4))?" · di cadangan":""}</span>`;
+          grid.appendChild(box);
+        }
+        info.textContent=head;
+      }catch(e){logKoofr(`Cek gagal: ${e.message}`);toast("Cek gagal, lihat log.")}
+      finally{b.disabled=false}
+    }
+    async function deleteOrphans(){
+      const names=orphanChecks().filter(x=>x.checked).map(x=>x.value);
+      if(!names.length||!confirm(`Hapus permanen ${names.length} foto dari Koofr?`))return;
+      const b=document.getElementById("btnOrphanDel"); b.disabled=true; orphanRun++;
+      try{
+        const cfg=getKoofrConfig();
+        /* Push dulu agar semua foto pengganti sudah aman sebelum ada yang dihapus. */
+        if(!await pushToKoofr())throw new Error("Push gagal, tidak ada file yang dihapus.");
+        let n=0,fail=0;
+        for(const name of names){
+          const r=await davFetch(`${cfg.folder}/images/${name}`,{method:"DELETE"});
+          if(r.ok||r.status===404)n++; else fail++;
+          b.textContent=`Menghapus ${n+fail}/${names.length}`;
+        }
+        logKoofr(`Selesai: ${n} dihapus${fail?`, ${fail} gagal`:""}.`); toast(`${n} foto dihapus dari Koofr.`); closeModal("orphanModal");
+      }catch(e){logKoofr(`Hapus gagal: ${e.message}`);toast("Hapus gagal, lihat log.");orphanCount()}
     }
     async function pullFromKoofr(){
       try{
@@ -1582,8 +1694,8 @@ RULES:
     setInterval(checkIdle,30000); document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkIdle()});
 
     /* === THEME, TAGS, COVER, BEFORE/AFTER === */
-    function applyTheme(p){const r=p==="auto"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):p;document.documentElement.dataset.theme=r;document.querySelector('meta[name=theme-color]')?.setAttribute("content",r==="light"?"#f3f2f6":"#121116")}
-    function setTheme(p){localStorage.setItem("ps2_theme",p);applyTheme(p)}
+    function applyTheme(p){const r=p==="auto"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):p;document.documentElement.dataset.theme=r;document.querySelector('meta[name=theme-color]')?.setAttribute("content",r==="light"?"#f3f2f6":r==="neon"?"#0e1024":"#121116")}
+    function setTheme(p){localStorage.setItem("ps2_theme",p);applyTheme(p);renderCurrentView()}
     const clampRatio=i=>i&&i.w&&i.h?Math.min(1.6,Math.max(.75,i.w/i.h)):.8;
     function fitHero(img){if(img.naturalWidth)img.parentElement.style.aspectRatio=Math.min(1.6,Math.max(.75,img.naturalWidth/img.naturalHeight))}
     const findImg=id=>Object.values(state.imagesByKey).flat().find(x=>x.id===id);
@@ -1830,7 +1942,7 @@ Caption rules:
     const openModal=(id)=>document.getElementById(id).classList.add("open");
     function closeModal(id){document.getElementById(id).classList.remove("open");if(id==="detailModal")state.currentDetailKey=null;if(id==="refDetailModal")state.currentRefKey=null}
     function saveSourceSettings(){localStorage.setItem("ps2_repo_files",document.getElementById("repoFilesInput").value);localStorage.setItem("ps2_compress",document.getElementById("compressImgCheck").checked?"1":"0");closeModal("sourcesModal");reloadRepoFiles()}
-    function toast(m){const w=document.getElementById("toastWrap"),e=document.createElement("div");e.className="toast";e.textContent=m;w.appendChild(e);setTimeout(()=>e.remove(),3000)}
+    function toast(m){const w=document.getElementById("toastWrap"),e=document.createElement("div");e.className="toast";e.textContent=m;w.appendChild(e);setTimeout(()=>e.remove(),2200)}
 
     let _st;document.getElementById("searchInput").addEventListener("input",()=>{clearTimeout(_st);_st=setTimeout(renderCurrentView,180)});
     document.getElementById("refSourceFilter").addEventListener("change",renderCurrentView);
