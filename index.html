@@ -286,12 +286,17 @@
     /* === TEMA SENJA NEON === */
     .stories{display:none}
     :root[data-theme="neon"]{--bg:#0e1024;--bg-elev:#171a36;--bg-card:#1b1e3d;--bg-hover:#252a52;--border:rgba(200,205,255,.12);--border-strong:rgba(200,205,255,.24);--text:#eef0ff;--text-muted:#a5a8c9;--text-dim:#777ba3;--accent:#8b5cf6;--accent-soft:rgba(139,92,246,.22);--amber-t:#c4b5fd;--cyan:#22d3ee;--topbar:rgba(14,16,36,.82);color-scheme:dark}
-    [data-theme="neon"] body{background:radial-gradient(circle at 10% 0,rgba(139,92,246,.32),transparent 40%),radial-gradient(circle at 95% 30%,rgba(34,211,238,.2),transparent 40%),var(--bg);background-attachment:fixed}
+    /* latar di lapisan diam, tanpa blur, agar gulir ringan */
+    [data-theme="neon"] body::before{display:block;top:0;left:0;right:0;bottom:0;width:auto;height:auto;transform:none;border-radius:0;will-change:transform;background:radial-gradient(circle at 10% 0,rgba(139,92,246,.32),transparent 40%),radial-gradient(circle at 95% 30%,rgba(34,211,238,.2),transparent 40%)}
+    [data-theme="neon"] .topbar,[data-theme="neon"] .mini-ico,[data-theme="neon"] .tabs-group{backdrop-filter:none}
+    [data-theme="neon"] .topbar{background:#0e1024}
+    [data-theme="neon"] .mine-grid>.card{content-visibility:auto}
+    [data-theme="neon"] .mini-img{transition:none}
     [data-theme="neon"] .brand-logo,[data-theme="neon"] .btn-primary{background:linear-gradient(90deg,#8b5cf6,#22d3ee);color:#0b0d1c;box-shadow:0 0 16px rgba(139,92,246,.45)}
     [data-theme="neon"] .brand-text h1{background:linear-gradient(90deg,#a78bfa,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
     [data-theme="neon"] .container{padding-bottom:96px}
     [data-theme="neon"] .tabs-bar{position:static;background:transparent;justify-content:flex-end}
-    [data-theme="neon"] .tabs-group{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:36;flex-wrap:nowrap;width:max-content;max-width:calc(100vw - 16px);padding:6px;gap:4px;border-radius:999px;background:rgba(27,30,61,.86);border:1px solid var(--border-strong);backdrop-filter:blur(14px)}
+    [data-theme="neon"] .tabs-group{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:36;flex-wrap:nowrap;width:max-content;max-width:calc(100vw - 16px);padding:6px;gap:4px;border-radius:999px;background:#1b1e3d;border:1px solid var(--border-strong)}
     [data-theme="neon"] .tab-btn{border-color:transparent;white-space:nowrap}
     [data-theme="neon"] .tab-btn.active{background:linear-gradient(90deg,#8b5cf6,#22d3ee);color:#0b0d1c;box-shadow:0 0 18px rgba(139,92,246,.6)}
     [data-theme="neon"] .tab-btn.active .tab-count.mine,[data-theme="neon"] .tab-btn.active .tab-count.ref{background:#0b0d1c;color:#fff}
@@ -918,7 +923,7 @@
       if(state.activeTab!=="mine"||document.documentElement.dataset.theme!=="neon"){el.innerHTML="";return}
       const fav=c=>state.metaByKey[c.key]?.favorite?1:0;
       el.innerHTML=state.myCards.filter(c=>coverOf(c.key)).sort((a,b)=>fav(b)-fav(a)).slice(0,12)
-        .map(c=>`<button class="story" onclick="openDetail('${c.key}')"><img src="${coverOf(c.key).dataUrl}" alt="" />${escapeHtml(c.title||c.num)}</button>`).join("");
+        .map(c=>`<button class="story" onclick="openDetail('${c.key}')"><img src="${coverOf(c.key).dataUrl}" alt="" loading="lazy" decoding="async" />${escapeHtml(c.title||c.num)}</button>`).join("");
     }
     function renderCurrentView(){renderStories();state.activeTab==="mine"?renderMyCards():state.activeTab==="fav"?renderFavorites():renderRefPrompts()}
 
@@ -994,7 +999,7 @@
         const open=cover?`openDetail('${c.key}')`:`triggerQuickUpload('${c.key}')`;
         return `<article class="card mini" ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')" ondrop="handleCardImageDrop(event,'${c.key}',this)">
           <div class="mini-img" onclick="${open}">
-            ${cover?`<img src="${cover.dataUrl}" alt="" loading="lazy" class="${cover.w&&cover.h&&cover.w>cover.h?"rot":""}" onload="this.classList.toggle('rot',this.naturalWidth>this.naturalHeight)" />`:`<div class="ph">+</div>`}
+            ${cover?`<img src="${cover.dataUrl}" alt="" loading="lazy" decoding="async" class="${cover.w&&cover.h&&cover.w>cover.h?"rot":""}" onload="this.classList.toggle('rot',this.naturalWidth>this.naturalHeight)" />`:`<div class="ph">+</div>`}
             <button class="mini-ico l ${fav?"on":""}" onclick="event.stopPropagation();toggleFavorite('${c.key}')" title="Favorit">${fav?"★":"☆"}</button>
             <button class="mini-ico r" onclick="event.stopPropagation();copyCardByKey('${c.key}')" title="Copy prompt">📋</button>
             <span class="mini-n">${escapeHtml(c.num)}</span>${cnt>1?`<span class="mini-n count">${cnt} foto</span>`:""}
