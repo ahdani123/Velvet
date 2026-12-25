@@ -73,12 +73,6 @@
     .chip{padding:5px 10px;border-radius:999px;font-size:12px;background:var(--tint);border:1px solid var(--border);color:var(--text-muted);cursor:pointer;user-select:none}
     .chip.active{background:var(--accent-soft);border-color:rgba(245,158,11,.45);color:var(--amber-t);font-weight:600}
 
-    .saved-req-bar{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px;align-items:center}
-    .saved-req-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:12px;background:rgba(34,211,238,.07);border:1px solid rgba(34,211,238,.24);color:var(--cyan-t);cursor:pointer;max-width:270px}
-    .saved-req-chip.active{background:rgba(245,158,11,.16);border-color:rgba(245,158,11,.5);color:var(--amber-t)}
-    .saved-req-chip span.txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .saved-req-del{opacity:.75;font-weight:700;padding:0 3px}
-
     .drop-banner{border:1.5px dashed rgba(34,211,238,.35);background:rgba(34,211,238,.04);border-radius:var(--radius);padding:12px 16px;margin-bottom:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
     .drop-banner p{margin:0;font-size:12.5px;color:var(--text-muted)}
     .stats-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;font-size:12px;color:var(--text-muted)}
@@ -213,7 +207,7 @@
       .gallery-btn{width:24px;height:24px;font-size:11px}
     }
 
-    /* === TOPBAR KOMPAK (aman untuk split view di HP) === */
+    /* === TOPBAR KOMPAK === */
     .topbar-inner{padding:6px 12px;gap:6px}
     .brand{gap:8px}
     .brand-logo{width:28px;height:28px;border-radius:8px;font-size:12px;box-shadow:0 0 12px rgba(245,158,11,.3)}
@@ -235,7 +229,7 @@
       #pillKoofr,#pillGemini{font-size:10.5px}
     }
 
-    /* === STYLE BARU === */
+    /* === STYLE BASE / MODERN === */
     :root{--bg:#121116;--bg-elev:#1a191f;--bg-card:#1f1e25;--bg-hover:#29272f;--border:rgba(236,232,255,.09);--border-strong:rgba(236,232,255,.18);--text:#f4f2f8;--text-muted:#a9a5b5;--text-dim:#747081;--accent:#ff6f61;--accent-soft:rgba(255,111,97,.16);--amber-t:#ff9b90;--topbar:rgba(18,17,22,.86);--radius:20px;--radius-sm:12px;--font-sans:'DM Sans',system-ui,sans-serif;--font-head:'Sora','DM Sans',sans-serif}
     :root[data-theme="light"]{--bg:#f3f2f6;--bg-elev:#fff;--bg-card:#fff;--bg-hover:#e9e7ef;--border:rgba(35,28,60,.11);--border-strong:rgba(35,28,60,.22);--text:#1d1a26;--text-muted:#5d586c;--text-dim:#878296;--accent-soft:rgba(255,111,97,.16);--amber-t:#b8362a;--topbar:rgba(243,242,246,.86)}
     body::before{display:none}
@@ -283,10 +277,9 @@
       .modal{border-radius:24px 24px 0 0}
     }
 
-    /* === TEMA SENJA NEON === */
+    /* === TEMA 3: SENJA NEON === */
     .stories{display:none}
     :root[data-theme="neon"]{--bg:#0e1024;--bg-elev:#171a36;--bg-card:#1b1e3d;--bg-hover:#252a52;--border:rgba(200,205,255,.12);--border-strong:rgba(200,205,255,.24);--text:#eef0ff;--text-muted:#a5a8c9;--text-dim:#777ba3;--accent:#8b5cf6;--accent-soft:rgba(139,92,246,.22);--amber-t:#c4b5fd;--cyan:#22d3ee;--topbar:rgba(14,16,36,.82);color-scheme:dark}
-    /* latar di lapisan diam, tanpa blur, agar gulir ringan */
     [data-theme="neon"] body::before{display:block;top:0;left:0;right:0;bottom:0;width:auto;height:auto;transform:none;border-radius:0;will-change:transform;background:radial-gradient(circle at 10% 0,rgba(139,92,246,.32),transparent 40%),radial-gradient(circle at 95% 30%,rgba(34,211,238,.2),transparent 40%)}
     [data-theme="neon"] .topbar,[data-theme="neon"] .mini-ico,[data-theme="neon"] .tabs-group{backdrop-filter:none}
     [data-theme="neon"] .topbar{background:#0e1024}
@@ -311,15 +304,111 @@
     [data-theme="neon"] .mine-grid .mini-img{aspect-ratio:auto;height:100%;border-radius:20px;border:1px solid var(--border)}
     [data-theme="neon"] .mine-grid .mini-img img{object-fit:cover}
     [data-theme="neon"] .mine-grid .mini-title,[data-theme="neon"] .mine-grid .mini-cap{display:none}
+    [data-theme="neon"] .mine-grid>.card{position:relative}
+    [data-theme="neon"] .mine-grid .mini-title{display:block;position:absolute;left:1px;right:1px;bottom:1px;padding:18px 10px 7px;font-size:11.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:0 0 19px 19px;background:linear-gradient(transparent,rgba(8,9,22,.9))}
+    [data-theme="neon"] .mine-grid .mini-n{bottom:30px;z-index:1}
+
+    /* === TEMA 4: BRUTALIS STUDIO === */
+    :root[data-theme="brutal"] {
+      --bg: #0c0e14; --bg-elev: #151822; --bg-card: #1c202d; --bg-hover: #272d40;
+      --border: #000000; --border-strong: #000000; --text: #f8fafc;
+      --text-muted: #94a3b8; --text-dim: #64748b; --accent: #bef264;
+      --accent-soft: rgba(190, 242, 100, 0.22); --amber-t: #bef264;
+      --cyan: #38bdf8; --topbar: #0c0e14; --radius: 4px; --radius-sm: 3px;
+      --shadow: 5px 5px 0px #000000;
+    }
+    [data-theme="brutal"] select,
+    [data-theme="brutal"] .btn,
+    [data-theme="brutal"] .pill,
+    [data-theme="brutal"] .tab-btn,
+    [data-theme="brutal"] .search-wrap input {
+      border: 2px solid #000 !important; border-radius: 4px !important;
+      box-shadow: 3px 3px 0px #000; font-weight: 700; letter-spacing: 0.3px;
+    }
+    [data-theme="brutal"] .btn:active,
+    [data-theme="brutal"] .pill:active,
+    [data-theme="brutal"] .tab-btn:active {
+      transform: translate(2px, 2px); box-shadow: 1px 1px 0px #000 !important;
+    }
+    [data-theme="brutal"] .tab-btn.active {
+      background: var(--accent) !important; color: #0c0e14 !important; border-color: #000 !important;
+    }
+    [data-theme="brutal"] .card.mini {
+      background: var(--bg-card); border: 2.5px solid #000 !important;
+      border-radius: 6px !important; box-shadow: 4px 4px 0px #000 !important;
+      padding: 6px; gap: 6px; transition: transform .1s, box-shadow .1s;
+    }
+    [data-theme="brutal"] .card.mini:hover {
+      transform: translate(-2px, -2px); box-shadow: 6px 6px 0px #000 !important;
+    }
+    [data-theme="brutal"] .mini-img {
+      border-radius: 3px !important; border: 1.5px solid #000 !important;
+    }
+    [data-theme="brutal"] .mini-n {
+      border-radius: 2px !important; border: 1px solid #000;
+      background: #000 !important; color: var(--accent) !important; font-weight: 700;
+    }
+    [data-theme="brutal"] .brand-logo {
+      border-radius: 4px !important; border: 2px solid #000;
+      box-shadow: 3px 3px 0px #000; background: var(--accent) !important; color: #000 !important;
+    }
+    [data-theme="brutal"] .chip {
+      border-radius: 3px !important; border: 1.5px solid #000 !important;
+      box-shadow: 2px 2px 0px #000; font-weight: 600;
+    }
+    [data-theme="brutal"] .chip.active { background: var(--accent); color: #000; }
+    [data-theme="brutal"] .modal {
+      border: 3px solid #000 !important; box-shadow: 10px 10px 0px #000 !important; border-radius: 8px !important;
+    }
+
+    /* === TEMA 5: ARSIP ANALOG === */
+    :root[data-theme="analog"] {
+      --bg: #14110f; --bg-elev: #1c1815; --bg-card: #241e1a; --bg-hover: #302923;
+      --border: rgba(225, 205, 180, 0.12); --border-strong: rgba(225, 205, 180, 0.25);
+      --text: #f4ede4; --text-muted: #b5a596; --text-dim: #847466;
+      --accent: #d97736; --accent-soft: rgba(217, 119, 54, 0.2);
+      --amber-t: #f6ad55; --topbar: rgba(20, 17, 15, 0.9);
+      --radius: 12px; --radius-sm: 8px;
+    }
+    [data-theme="analog"] .grid.mine-grid { gap: 22px 14px; }
+    [data-theme="analog"] .card.mini {
+      background: #fbf8f2 !important; color: #1a1614 !important;
+      padding: 8px 8px 22px 8px !important; border-radius: 4px 4px 8px 8px !important;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.55), 0 2px 6px rgba(0,0,0,0.3) !important;
+      position: relative; border: 1px solid rgba(0,0,0,0.08) !important;
+      transform: rotate(0.4deg); transition: transform .18s, box-shadow .18s;
+    }
+    [data-theme="analog"] .card.mini:nth-child(even) { transform: rotate(-0.5deg); }
+    [data-theme="analog"] .card.mini:hover {
+      transform: scale(1.02) rotate(0deg); box-shadow: 0 14px 28px rgba(0,0,0,0.65) !important; z-index: 5;
+    }
+    [data-theme="analog"] .card.mini::before {
+      content: ""; position: absolute; top: -8px; left: 50%;
+      transform: translateX(-50%) rotate(-1deg); width: 44px; height: 14px;
+      background: rgba(230, 218, 195, 0.85); backdrop-filter: blur(2px);
+      border-radius: 2px; box-shadow: 0 1px 3px rgba(0,0,0,0.2); z-index: 3; pointer-events: none;
+    }
+    [data-theme="analog"] .mini-img { border-radius: 2px !important; background: #100d0b; border: 1px solid rgba(0,0,0,0.12); }
+    [data-theme="analog"] .mini-title {
+      color: #2b231d !important; font-family: 'Georgia', serif; font-style: italic;
+      font-weight: 700; font-size: 13.5px; text-align: center; margin-top: 6px;
+    }
+    [data-theme="analog"] .mini-cap { color: #635345 !important; font-family: 'Georgia', serif; font-size: 11px; text-align: center; }
+    [data-theme="analog"] .mini-n {
+      background: #b91c1c !important; color: #fff !important;
+      font-family: var(--font-mono); font-weight: 700; border: 1px solid #7f1d1d;
+    }
+    [data-theme="analog"] .brand-logo, [data-theme="analog"] .btn-primary {
+      background: linear-gradient(135deg, #d97736, #92400e) !important; color: #fff !important;
+    }
+    [data-theme="analog"] .pill, [data-theme="analog"] .tab-btn {
+      border-color: rgba(225, 205, 180, 0.2); background: #1c1815;
+    }
 
     .detail-hero{flex-shrink:0;display:flex;justify-content:center}
     .detail-hero:empty{display:none}
     .detail-hero img{display:block;max-width:100%;max-height:62dvh;border-radius:16px;cursor:zoom-in}
     #detailModal .modal-body>*{flex-shrink:0}
-    /* judul di atas foto pada Senja Neon */
-    [data-theme="neon"] .mine-grid>.card{position:relative}
-    [data-theme="neon"] .mine-grid .mini-title{display:block;position:absolute;left:1px;right:1px;bottom:1px;padding:18px 10px 7px;font-size:11.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:0 0 19px 19px;background:linear-gradient(transparent,rgba(8,9,22,.9))}
-    [data-theme="neon"] .mine-grid .mini-n{bottom:30px;z-index:1}
   </style>
 </head>
 <body>
@@ -334,7 +423,14 @@
         </div>
       </div>
       <div class="status-pills">
-        <select id="themeSelect" class="pill" onchange="setTheme(this.value)" aria-label="Tema"><option value="auto">◐ Otomatis</option><option value="dark">☾ Gelap</option><option value="light">☀ Terang</option><option value="neon">✦ Senja Neon</option></select>
+        <select id="themeSelect" class="pill" onchange="setTheme(this.value)" aria-label="Tema">
+          <option value="auto">◐ Otomatis</option>
+          <option value="dark">☾ Gelap</option>
+          <option value="light">☀ Terang</option>
+          <option value="neon">✦ Senja Neon</option>
+          <option value="brutal">⚡ Brutalis Studio</option>
+          <option value="analog">🎞 Arsip Analog</option>
+        </select>
         <button class="pill magic" onclick="openSuggestModal(null)" title="Sarankan Prompt">✦<span class="lbl"> Sarankan Prompt</span></button>
         <button class="pill" onclick="openNewCardModal()" title="Kartu Manual">+<span class="lbl"> Kartu Manual</span></button>
         <button class="pill" onclick="openModal('koofrModal')"><span class="dot warn" id="dotKoofr"></span><span id="pillKoofr">🔒 Koofr Sync</span></button>
@@ -420,7 +516,8 @@
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
           <button class="btn btn-sm btn-purple" onclick="openSuggestFromCurrent()">✦ Variasi AI</button>
           <button class="btn btn-sm" id="detailFavBtn" onclick="toggleFavoriteCurrent()">☆ Favorit</button>
-          <button class="btn btn-sm btn-primary" onclick="copyCurrentPrompt()">📋 Copy</button>
+          <button class="btn btn-sm btn-cyan" onclick="downloadCurrentCardTxt()" title="Unduh teks prompt ke file .txt">⬇ Teks</button>
+          <button class="btn btn-sm btn-primary" onclick="copyCurrentPrompt()" title="Salin prompt">📋 Copy</button>
           <button class="btn btn-sm" onclick="deleteCurrentCard()" style="color:var(--red-t);">🗑</button>
           <button class="icon-btn" onclick="closeModal('detailModal')">✕</button>
         </div>
@@ -464,6 +561,7 @@
           <span class="badge-src" id="refModalSrc"></span>
         </h2>
         <div style="display:flex;gap:6px;align-items:center;">
+          <button class="btn btn-sm btn-cyan" onclick="downloadCurrentRefTxt()" title="Unduh teks referensi">⬇ Teks</button>
           <button class="btn btn-sm btn-primary" onclick="copyCurrentRef()">📋 Copy</button>
           <button class="icon-btn" onclick="closeModal('refDetailModal')">✕</button>
         </div>
@@ -729,6 +827,72 @@
       sourcesInfo:[], activeTag:"", viewMode:"grid", currentDetailKey:null,
       currentRefKey:null, filteredMineKeys:[], quickUploadTargetKey:null, suggestBasisPrompt:null
     };
+
+    /* === BULLETPROOF CLIPBOARD & UNDUH TEKS === */
+    async function copyTextRobust(text){
+      if(!text) return false;
+      try {
+        if(navigator.clipboard && window.isSecureContext){
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch(e){}
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        ta.style.top = "-9999px";
+        ta.style.opacity = "0";
+        ta.setAttribute("readonly", "");
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, 999999);
+        const ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if(ok) return true;
+      } catch(e){}
+      return false;
+    }
+
+    async function copyCurrentPrompt(){
+      const val = document.getElementById("detailTextInput").value;
+      const ok = await copyTextRobust(val);
+      if(ok) toast("Prompt disalin!");
+      else toast("Gagal salin otomatis. Silakan blok dan salin manual.");
+    }
+
+    function downloadCurrentCardTxt(){
+      const key = state.currentDetailKey;
+      const c = state.myCards.find(x => x.key === key);
+      const title = document.getElementById("detailTitleInput").value.trim() || c?.title || c?.num || "Prompt";
+      const promptText = document.getElementById("detailTextInput").value.trim() || c?.text || "";
+      const caption = document.getElementById("detailCaption").value.trim() || c?.caption || "";
+      const tags = document.getElementById("detailTags").value.trim() || (c?.tags || []).join(", ");
+      const num = c?.num || "CARD";
+
+      if(!promptText) return toast("Teks prompt masih kosong.");
+
+      let fileBody = `[${num}] ${title}\n` +
+        `========================================\n` +
+        `PROMPT:\n${promptText}\n`;
+      if(caption) fileBody += `\nCAPTION:\n${caption}\n`;
+      if(tags) fileBody += `\nTAGS:\n${tags}\n`;
+
+      const safeTitle = (title || num).replace(/[^a-zA-Z0-9_\-]/g, "_").slice(0, 32);
+      downloadBlob(new Blob([fileBody], { type: "text/plain;charset=utf-8" }), `${num}_${safeTitle}.txt`);
+      toast(`Teks ${num} berhasil diunduh!`);
+    }
+
+    function downloadCurrentRefTxt(){
+      const p = state.refPrompts.find(x => x.key === state.currentRefKey);
+      if(!p) return toast("Referensi tidak ditemukan.");
+      let body = `[REF #${p.num}] ${p.sourceLabel}\n========================================\nPROMPT:\n${p.text}\n`;
+      if(p.negText) body += `\nNEGATIVE PROMPT:\n${p.negText}\n`;
+      downloadBlob(new Blob([body], { type: "text/plain;charset=utf-8" }), `REF_${p.num}.txt`);
+      toast(`Ref #${p.num} diunduh!`);
+    }
 
     /* === AES-256-GCM ENCRYPTION === */
     function uint8ToBase64(bytes){let b="",c=0x8000;for(let i=0;i<bytes.length;i+=c)b+=String.fromCharCode.apply(null,bytes.subarray(i,i+c));return btoa(b)}
@@ -1021,7 +1185,6 @@
       }).join("");
     }
 
-    /* Referensi dianggap tersimpan jika teksnya sama dengan kartu, atau kartu dibuat dari referensi itu (walau sudah diedit). */
     const normText=t=>String(t||"").toLowerCase().replace(/\s+/g," ").trim();
     function usedIndex(){
       const m=new Map(), add=(k,c)=>{if(k&&!m.has(k))m.set(k,c)};
@@ -1075,7 +1238,7 @@
       document.getElementById("storageStats").textContent=`${all.length} foto (~${mb} MB)`; renderQuickChips();
     }
 
-    /* === MODALS === */
+    /* === MODALS & DETAIL VIEWER === */
     function openDetail(key){
       const c=state.myCards.find(x=>x.key===key); if(!c)return;
       state.currentDetailKey=key;
@@ -1132,8 +1295,15 @@
       closeModal("detailModal"); await refreshAll(); toast("Kartu dihapus.");
     }
     const toggleFavoriteCurrent=()=>{if(state.currentDetailKey)toggleFavorite(state.currentDetailKey)};
-    async function copyCurrentPrompt(){await navigator.clipboard.writeText(document.getElementById("detailTextInput").value);toast("Prompt disalin!")}
-    async function copyCardByKey(k){const c=state.myCards.find(x=>x.key===k);if(c){await navigator.clipboard.writeText(c.text);toast(`${c.num} disalin!`)}}
+    
+    async function copyCardByKey(k){
+      const c=state.myCards.find(x=>x.key===k);
+      if(c){
+        const ok = await copyTextRobust(c.text);
+        if(ok) toast(`${c.num} disalin!`);
+        else toast("Gagal salin otomatis.");
+      }
+    }
 
     function openRefDetail(k){
       const p=state.refPrompts.find(x=>x.key===k); if(!p)return; state.currentRefKey=k;
@@ -1145,7 +1315,14 @@
       if(p.negText){nw.style.display="block";document.getElementById("refModalNegText").textContent=p.negText}else nw.style.display="none";
       openModal("refDetailModal");
     }
-    async function copyRefByKey(k){const p=state.refPrompts.find(x=>x.key===k);if(p){await navigator.clipboard.writeText(p.text);toast(`Ref #${p.num} disalin.`)}}
+    async function copyRefByKey(k){
+      const p=state.refPrompts.find(x=>x.key===k);
+      if(p){
+        const ok = await copyTextRobust(p.text);
+        if(ok) toast(`Ref #${p.num} disalin.`);
+        else toast("Gagal salin otomatis.");
+      }
+    }
     const copyCurrentRef=()=>{if(state.currentRefKey)copyRefByKey(state.currentRefKey)};
     async function cloneRefByKey(k){
       const p=state.refPrompts.find(x=>x.key===k); if(!p)return;
@@ -1173,7 +1350,6 @@
     let LB={list:[],ids:null,i:0};
     function openLightbox(src){LB={list:[src],ids:null,i:0};showLb()}
     function openLightboxList(key,i){
-      /* Full view menelusuri foto semua kartu (urutan Kartu Saya yang tampil), lalu kembali ke awal. */
       const fk=state.filteredMineKeys||[];
       const order=fk.includes(key)?fk:state.myCards.map(c=>c.key);
       const list=[],ids=[];let start=0;
@@ -1372,7 +1548,13 @@ RULES:
         if(err.message.includes("API Key"))resEl.innerHTML=`<div class="warn-box">Isi Gemini API Key di tombol <strong>Gemini API</strong> kanan atas.</div>`;
       }finally{btn.disabled=false}
     }
-    async function copySuggested(i){const x=window._lastSuggestions?.[i];if(x){await navigator.clipboard.writeText(x.prompt);toast("Disalin!")}}
+    async function copySuggested(i){
+      const x=window._lastSuggestions?.[i];
+      if(x){
+        const ok = await copyTextRobust(x.prompt);
+        if(ok) toast("Disalin!");
+      }
+    }
     async function saveSuggestedToMyCards(i){
       const x=window._lastSuggestions?.[i]; if(!x)return;
       const c=await addCardToMyCollection({title:x.title,text:x.prompt,refNum:state.suggestBasisPrompt?.num||null,isAI:true});
@@ -1380,7 +1562,7 @@ RULES:
       toast(`Disimpan: ${c.num}`);
     }
 
-    /* === KOOFR SYNC (AUTO-DETECT WORKER + AES-256-GCM) === */
+    /* === KOOFR SYNC === */
     function loadKoofrConfigUI(){
       const cfg=JSON.parse(secGet("ps2_koofr_cfg")||"{}");
       if(cfg.url)document.getElementById("koofrUrl").value=cfg.url;
@@ -1483,7 +1665,6 @@ RULES:
         logKoofr(`SELESAI! ${myCards.length} kartu, ${up} foto baru.`); toast("Push selesai!"); return true;
       }catch(e){logKoofr(`Push gagal: ${e.message}`)}
     }
-    /* Foto di <folder>/images yang tidak terikat kartu di browser ini: tampilkan dulu, hapus hanya yang dicentang. */
     const orphanChecks=()=>[...document.querySelectorAll("#orphanGrid input[type=checkbox]")];
     function orphanCount(){
       const n=orphanChecks().filter(x=>x.checked).length, b=document.getElementById("btnOrphanDel");
@@ -1533,7 +1714,6 @@ RULES:
       const b=document.getElementById("btnOrphanDel"); b.disabled=true; orphanRun++;
       try{
         const cfg=getKoofrConfig();
-        /* Push dulu agar semua foto pengganti sudah aman sebelum ada yang dihapus. */
         if(!await pushToKoofr())throw new Error("Push gagal, tidak ada file yang dihapus.");
         let n=0,fail=0;
         for(const name of names){
@@ -1603,9 +1783,9 @@ RULES:
     const FICTION_CONTEXT="";
     function describeBlock(d){
       const pf=d.promptFeedback||{}, c=(d.candidates||[])[0]||{}, fr=c.finishReason||"";
-      if(pf.blockReason)return`Permintaan diblokir Gemini (${pf.blockReason}). Coba lembutkan diksi: kurangi kata vulgar atau anatomi, ganti dengan bahasa tubuh, tatapan, dan sentuhan yang tersirat.`;
-      if(["SAFETY","PROHIBITED_CONTENT","BLOCKLIST","SPII","IMAGE_SAFETY"].includes(fr))return`Respons dihentikan filter keamanan Gemini (${fr}). Coba lembutkan diksi atau pose pada prompt, lebih sugestif dan tidak eksplisit, lalu ulangi.`;
-      if(!(d.candidates||[]).length)return"Gemini tidak mengembalikan hasil (kemungkinan diblokir filter). Coba ubah diksi prompt lalu ulangi.";
+      if(pf.blockReason)return`Permintaan diblokir Gemini (${pf.blockReason}).`;
+      if(["SAFETY","PROHIBITED_CONTENT","BLOCKLIST","SPII","IMAGE_SAFETY"].includes(fr))return`Respons dihentikan filter keamanan Gemini (${fr}).`;
+      if(!(d.candidates||[]).length)return"Gemini tidak mengembalikan hasil. Coba ulangi.";
       return"";
     }
     window.GeminiBridge={
@@ -1650,7 +1830,7 @@ RULES:
       }catch(e){logGemini(e.message)}
     }
 
-    /* === KUNCI APLIKASI & PENYIMPANAN RAHASIA === */
+    /* === KUNCI APLIKASI === */
     const LOCK_KEY="ps2_lock",SESS_KEY="ps2_sess",BLOB_KEY="ps2_sec_blob",SECRET_KEYS=["ps2_koofr_cfg","ps2_gemini_cfg"],SEC={};
     let LOCKPASS=null,lastTouch=Date.now(),lastSaved=0;
     const lockCfg=()=>{try{return JSON.parse(localStorage.getItem(LOCK_KEY)||"null")}catch{return null}};
@@ -1711,8 +1891,19 @@ RULES:
     ["pointerdown","keydown","touchstart","scroll"].forEach(ev=>addEventListener(ev,touch,{passive:true,capture:true}));
     setInterval(checkIdle,30000); document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkIdle()});
 
-    /* === THEME, TAGS, COVER, BEFORE/AFTER === */
-    function applyTheme(p){const r=p==="auto"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):p;document.documentElement.dataset.theme=r;document.querySelector('meta[name=theme-color]')?.setAttribute("content",r==="light"?"#f3f2f6":r==="neon"?"#0e1024":"#121116")}
+    /* === THEME, TAGS, COVER === */
+    function applyTheme(p){
+      const r = p==="auto" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : p;
+      document.documentElement.dataset.theme = r;
+      const themeColors = {
+        light: "#f3f2f6",
+        neon: "#0e1024",
+        brutal: "#0c0e14",
+        analog: "#14110f",
+        dark: "#121116"
+      };
+      document.querySelector('meta[name=theme-color]')?.setAttribute("content", themeColors[r] || "#121116");
+    }
     function setTheme(p){localStorage.setItem("ps2_theme",p);applyTheme(p);renderCurrentView()}
     const clampRatio=i=>i&&i.w&&i.h?Math.min(1.6,Math.max(.75,i.w/i.h)):.8;
     function fitHero(img){if(img.naturalWidth)img.parentElement.style.aspectRatio=Math.min(1.6,Math.max(.75,img.naturalWidth/img.naturalHeight))}
@@ -1742,21 +1933,25 @@ RULES:
       if(recentCaps.length)note+=`${note?"\n":""}Recently written captions. Do NOT reuse their wording or phrasing:\n- ${recentCaps.slice(-20).join("\n- ")}`;
       return note;
     }
+
+    /* === AI TAGGING & CAPTION (aiTagCard) === */
     async function aiTagCard(c,useImg){
       const cv=useImg?coverOf(c.key):null;
       const sys=`You name, tag, and write short descriptive captions for photos. When an image is attached, treat it as the PRIMARY source: base the title, tags, and caption strictly on what is actually visible (outfit, fabric, colors, glasses, hair, pose, expression, lighting, props, setting, framing). If the text prompt conflicts with the image, trust the image. Without an image, rely on the prompt.
 
 Return ONLY valid JSON:
-{"title":"MAXIMUM 2 words, Indonesian, Title Case, no quotation marks","tags":["5-8 lowercase English tags covering style, outfit, lighting, lens, pose, mood"],"caption":"1 very short Indonesian description starting with Dia, under 70 characters."}
+{"title":"2-3 words, Indonesian, Title Case, alluring editorial title","tags":["5-8 lowercase English tags covering style, outfit, lighting, lens, pose, mood"],"caption":"1 very short Indonesian description starting with Dia, under 70 characters."}
 
-Caption rules:
-1. Write in casual INDONESIAN, starting with "Dia": ONE short sentence covering the visible OUTFIT, POSE, BACKGROUND and LIGHTING, 2-3 words each, separated by commas.
-2. Outfit: describe only what is actually worn. If the man is shirtless, do NOT invent a top; mention the visible pants or accessories.
-3. Non-interactive, third person: never address the viewer, no questions, no commands.
-4. A little adult spice in word choice is fine. Suggestive only: never explicit, no sexual acts. The characters in this app are AI-generated adults aged 30 or older. A lean or slim build, smooth pale skin, glasses or a youthful hairstyle are NOT signs of being a minor, so do not tone down for those. Only if a photo clearly shows a child or teenager, write a plain neutral description instead.
-5. Do NOT mention glasses. NO rating, score, stars or emojis.
-6. Never invent anything that is not visible. Vary sentence openings between captions.
-7. MAXIMUM 12 words and under 70 characters. Shorter is better.`;
+Rules:
+1. Title: 2-3 words, Indonesian, Title Case. Seductive, alluring and sensual, like an intimate fashion editorial or romantic film title.
+2. Caption: Write in casual INDONESIAN, starting with "Dia": ONE short sentence covering the visible OUTFIT, POSE, BACKGROUND and LIGHTING, 2-3 words each, separated by commas.
+3. Outfit: describe only what is actually worn. If shirtless, do NOT invent a top; mention the visible pants or accessories.
+4. Non-interactive, third person: never address the viewer, no questions, no commands.
+5. Sensual, mature and alluring tone: convey atmosphere, body language, gaze, skin, fabric and lighting naturally.
+6. Do NOT mention glasses. NO rating, score, stars or emojis.
+7. Never invent anything that is not visible. Vary sentence openings between captions.
+8. MAXIMUM 12 words and under 70 characters. Shorter is better.`;
+
       const imgs=cv?[await downscale(cv.dataUrl)]:[];
       const base=cv?`Look at the attached photo first. Hint prompt (may be inaccurate):\n${c.text}`:`Prompt:\n${c.text}`;
       const vn=varietyNote();
@@ -1765,9 +1960,10 @@ Caption rules:
       if(String(o.caption||"").trim()&&recentCaps.some(r=>capSimilar(o.caption,r)>=0.6)){try{const o2=await run();if(String(o2.caption||"").trim())o=o2}catch(e){}}
       const cap=String(o.caption||"").trim().slice(0,200);
       if(cap){recentCaps.push(cap);if(recentCaps.length>40)recentCaps.shift()}
-      return {title:String(o.title||"").trim().split(/\s+/).slice(0,2).join(" ").slice(0,40),tags:normTags(o.tags),caption:cap};
+      return {title:String(o.title||"").trim().split(/\s+/).slice(0,3).join(" ").slice(0,48),tags:normTags(o.tags),caption:cap};
     }
-    /* Judul dari SEMUA foto kartu (maks. 4), dijaga tidak kembar dengan kartu lain. */
+
+    /* === AI JUDUL UNIK SEMUA (aiTitleCard) === */
     async function aiTitleCard(c){
       const imgs=await Promise.all(sheetImages(c.key).map(x=>downscale(x.dataUrl)));
       const used=state.myCards.filter(x=>x.key!==c.key&&x.title).map(x=>x.title);
@@ -1775,11 +1971,10 @@ Caption rules:
       const sys=`You title a photo set. All attached photos belong to ONE card. Write one title that captures what they share and what makes this set different from others: the actual outfit, color, light, setting, pose or expression visible.
 Return ONLY JSON: {"title":"2-3 words, Indonesian, Title Case"}
 Rules:
-1. Lightly sensual and alluring, like a fashion editorial or romance film title. Convey it through mood, light, gaze, fabric and atmosphere.
-2. Never explicit or vulgar, no body parts, no sexual acts.
-3. The characters in this app are AI-generated adults aged 30 or older. A lean or slim build, smooth pale skin, glasses or a youthful hairstyle are NOT signs of being a minor, so do not tone down for those. Only if a photo clearly shows a child or teenager, use a plain neutral title.
-4. Do not invent things that are not visible.
-5. It must differ from every existing title, and avoid repeating their words.`;
+1. Seductive, alluring and sensual, like an intimate fashion editorial or romantic film title. Convey it through mood, light, gaze, fabric and atmosphere.
+2. Do not invent things that are not visible.
+3. It must differ from every existing title, and avoid repeating their words.`;
+
       let msg=(imgs.length?"Look at the attached photos.":`No photo. Base it on this prompt:\n${c.text}`)+`\nExisting titles:\n${used.slice(0,200).join(", ")}`;
       for(let i=0;i<3;i++){
         const o=parseJsonLoose(await window.GeminiBridge.generate(msg,sys,true,imgs));
@@ -1789,6 +1984,7 @@ Rules:
       }
       return "";
     }
+
     async function aiTitleAll(){
       const withPhoto=state.myCards.filter(c=>(state.imagesByKey[c.key]||[]).length);
       if(!withPhoto.length)return toast("Belum ada kartu berfoto.");
@@ -1807,6 +2003,7 @@ Rules:
       }catch(e){toast(`Berhenti di ${n}/${todo.length}: ${e.message}`)}
       finally{b.disabled=false;b.textContent="✦ Judul Unik Semua";renderCurrentView()}
     }
+
     async function aiTagRename(){
       const key=state.currentDetailKey; if(!key)return; const b=document.getElementById("btnAiTag"); b.disabled=true; b.textContent="✦ Memproses...";
       try{
@@ -1818,6 +2015,7 @@ Rules:
         toast("Judul, tag & caption terisi. Klik Simpan untuk menyimpan.");
       }catch(e){toast(e.message)}finally{b.disabled=false;b.textContent="✦ Tag & Rename AI"}
     }
+
     async function aiTagAll(){
       const todo=state.myCards.filter(c=>!(c.tags||[]).length||!c.caption); if(!todo.length)return toast("Semua kartu sudah punya tag & caption.");
       if(!confirm(`AI akan memberi tag & caption ke ${todo.length} kartu dan mengganti judul yang masih otomatis (CARD-xxx / Ref #). Lanjut?`))return;
@@ -1845,23 +2043,33 @@ Rules:
             if(r.caption){c.caption=r.caption;c.updatedAt=Date.now();await idbPut("myCards",c)}
           }catch(e){if(e.blocked){skipped++;continue}throw e}
         }
-        toast(skipped?`Caption selesai. ${skipped} kartu dilewati karena diblokir filter Gemini, lembutkan diksinya lalu coba lagi.`:"Caption selesai.");
+        toast(skipped?`Caption selesai. ${skipped} kartu dilewati karena filter.`:"Caption selesai.");
       }catch(e){toast(`Berhenti di ${n}/${all.length}: ${e.message}`)}
       finally{b.disabled=false;b.textContent="✦ Caption Ulang Semua";renderCurrentView()}
     }
 
     /* === EKSPOR PROMPT & LEMBAR NILAI === */
-    /* Mengikuti filter, pencarian, dan urutan Kartu Saya yang sedang tampil. */
     const shownCards=()=>state.filteredMineKeys.map(k=>state.myCards.find(c=>c.key===k)).filter(Boolean);
     const oneLine=t=>String(t||"").replace(/\s+/g," ").trim();
     function downloadBlob(blob,name){
-      const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name;
-      document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+      try {
+        const a=document.createElement("a");
+        const url=URL.createObjectURL(blob);
+        a.href=url;
+        a.download=name;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(()=>{
+          a.remove();
+          URL.revokeObjectURL(url);
+        },2000);
+      } catch(err) {
+        toast("Gagal download: " + err.message);
+      }
     }
     const today=()=>new Date().toLocaleDateString("sv-SE");
     function exportPromptsOnly(){
       const list=shownCards(); if(!list.length)return toast("Tidak ada prompt untuk diekspor.");
-      /* Format "001 | prompt" supaya bisa dimuat lagi di tab Referensi. */
       const txt=list.map((c,i)=>`${String(i+1).padStart(3,"0")} | ${oneLine(c.text)}`).join("\n");
       downloadBlob(new Blob([txt],{type:"text/plain;charset=utf-8"}),`prompt-${today()}.txt`);
       toast(`${list.length} prompt diekspor.`);
@@ -1882,7 +2090,6 @@ Rules:
       if(line)lines.push(line);
       return lines;
     }
-    /* Sampul dulu, lalu foto favorit, lalu sisanya. Maksimal 4 variasi. */
     function sheetImages(key){
       const all=state.imagesByKey[key]||[], cv=coverOf(key), fav=favSet(key);
       return [cv,...all.filter(x=>x!==cv&&fav.has(x.id)),...all.filter(x=>x!==cv&&!fav.has(x.id))].filter(Boolean).slice(0,4);
@@ -1945,7 +2152,7 @@ Rules:
       finally{b.disabled=false;b.textContent="🖼 Lembar Nilai"}
     }
 
-    /* === UNDUH FAVORIT (nomor kartu di nama file dan di gambar) === */
+    /* === UNDUH FAVORIT === */
     const photoNo=({card,img})=>(state.imagesByKey[card.key]||[]).indexOf(img)+1;
     function stampNumber(ctx,text,x,y,size){
       ctx.font=`bold ${size}px system-ui,sans-serif`; ctx.textBaseline="middle";
@@ -1966,7 +2173,6 @@ Rules:
     async function saveFavSheet(items,per,page){
       const cols=per===4?2:3, rows=Math.ceil(items.length/cols), G=8;
       const imgs=await Promise.all(items.map(x=>loadImg(x.img.dataUrl)));
-      /* Sel 3:4 sebesar foto terbesar, dibatasi ~16 MP agar tidak gagal di browser HP. */
       const need=Math.max(600,...imgs.map(i=>i?Math.max(i.width,i.height*.75):0));
       const W=Math.floor(Math.min(need,Math.sqrt(16e6/(cols*rows*4/3)))), H=Math.round(W*4/3);
       const cv=document.createElement("canvas"), ctx=cv.getContext("2d");
