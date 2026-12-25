@@ -608,7 +608,7 @@
           <textarea id="repoFilesInput" rows="3"></textarea>
         </div>
         <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;">
-          <input type="checkbox" id="compressImgCheck" checked style="width:auto;" /> Kompres foto otomatis (Max 1600px, WebP 85%)
+          <input type="checkbox" id="compressImgCheck" style="width:auto;" /> Kompres foto saat upload (Max 1600px, WebP 85%). Matikan untuk menyimpan foto asli
         </label>
         <div class="field" style="border:1px solid var(--border);border-radius:9px;padding:12px;">
           <label>🔒 Kunci Aplikasi (password saat web dibuka)</label>
@@ -775,7 +775,7 @@
 
     /* === IMAGES & CARDS === */
     function readAndMaybeCompressImage(file){
-      const comp=localStorage.getItem("ps2_compress")!=="0";
+      const comp=localStorage.getItem("ps2_compress")==="1";
       return new Promise((res,rej)=>{
         const r=new FileReader(); r.onerror=rej;
         r.onload=()=>{
@@ -1789,19 +1789,25 @@ Caption rules:
       cv.width=img.width; cv.height=img.height; ctx.fillStyle="#fff"; ctx.fillRect(0,0,cv.width,cv.height); ctx.drawImage(img,0,0);
       const size=Math.max(14,Math.round(Math.min(img.width,img.height)*.035));
       stampNumber(ctx,item.card.num,size/2,cv.height-size/2,size);
-      downloadBlob(await jpgBlob(cv),`${item.card.num}-foto${photoNo(item)}.jpg`);
+      const png=await new Promise((res,rej)=>cv.toBlob(b=>b?res(b):rej(new Error("Gagal membuat gambar.")),"image/png"));
+      downloadBlob(png,`${item.card.num}-foto${photoNo(item)}.png`);
     }
     async function saveFavSheet(items,per,page){
-      const cols=per===4?2:3, rows=Math.ceil(items.length/cols), W=600, H=800, G=8;
+      const cols=per===4?2:3, rows=Math.ceil(items.length/cols), G=8;
+      const imgs=await Promise.all(items.map(x=>loadImg(x.img.dataUrl)));
+      /* Sel 3:4 sebesar foto terbesar, dibatasi ~16 MP agar tidak gagal di browser HP. */
+      const need=Math.max(600,...imgs.map(i=>i?Math.max(i.width,i.height*.75):0));
+      const W=Math.floor(Math.min(need,Math.sqrt(16e6/(cols*rows*4/3)))), H=Math.round(W*4/3);
       const cv=document.createElement("canvas"), ctx=cv.getContext("2d");
       cv.width=cols*W+(cols+1)*G; cv.height=rows*H+(rows+1)*G;
-      ctx.fillStyle="#111"; ctx.fillRect(0,0,cv.width,cv.height);
-      for(let i=0;i<items.length;i++){
-        const x=G+(i%cols)*(W+G), y=G+Math.floor(i/cols)*(H+G), img=await loadImg(items[i].img.dataUrl);
+      ctx.fillStyle="#111"; ctx.fillRect(0,0,cv.width,cv.height); ctx.imageSmoothingQuality="high";
+      imgs.forEach((img,i)=>{
+        const x=G+(i%cols)*(W+G), y=G+Math.floor(i/cols)*(H+G);
         if(img){const q=Math.min(W/img.width,H/img.height),w=img.width*q,h=img.height*q;ctx.drawImage(img,x+(W-w)/2,y+(H-h)/2,w,h)}
-        stampNumber(ctx,items[i].card.num,x+10,y+H-10,26);
-      }
-      downloadBlob(await jpgBlob(cv),`favorit-${today()}-${page}_${[...new Set(items.map(x=>x.card.num))].join("_")}.jpg`);
+        stampNumber(ctx,items[i].card.num,x+10,y+H-10,Math.round(W*.043));
+      });
+      const blob=await new Promise((res,rej)=>cv.toBlob(b=>b?res(b):rej(new Error("Gambar terlalu besar.")),"image/jpeg",0.97));
+      downloadBlob(blob,`favorit-${today()}-${page}_${[...new Set(items.map(x=>x.card.num))].join("_")}.jpg`);
     }
     async function downloadFav(n){try{await saveFavSingle(FAVLIST[n])}catch(e){toast(e.message)}}
     async function downloadFavorites(){
@@ -1855,7 +1861,7 @@ Caption rules:
       document.getElementById("themeSelect").value=localStorage.getItem("ps2_theme")||"auto";
       matchMedia("(prefers-color-scheme: light)").addEventListener("change",()=>{if((localStorage.getItem("ps2_theme")||"auto")==="auto")applyTheme("auto")});
       document.getElementById("repoFilesInput").value=getConfiguredRepoFiles().join("\n");
-      document.getElementById("compressImgCheck").checked=localStorage.getItem("ps2_compress")!=="0";
+      document.getElementById("compressImgCheck").checked=localStorage.getItem("ps2_compress")==="1";
       renderQuickChips(); buildThemeSelect(); updateSuggestLockTemplate(); renderSavedCustomRequests(); initLock();
       await openDB(); await refreshAll();
     })();
