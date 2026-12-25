@@ -82,20 +82,48 @@
     .stats-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;font-size:12px;color:var(--text-muted)}
 
     .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;align-items:start}
-    .grid.mine-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:18px 12px}
+    .grid.mine-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:20px 14px}
     .card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;display:flex;flex-direction:column;gap:10px}
     .card.mini{background:transparent;border:0;box-shadow:none;padding:0;gap:6px}
 
-    /* FULL FRAME THUMBNAILS (MENGISI FRAME UTUH TANPA KOSONG) */
-    .mini-img{position:relative;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:var(--bg-card);cursor:pointer;transition:transform .16s}
-    .mini-img:hover{transform:translateY(-2px)}
-    .mini-img img{width:100%;height:100%;object-fit:cover;display:block}
+    /* CONTAINER ROTASI CERDAS FOTO LANDSCAPE (FULL TANPA HITAM & TIDAK TERPOTONG) */
+    .mini-img, .gallery-item {
+      position: relative;
+      aspect-ratio: 3/4;
+      overflow: hidden;
+      background: var(--bg-card);
+      cursor: pointer;
+      container-type: size;
+    }
+    .mini-img {
+      border-radius: 14px;
+      transition: transform .16s;
+    }
+    .mini-img:hover {
+      transform: translateY(-2px);
+    }
+    .mini-img img, .gallery-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    /* Auto-rotasi 90 derajat jika foto landscape, mengisi frame 3:4 penuh secara presisi */
+    .mini-img img.rot, .gallery-item img.rot {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 100cqh;
+      height: 100cqw;
+      transform: translate(-50%, -50%) rotate(90deg);
+      object-fit: cover;
+    }
     .mini-img .ph{position:absolute;inset:0;display:grid;place-items:center;font-size:26px;color:var(--text-dim)}
 
-    .mini-ico{position:absolute;top:6px;width:28px;height:28px;border-radius:50%;border:none;background:rgba(9,10,13,.65);color:#fff;font-size:12px;display:grid;place-items:center;cursor:pointer;padding:0}
+    .mini-ico{position:absolute;top:6px;width:28px;height:28px;border-radius:50%;border:none;background:rgba(9,10,13,.65);color:#fff;font-size:12px;display:grid;place-items:center;cursor:pointer;padding:0;z-index:2}
     .mini-ico.l{left:6px}.mini-ico.r{right:6px}
     .mini-ico.on{background:var(--accent);color:#090a0d}
-    .mini-n{position:absolute;left:6px;bottom:6px;font-family:var(--font-mono);font-size:10px;padding:2px 6px;border-radius:999px;background:rgba(9,10,13,.65);color:#fff}
+    .mini-n{position:absolute;left:6px;bottom:6px;font-family:var(--font-mono);font-size:10px;padding:2px 6px;border-radius:999px;background:rgba(9,10,13,.65);color:#fff;z-index:2}
     .mini-n.count{left:auto;right:6px}
     .mini-title{font-size:12.5px;font-weight:700;font-family:var(--font-head);cursor:pointer;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;padding:0 2px}
     .mini-cap{font-size:11.5px;line-height:1.35;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;padding:0 2px}
@@ -116,11 +144,10 @@
     .prompt-full-box{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word;max-height:200px;overflow-y:auto}
     .log-box{min-height:180px;max-height:40dvh;resize:vertical;font-family:var(--font-mono);font-size:12px}
 
-    /* GRID THUMBNAIL MODAL: FULL FRAME BERSAMA-SAMA (TANPA HERO TERPISAH) */
+    /* GRID THUMBNAIL MODAL: FULL FRAME (TANPA HERO TERPISAH) */
     .gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(115px,1fr));gap:8px}
-    .gallery-item{position:relative;aspect-ratio:3/4;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:var(--bg-card)}
-    .gallery-item img{width:100%;height:100%;object-fit:cover;cursor:zoom-in;display:block}
-    .gallery-item-actions{position:absolute;top:5px;right:5px;display:flex;gap:4px;opacity:0;transition:.15s}
+    .gallery-item{border-radius:12px;border:1px solid var(--border)}
+    .gallery-item-actions{position:absolute;top:5px;right:5px;display:flex;gap:4px;opacity:0;transition:.15s;z-index:3}
     .gallery-item:hover .gallery-item-actions{opacity:1}
     @media (hover:none){.gallery-item-actions{opacity:1}}
     .gallery-btn{background:rgba(9,10,13,.85);color:#fff;border:1px solid rgba(255,255,255,.2);width:26px;height:26px;border-radius:6px;cursor:pointer;font-size:12px;display:grid;place-items:center;text-decoration:none}
@@ -165,17 +192,51 @@
     [data-theme="brutal"] .tab-btn.active span{color:#0c0e14 !important}
     [data-theme="brutal"] .card.mini{border:2px solid #000 !important;box-shadow:4px 4px 0 #000 !important;border-radius:4px !important;padding:5px}
 
-    /* Tema 5: Arsip Analog */
+    /* Tema 5: Arsip Analog (GAYA PITA DAN MIRING POLAROID ASLI DIKEMBALIKAN) */
     :root[data-theme="analog"]{--bg:#14110f;--bg-elev:#1c1815;--bg-card:#241e1a;--border:rgba(225,205,180,.12);--border-strong:rgba(225,205,180,.26);--text:#f4ede4;--text-muted:#b5a596;--text-dim:#847466;--accent:#d97736;--accent-soft:rgba(217,119,54,.2);--amber-t:#f6ad55;--topbar:#14110f}
     [data-theme="analog"] .tab-btn.active{background:var(--accent) !important;color:#ffffff !important;border-color:var(--accent) !important}
     [data-theme="analog"] .tab-btn.active span{color:#ffffff !important}
-    [data-theme="analog"] .card.mini{background:#fbf8f2 !important;color:#1a1614 !important;padding:7px 7px 18px !important;border-radius:3px 3px 8px 8px !important;box-shadow:0 8px 18px rgba(0,0,0,.55) !important;transform:rotate(.3deg)}
-    [data-theme="analog"] .card.mini .mini-title{color:#2b231d !important;font-family:'Georgia',serif;font-style:italic;text-align:center}
-    [data-theme="analog"] .card.mini .mini-cap{color:#635345 !important;font-family:'Georgia',serif;text-align:center}
+    [data-theme="analog"] .card.mini{
+      background:#fbf8f2 !important;
+      color:#1a1614 !important;
+      padding:8px 8px 22px 8px !important;
+      border-radius:4px 4px 8px 8px !important;
+      box-shadow:0 8px 20px rgba(0,0,0,0.55), 0 2px 6px rgba(0,0,0,0.3) !important;
+      position:relative;
+      border:1px solid rgba(0,0,0,0.08) !important;
+      transform:rotate(0.4deg);
+      transition:transform .18s, box-shadow .18s;
+    }
+    [data-theme="analog"] .card.mini:nth-child(even){
+      transform:rotate(-0.5deg);
+    }
+    [data-theme="analog"] .card.mini:hover{
+      transform:scale(1.02) rotate(0deg);
+      box-shadow:0 14px 28px rgba(0,0,0,0.65) !important;
+      z-index:5;
+    }
+    /* Pita Selotip (Washi Tape) di atas foto polaroid */
+    [data-theme="analog"] .card.mini::before{
+      content:"";
+      position:absolute;
+      top:-8px;
+      left:50%;
+      transform:translateX(-50%) rotate(-1deg);
+      width:44px;
+      height:14px;
+      background:rgba(230,218,195,0.85);
+      backdrop-filter:blur(2px);
+      border-radius:2px;
+      box-shadow:0 1px 3px rgba(0,0,0,0.2);
+      z-index:3;
+      pointer-events:none;
+    }
+    [data-theme="analog"] .card.mini .mini-title{color:#2b231d !important;font-family:'Georgia',serif;font-style:italic;font-weight:700;font-size:13.5px;text-align:center;margin-top:6px}
+    [data-theme="analog"] .card.mini .mini-cap{color:#635345 !important;font-family:'Georgia',serif;font-size:11px;text-align:center}
     [data-theme="analog"] .card.mini .mini-n{background:#b91c1c !important;color:#fff !important;border:1px solid #7f1d1d}
 
     @media (max-width:680px){
-      .grid.mine-grid{grid-template-columns:repeat(2,1fr);gap:12px 8px}
+      .grid.mine-grid{grid-template-columns:repeat(2,1fr);gap:14px 8px}
       .topbar-inner{padding:6px 10px}
       .brand-text{display:none}
       .status-pills{flex:1;overflow-x:auto;justify-content:flex-end}
@@ -239,7 +300,7 @@
       <div class="controls-row">
         <div class="search-wrap">
           <span class="search-icon">⌕</span>
-          <input type="text" id="searchInput" placeholder="Cari nomor, judul, gaya, pakaian, cahaya..." />
+          <input type="text" id="searchInput" placeholder="Cari nomor, judul badan, pakaian, lensa..." />
         </div>
         <select id="refSourceFilter" style="display:none;"><option value="all">Semua File</option></select>
         <select id="refUsedFilter" style="display:none;"><option value="all">Semua Status</option><option value="unused">Belum Disimpan</option><option value="used">Sudah Disimpan</option></select>
@@ -258,7 +319,7 @@
         </select>
         <button class="btn btn-purple" id="btnAiAll" onclick="aiTagAll()">✦ AI Tag Semua</button>
         <button class="btn btn-purple" id="btnAiCap" onclick="aiCaptionAll()">✦ Caption Ulang</button>
-        <button class="btn btn-purple" id="btnAiTitle" onclick="aiTitleAll()">✦ Judul 2 Kata</button>
+        <button class="btn btn-purple" id="btnAiTitle" onclick="aiTitleAll()">✦ Judul Badan</button>
         <select id="sheetSize"><option value="10">10 / lembar</option><option value="5">5 / lembar</option></select>
         <button class="btn btn-green" id="btnSheet" onclick="exportScoreSheets()">🖼 Lembar Nilai</button>
         <button class="btn" id="btnExportTxt" onclick="exportPromptsOnly()">📄 Ekspor Teks</button>
@@ -275,7 +336,7 @@
     <section class="grid" id="promptGrid"></section>
   </main>
 
-  <!-- MODAL DETAIL KARTU (TANPA THUMBNAIL DI-HERO-KAN / SEMUA JADI THUMBNAIL GRID FULL FRAME) -->
+  <!-- MODAL DETAIL KARTU (SEMUA FOTO JADI THUMBNAIL FULL FRAME BERSAMA-SAMA) -->
   <div class="modal-backdrop" id="detailModal">
     <div class="modal">
       <div class="modal-header">
@@ -298,18 +359,18 @@
             <span>GALERI FOTO (<span id="detailImgCount">0</span> foto)</span>
             <span style="color:var(--cyan)">Bisa Paste (Ctrl+V) langsung</span>
           </div>
-          <!-- Galeri Thumbnail Penuh Bersama-Sama -->
+          <!-- Grid thumbnail foto bersama-sama full frame -->
           <div class="gallery-grid" id="detailGallery"></div>
           <div class="upload-dropzone" style="margin-top:10px;" onclick="document.getElementById('modalImgInput').click()">
             <strong>+ Upload Foto Baru</strong> (JPG, PNG, WebP)
             <input type="file" id="modalImgInput" accept="image/*" multiple hidden />
           </div>
         </div>
-        <div class="field"><label>Judul Sensual (2 Kata)</label><input type="text" id="detailTitleInput" /></div>
+        <div class="field"><label>Judul Detail Badan (2 Kata)</label><input type="text" id="detailTitleInput" /></div>
         <div class="field"><label>Caption Dewasa (Outfit, Pose, Kulit, Suasana)</label><input type="text" id="detailCaption" maxlength="200" /></div>
         <div class="field"><label>Teks Prompt</label><textarea id="detailTextInput" rows="4"></textarea></div>
-        <div class="field"><label>Tag</label>
-          <div style="display:flex;gap:6px;"><input type="text" id="detailTags" style="flex:1;" /><button class="btn btn-sm btn-purple" id="btnAiTag" onclick="aiTagRename()">✦ Tag & Judul AI</button></div>
+        <div class="field"><label>Tag Fotografi & Visual (Pisahkan dengan koma)</label>
+          <div style="display:flex;gap:6px;"><input type="text" id="detailTags" style="flex:1;" /><button class="btn btn-sm btn-purple" id="btnAiTag" onclick="aiTagRename()">✦ Tag & Judul Badan</button></div>
           <label style="font-size:12px;color:var(--text-muted);display:flex;gap:6px;align-items:center;margin-top:4px;"><input type="checkbox" id="aiUseImg" checked style="width:auto;" /> AI membaca foto sampul</label>
         </div>
       </div>
@@ -346,7 +407,7 @@
     <div class="modal sm">
       <div class="modal-header"><h2>+ Kartu Baru Manual</h2><button class="btn btn-sm" onclick="closeModal('newCardModal')">✕</button></div>
       <div class="modal-body">
-        <div class="field"><label>Judul Kartu (2 Kata)</label><input type="text" id="newCardTitle" placeholder="Kulit Basah" /></div>
+        <div class="field"><label>Judul Detail Badan (2 Kata)</label><input type="text" id="newCardTitle" placeholder="Dada Terbuka" /></div>
         <div class="field"><label>Teks Prompt</label><textarea id="newCardText" rows="6" placeholder="Tulis prompt..."></textarea></div>
       </div>
       <div class="modal-footer">
@@ -491,7 +552,7 @@
     }
     function setTheme(p){localStorage.setItem("ps2_theme",p);applyTheme(p);renderCurrentView()}
 
-    /* === ROBUST JSON PARSER (ANTI UNEXPECTED END OF JSON) === */
+    /* === ROBUST JSON PARSER === */
     function parseJsonLoose(raw){
       if(!raw || typeof raw !== "string" || !raw.trim()){
         throw new Error("Respons Gemini kosong (mungkin terblokir filter sensor).");
@@ -504,24 +565,23 @@
         if(m){
           try { return JSON.parse(m[0]); } catch(e2){}
         }
-        throw new Error("Gagal membaca JSON dari AI. Coba klik ulangi.");
+        throw new Error("Gagal membaca JSON dari AI. Coba ulangi lagi.");
       }
     }
 
-    /* === AI TAGGING & JUDUL SANGAT SENSUAL / DEWASA (2 KATA) === */
+    /* === AI TAGGING & JUDUL DETAIL BADAN (2 KATA, TAG FOTOGRAFI NETRAL) === */
     async function aiTagCard(c,useImg){
       const cv=useImg?coverOf(c.key):null;
-      const sys=`You write intensely seductive, adult, and provocative titles and captions for intimate fashion photography. Treat the image as primary.
+      const sys=`You analyze intimate adult fashion photos. You create a title strictly based on visible BODY DETAILS, write a seductive caption, and generate neutral photographic tags.
 Return ONLY valid JSON:
-{"title":"EXACTLY 2 words, Indonesian, Title Case, deeply sensual","tags":["5-8 lowercase English tags: style, outfit, skin, lighting, mood"],"caption":"1 short seductive Indonesian sentence starting with Dia, max 12 words."}
+{"title":"EXACTLY 2 words, Indonesian, Title Case, focused on visible BODY DETAIL","tags":["5-8 lowercase English tags: outfit, clothing, pose, setting, lens, lighting. NO overly sensual words in tags"],"caption":"1 short seductive Indonesian sentence starting with Dia, max 12 words."}
 
 Rules:
-1. Title: EXACTLY 2 words in Indonesian Title Case. Hot, seductive, and intensely alluring.
-   Contoh gaya judul: "Kulit Basah", "Tatapan Liar", "Sentuhan Nakal", "Peluh Menggoda", "Gairah Sunyi", "Sutra Terbuka", "Nafas Hangat", "Bibir Basah", "Tubuh Memikat", "Desah Malam", "Ranjang Liar".
-2. Caption: Write in seductive, bold Indonesian starting with "Dia". Focus vividly on bare skin, unbuttoned clothes, cleavage/chest/waist, wet sweat sheen, heated gaze, suggestive intimate pose, separated by commas.
-   Contoh: "Dia bertelanjang dada, peluh mengilap di dada, tatapan liar menggoda ranjang."
-3. Do NOT tone down. Make it boldly attractive, mature, and alluring.
-4. Under 80 characters, strictly 2 words for title.`;
+1. Title: EXACTLY 2 words in Indonesian Title Case. MUST highlight a visible BODY PART, ANATOMY, or PHYSICAL BUILD.
+   Contoh gaya judul: "Pinggang Ramping", "Dada Terbuka", "Bahu Halus", "Kulit Mulus", "Tulang Selangka", "Lekuk Tubuh", "Punggung Basah", "Perut Rata", "Leher Jenjang", "Lekuk Pinggul", "Dada Polos", "Bahu Terbuka".
+2. Tags: Must be photographic, descriptive, and neutral. Describe visible clothing, outfit, pose, camera/lens, lighting, and scene (e.g. "white shirt", "sitting pose", "85mm", "rim light", "indoor", "denim jeans"). Do NOT make the tags overly explicit or vulgar.
+3. Caption: Seductive Indonesian starting with "Dia". Describe visible bare skin, pose, outfit, and intimate mood, separated by commas.
+4. Strictly 2 words for title.`;
 
       const imgs=cv?[await downscale(cv.dataUrl)]:[];
       const prompt=cv?`Look at the photo first. Hint prompt:\n${c.text}`:`Prompt:\n${c.text}`;
@@ -534,17 +594,17 @@ Rules:
       const imgs=await Promise.all(sheetImages(c.key).map(x=>downscale(x.dataUrl)));
       const used=state.myCards.filter(x=>x.key!==c.key&&x.title).map(x=>x.title);
       const taken=new Set(used.map(t=>t.toLowerCase()));
-      const sys=`You title an intimate adult photo set. Write a deeply sensual, seductive, hot Indonesian title of EXACTLY 2 words.
+      const sys=`You title an intimate adult photo set. Create a seductive Indonesian title of EXACTLY 2 words STRICTLY focused on visible BODY DETAILS, ANATOMY, or PHYSICAL FEATURES (waist, chest, back, skin, hips, collarbones, stomach, shoulders, curves).
 Return ONLY JSON: {"title":"EXACTLY 2 words, Indonesian, Title Case"}
-Examples: "Kulit Basah", "Tatapan Liar", "Sentuhan Nakal", "Peluh Menggoda", "Gairah Sunyi", "Nafas Hangat", "Bibir Basah", "Tubuh Memikat", "Sutra Terbuka", "Ranjang Liar".
-Strictly 2 words only, avoid existing titles.`;
+Contoh gaya judul: "Pinggang Ramping", "Dada Terbuka", "Bahu Halus", "Kulit Mulus", "Tulang Selangka", "Lekuk Tubuh", "Punggung Basah", "Perut Rata", "Leher Jenjang", "Lekuk Pinggul", "Dada Polos", "Bahu Terbuka".
+Strictly 2 words only. Avoid existing titles.`;
 
       let msg=(imgs.length?"Look at the attached photos.":`Prompt:\n${c.text}`)+`\nExisting:\n${used.slice(0,100).join(", ")}`;
       for(let i=0;i<3;i++){
         const o=parseJsonLoose(await window.GeminiBridge.generate(msg,sys,true,imgs));
         const t=String(o.title||"").trim().split(/\s+/).slice(0,2).join(" ").slice(0,36);
         if(t&&!taken.has(t.toLowerCase()))return t;
-        msg+=`\n"${t}" taken. Give a different hot 2-word title.`;
+        msg+=`\n"${t}" taken. Give a different 2-word title based on body anatomy.`;
       }
       return "";
     }
@@ -552,7 +612,7 @@ Strictly 2 words only, avoid existing titles.`;
     async function aiTitleAll(){
       const withPhoto=state.myCards.filter(c=>(state.imagesByKey[c.key]||[]).length);
       if(!withPhoto.length)return toast("Belum ada kartu berfoto.");
-      if(!confirm(`Beri judul 2 kata sensual untuk ${withPhoto.length} kartu?`))return;
+      if(!confirm(`Beri judul detail badan 2 kata untuk ${withPhoto.length} kartu?`))return;
       const b=document.getElementById("btnAiTitle"); b.disabled=true; let n=0;
       try{
         for(const c of withPhoto){
@@ -560,27 +620,27 @@ Strictly 2 words only, avoid existing titles.`;
           const t=await aiTitleCard(c);
           if(t){c.title=t;c.updatedAt=Date.now();await idbPut("myCards",c)}
         }
-        toast("Judul sensual 2 kata selesai!");
+        toast("Judul detail badan selesai!");
       }catch(e){toast(e.message)}
-      finally{b.disabled=false;b.textContent="✦ Judul 2 Kata";renderCurrentView()}
+      finally{b.disabled=false;b.textContent="✦ Judul Badan";renderCurrentView()}
     }
 
     async function aiTagRename(){
       const key=state.currentDetailKey; if(!key)return;
-      const b=document.getElementById("btnAiTag"); b.disabled=true; b.textContent="✦ Menilai...";
+      const b=document.getElementById("btnAiTag"); b.disabled=true; b.textContent="✦ Memproses...";
       try{
         const r=await aiTagCard({key,text:document.getElementById("detailTextInput").value},document.getElementById("aiUseImg").checked);
         if(r.title)document.getElementById("detailTitleInput").value=r.title;
         if(r.caption)document.getElementById("detailCaption").value=r.caption;
         if(r.tags?.length)document.getElementById("detailTags").value=r.tags.join(", ");
-        toast("Judul 2 kata & caption sensual terisi!");
-      }catch(e){toast(e.message)}finally{b.disabled=false;b.textContent="✦ Tag & Judul AI"}
+        toast("Judul detail badan & tag fotografi terisi!");
+      }catch(e){toast(e.message)}finally{b.disabled=false;b.textContent="✦ Tag & Judul Badan"}
     }
 
     async function aiTagAll(){
       const todo=state.myCards.filter(c=>!(c.tags||[]).length||!c.caption);
       if(!todo.length)return toast("Semua kartu sudah punya tag.");
-      if(!confirm(`Beri tag, judul 2 kata, dan caption sensual untuk ${todo.length} kartu?`))return;
+      if(!confirm(`Beri tag fotografi, judul badan 2 kata, dan caption untuk ${todo.length} kartu?`))return;
       const b=document.getElementById("btnAiAll"); b.disabled=true; let n=0;
       try{
         for(const c of todo){
@@ -746,7 +806,7 @@ Strictly 2 words only, avoid existing titles.`;
         const cv=coverOf(c.key), cnt=(state.imagesByKey[c.key]||[]).length, fav=!!state.metaByKey[c.key]?.favorite;
         return `<article class="card mini">
           <div class="mini-img" onclick="openDetail('${c.key}')">
-            ${cv?`<img src="${cv.dataUrl}" alt="" loading="lazy" />`:`<div class="ph">+</div>`}
+            ${cv?`<img src="${cv.dataUrl}" alt="" loading="lazy" class="${cv.w&&cv.h&&cv.w>cv.h?"rot":""}" onload="this.classList.toggle('rot',this.naturalWidth>this.naturalHeight)" />`:`<div class="ph">+</div>`}
             <button class="mini-ico l ${fav?"on":""}" onclick="event.stopPropagation();toggleCardFav('${c.key}')">${fav?"★":"☆"}</button>
             <button class="mini-ico r" onclick="event.stopPropagation();copyCardByKey('${c.key}')">📋</button>
             <span class="mini-n">${escapeHtml(c.num)}</span>${cnt>1?`<span class="mini-n count">${cnt} foto</span>`:""}
@@ -765,7 +825,7 @@ Strictly 2 words only, avoid existing titles.`;
       if(!out.length){grid.innerHTML=`<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text-muted)">Belum ada foto yang difavoritkan (tekan ♥ di galeri kartu).</div>`;return}
       grid.innerHTML=`<div class="gallery-grid" style="grid-column:1/-1">`+out.map(({card:c,img},n)=>`
         <div class="gallery-item">
-          <img src="${img.dataUrl}" alt="" onclick="openLightboxSingle('${img.dataUrl}')" />
+          <img src="${img.dataUrl}" alt="" class="${img.w&&img.h&&img.w>img.h?"rot":""}" onload="this.classList.toggle('rot',this.naturalWidth>this.naturalHeight)" onclick="openLightboxSingle('${img.dataUrl}')" />
           <div class="gallery-item-actions">
             <button class="gallery-btn on" onclick="toggleImgFav('${c.key}','${img.id}')">♥</button>
             <button class="gallery-btn" onclick="openDetail('${c.key}')">↗</button>
@@ -796,7 +856,7 @@ Strictly 2 words only, avoid existing titles.`;
       document.getElementById("storageStats").textContent=`${all.length} foto tersimpan`;
     }
 
-    /* === ACTIONS & DETAIL GALERI TANPA HERO TERPISAH === */
+    /* === ACTIONS & DETAIL GALERI FULL FRAME BERSAMA-SAMA === */
     function openDetail(key){
       const c=state.myCards.find(x=>x.key===key); if(!c)return;
       state.currentDetailKey=key;
@@ -810,14 +870,14 @@ Strictly 2 words only, avoid existing titles.`;
       openModal("detailModal");
     }
 
-    /* Semua foto ditampilkan bersama-sama dalam satu grid galeri thumbnail */
+    /* Semua foto ditampilkan bersama-sama dalam satu grid galeri thumbnail full frame (landscape otomatis rotasi) */
     function renderDetailGallery(key){
       const imgs=state.imagesByKey[key]||[], cv=coverOf(key), w=document.getElementById("detailGallery"), fav=favSet(key);
       document.getElementById("detailImgCount").textContent=imgs.length;
       if(!imgs.length){w.innerHTML=`<div style="grid-column:1/-1;color:var(--text-dim);font-size:12.5px;padding:12px 0;">Belum ada foto.</div>`;return}
       w.innerHTML=imgs.map((img,n)=>`<div class="gallery-item">
-        <img src="${img.dataUrl}" alt="${escapeHtml(img.name)}" onclick="openLightboxList('${key}',${n})" />
-        <span class="mini-tag" style="position:absolute;left:5px;bottom:5px;background:rgba(0,0,0,.7);color:#fff;font-size:10px;padding:1px 5px;border-radius:4px;">${n+1}${img===cv?" ★ Sampul":""}${fav.has(img.id)?" ♥":""}</span>
+        <img src="${img.dataUrl}" alt="${escapeHtml(img.name)}" class="${img.w&&img.h&&img.w>img.h?"rot":""}" onload="this.classList.toggle('rot',this.naturalWidth>this.naturalHeight)" onclick="openLightboxList('${key}',${n})" />
+        <span class="mini-tag" style="position:absolute;left:5px;bottom:5px;background:rgba(0,0,0,.7);color:#fff;font-size:10px;padding:1px 5px;border-radius:4px;z-index:2;">${n+1}${img===cv?" ★ Sampul":""}${fav.has(img.id)?" ♥":""}</span>
         <div class="gallery-item-actions">
           <button class="gallery-btn ${fav.has(img.id)?"on":""}" onclick="toggleImgFav('${key}','${img.id}')" title="Favorit">♥</button>
           <button class="gallery-btn ${img===cv?"on":""}" onclick="setCover('${key}','${img.id}')" title="Jadikan Sampul">★</button>
@@ -884,7 +944,7 @@ Strictly 2 words only, avoid existing titles.`;
     }
 
     async function createManualCard(){
-      const title=document.getElementById("newCardTitle").value.trim().split(/\s+/).slice(0,2).join(" ")||"Kartu Baru";
+      const title=document.getElementById("newCardTitle").value.trim().split(/\s+/).slice(0,2).join(" ")||"Dada Terbuka";
       const text=document.getElementById("newCardText").value.trim();
       if(!text) return toast("Isi teks prompt!");
       const num=`CARD-${String(state.myCards.length+1).padStart(3,"0")}`;
