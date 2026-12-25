@@ -186,6 +186,8 @@
     .mini-title{font-size:12px;font-weight:600;line-height:1.3;cursor:pointer;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
     .mini-cap{font-size:11px;line-height:1.35;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;max-height:calc(1.35em * 4)}
 
+    .mini-n.count{left:auto;right:5px}
+    .fav-bar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
     .toast-wrap{position:fixed;bottom:16px;right:16px;z-index:150;display:flex;flex-direction:column;gap:8px;max-width:calc(100vw - 32px)}
     .toast{background:var(--bg-card);border:1px solid var(--border-strong);color:var(--text);padding:10px 14px;border-radius:10px;font-size:13px;box-shadow:var(--shadow)}
 
@@ -891,11 +893,16 @@
         grid.innerHTML=`<div style="grid-column:1/-1;text-align:center;padding:44px 16px;color:var(--text-muted);border:1px dashed var(--border);border-radius:14px;"><div style="font-size:28px;margin-bottom:8px;">♥</div><strong style="color:var(--text);">Belum ada foto favorit.</strong><p style="font-size:13px;margin:8px 0 0;">Buka detail kartu, lalu tekan ♥ pada foto untuk menandai favorit.</p></div>`;
         return;
       }
-      grid.innerHTML=`<div class="gallery-grid fav-grid">`+FAVLIST.map(({card:c,img},n)=>`<div class="gallery-item">
+      const size=localStorage.getItem("ps2_fav_group")||"1";
+      grid.innerHTML=`<div class="fav-bar">
+        <select id="favGroup" onchange="localStorage.setItem('ps2_fav_group',this.value)" aria-label="Pengelompokan">${[["1","Satu per satu"],["4","Gabung 4 per gambar"],["6","Gabung 6 per gambar"],["9","Gabung 9 per gambar"]].map(([v,t])=>`<option value="${v}" ${v===size?"selected":""}>${t}</option>`).join("")}</select>
+        <button class="btn btn-primary" id="btnFavDl" onclick="downloadFavorites()">⬇ Unduh Favorit (${FAVLIST.length})</button>
+      </div><div class="gallery-grid fav-grid">`+FAVLIST.map(({card:c,img},n)=>`<div class="gallery-item">
         <img src="${img.dataUrl}" alt="${escapeHtml(c.title||c.num)}" loading="lazy" onclick="openFavLightbox(${n})" />
         <span class="mini-tag" style="position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.65);color:#fff">${escapeHtml(c.num)}</span>
         <div class="gallery-item-actions">
           <button class="gallery-btn on" onclick="toggleImgFav('${c.key}','${img.id}')" title="Hapus dari favorit">♥</button>
+          <button class="gallery-btn" onclick="downloadFav(${n})" title="Unduh foto ini">⬇</button>
           <button class="gallery-btn" onclick="openDetail('${c.key}')" title="Buka kartu">↗</button>
         </div></div>`).join("")+`</div>`;
     }
@@ -939,7 +946,7 @@
             ${cover?`<img src="${cover.dataUrl}" alt="" loading="lazy" class="${cover.w&&cover.h&&cover.w>cover.h?"rot":""}" onload="this.classList.toggle('rot',this.naturalWidth>this.naturalHeight)" />`:`<div class="ph">+</div>`}
             <button class="mini-ico l ${fav?"on":""}" onclick="event.stopPropagation();toggleFavorite('${c.key}')" title="Favorit">${fav?"★":"☆"}</button>
             <button class="mini-ico r" onclick="event.stopPropagation();copyCardByKey('${c.key}')" title="Copy prompt">📋</button>
-            ${cnt>1?`<span class="mini-n">${cnt}</span>`:""}
+            <span class="mini-n">${escapeHtml(c.num)}</span>${cnt>1?`<span class="mini-n count">${cnt} foto</span>`:""}
           </div>
           <div class="mini-title" onclick="openDetail('${c.key}')">${escapeHtml(c.title||c.num)}</div>
           ${c.caption?`<div class="mini-cap">${escapeHtml(c.caption)}</div>`:""}
@@ -1765,6 +1772,52 @@ Caption rules:
         toast(`${pages} lembar nilai diunduh.`);
       }catch(e){toast(e.message)}
       finally{b.disabled=false;b.textContent="🖼 Lembar Nilai"}
+    }
+
+    /* === UNDUH FAVORIT (nomor kartu di nama file dan di gambar) === */
+    const photoNo=({card,img})=>(state.imagesByKey[card.key]||[]).indexOf(img)+1;
+    function stampNumber(ctx,text,x,y,size){
+      ctx.font=`bold ${size}px system-ui,sans-serif`; ctx.textBaseline="middle";
+      const w=ctx.measureText(text).width+size, h=size*1.6;
+      ctx.fillStyle="rgba(0,0,0,.7)"; ctx.fillRect(x,y-h,w,h);
+      ctx.fillStyle="#fff"; ctx.fillText(text,x+size/2,y-h/2);
+    }
+    const jpgBlob=cv=>new Promise((res,rej)=>cv.toBlob(b=>b?res(b):rej(new Error("Gagal membuat gambar.")),"image/jpeg",0.93));
+    async function saveFavSingle(item){
+      const img=await loadImg(item.img.dataUrl); if(!img)throw new Error("Foto tidak bisa dibaca.");
+      const cv=document.createElement("canvas"), ctx=cv.getContext("2d");
+      cv.width=img.width; cv.height=img.height; ctx.fillStyle="#fff"; ctx.fillRect(0,0,cv.width,cv.height); ctx.drawImage(img,0,0);
+      const size=Math.max(14,Math.round(Math.min(img.width,img.height)*.035));
+      stampNumber(ctx,item.card.num,size/2,cv.height-size/2,size);
+      downloadBlob(await jpgBlob(cv),`${item.card.num}-foto${photoNo(item)}.jpg`);
+    }
+    async function saveFavSheet(items,per,page){
+      const cols=per===4?2:3, rows=Math.ceil(items.length/cols), W=600, H=800, G=8;
+      const cv=document.createElement("canvas"), ctx=cv.getContext("2d");
+      cv.width=cols*W+(cols+1)*G; cv.height=rows*H+(rows+1)*G;
+      ctx.fillStyle="#111"; ctx.fillRect(0,0,cv.width,cv.height);
+      for(let i=0;i<items.length;i++){
+        const x=G+(i%cols)*(W+G), y=G+Math.floor(i/cols)*(H+G), img=await loadImg(items[i].img.dataUrl);
+        if(img){const q=Math.min(W/img.width,H/img.height),w=img.width*q,h=img.height*q;ctx.drawImage(img,x+(W-w)/2,y+(H-h)/2,w,h)}
+        stampNumber(ctx,items[i].card.num,x+10,y+H-10,26);
+      }
+      downloadBlob(await jpgBlob(cv),`favorit-${today()}-${page}_${[...new Set(items.map(x=>x.card.num))].join("_")}.jpg`);
+    }
+    async function downloadFav(n){try{await saveFavSingle(FAVLIST[n])}catch(e){toast(e.message)}}
+    async function downloadFavorites(){
+      const list=[...FAVLIST], per=+document.getElementById("favGroup").value, total=Math.ceil(list.length/per);
+      if(!list.length)return;
+      if(total>1&&!confirm(`Akan mengunduh ${total} file. Lanjut?`))return;
+      const b=document.getElementById("btnFavDl"); b.disabled=true;
+      try{
+        for(let i=0;i<total;i++){
+          b.textContent=`⬇ ${i+1}/${total}`;
+          if(per===1)await saveFavSingle(list[i]); else await saveFavSheet(list.slice(i*per,(i+1)*per),per,i+1);
+          await new Promise(r=>setTimeout(r,500));
+        }
+        toast(`${total} file diunduh.`);
+      }catch(e){toast(e.message)}
+      finally{b.disabled=false;b.textContent=`⬇ Unduh Favorit (${list.length})`}
     }
 
     /* === EVENTS & BOOT === */
