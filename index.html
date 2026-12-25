@@ -34,7 +34,7 @@
     }
     *{box-sizing:border-box}
     html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--font-sans);-webkit-font-smoothing:antialiased;min-height:100vh}
-    
+
     .topbar{position:sticky;top:0;z-index:40;backdrop-filter:blur(16px);background:var(--topbar);border-bottom:1px solid var(--border)}
     .topbar-inner{max-width:1280px;margin:0 auto;padding:8px 14px;display:flex;align-items:center;gap:10px;justify-content:space-between}
     .brand{display:flex;align-items:center;gap:10px}
@@ -65,7 +65,7 @@
     .search-wrap input{width:100%;background:var(--bg-elev);border:1px solid var(--border);color:var(--text);border-radius:999px;padding:10px 14px 10px 36px;font-size:13px;outline:none}
     .search-wrap input:focus{border-color:var(--accent)}
     .search-icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--text-dim);font-size:13px;pointer-events:none}
-    
+
     select,.btn{background:var(--bg-elev);border:1px solid var(--border);color:var(--text);border-radius:999px;padding:8px 12px;font-size:12.5px;font-family:var(--font-sans);font-weight:500;cursor:pointer;outline:none;transition:.16s;display:inline-flex;align-items:center;gap:6px}
     select:hover,.btn:hover{border-color:var(--border-strong);background:var(--bg-hover)}
     .btn:disabled{opacity:.55;cursor:not-allowed}
@@ -85,11 +85,14 @@
     .grid.mine-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:18px 12px}
     .card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;display:flex;flex-direction:column;gap:10px}
     .card.mini{background:transparent;border:0;box-shadow:none;padding:0;gap:6px}
-    .mini-img{position:relative;aspect-ratio:3/4;border-radius:16px;overflow:hidden;background:var(--bg-card);cursor:pointer;container-type:size;transition:transform .16s}
+    
+    /* FOTO KARTU: TIDAK KEPOTONG (OBJECT-FIT: CONTAIN) */
+    .mini-img{position:relative;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:var(--bg-card);cursor:pointer;container-type:size;transition:transform .16s}
     .mini-img:hover{transform:translateY(-2px)}
-    .mini-img img{width:100%;height:100%;object-fit:cover;display:block}
-    .mini-img img.rot{position:absolute;left:50%;top:50%;width:100cqh;height:100cqw;transform:translate(-50%,-50%) rotate(90deg)}
+    .mini-img img{width:100%;height:100%;object-fit:contain;display:block;background:rgba(0,0,0,.25)}
+    .mini-img img.rot{position:absolute;left:50%;top:50%;width:100cqh;height:100cqw;transform:translate(-50%,-50%) rotate(90deg);object-fit:contain}
     .mini-img .ph{position:absolute;inset:0;display:grid;place-items:center;font-size:26px;color:var(--text-dim)}
+    
     .mini-ico{position:absolute;top:6px;width:28px;height:28px;border-radius:50%;border:none;background:rgba(9,10,13,.65);color:#fff;font-size:12px;display:grid;place-items:center;cursor:pointer;padding:0}
     .mini-ico.l{left:6px}.mini-ico.r{right:6px}
     .mini-ico.on{background:var(--accent);color:#090a0d}
@@ -116,7 +119,7 @@
 
     .gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
     .gallery-item{position:relative;aspect-ratio:3/4;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:var(--bg)}
-    .gallery-item img{width:100%;height:100%;object-fit:cover;cursor:zoom-in;display:block}
+    .gallery-item img{width:100%;height:100%;object-fit:contain;cursor:zoom-in;display:block;background:rgba(0,0,0,.25)}
     .gallery-item-actions{position:absolute;top:5px;right:5px;display:flex;gap:4px;opacity:0;transition:.15s}
     .gallery-item:hover .gallery-item-actions{opacity:1}
     @media (hover:none){.gallery-item-actions{opacity:1}}
@@ -124,12 +127,12 @@
     .gallery-btn.on{background:var(--accent);color:#090a0d}
     .upload-dropzone{border:1.5px dashed var(--border-strong);border-radius:var(--radius-sm);padding:12px;text-align:center;color:var(--text-muted);font-size:12.5px;cursor:pointer;background:var(--tint)}
     .detail-hero{display:flex;justify-content:center}
-    .detail-hero img{max-width:100%;max-height:55dvh;border-radius:14px;cursor:zoom-in}
+    .detail-hero img{max-width:100%;max-height:55dvh;border-radius:14px;cursor:zoom-in;object-fit:contain}
 
     /* Lightbox & Toast */
     .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:120;display:none;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
     .lightbox.open{display:flex}
-    .lightbox img{max-width:96vw;max-height:90dvh;border-radius:10px}
+    .lightbox img{max-width:96vw;max-height:90dvh;border-radius:10px;object-fit:contain}
     .lb-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(20,22,30,.6);color:#fff;font-size:32px;cursor:pointer;display:none;align-items:center;justify-content:center}
     .lb-nav.prev{left:10px}.lb-nav.next{right:10px}
     .lightbox.multi .lb-nav{display:flex}
@@ -142,8 +145,11 @@
     .toast{background:var(--bg-card);border:1px solid var(--border-strong);color:var(--text);padding:6px 14px;border-radius:999px;font-size:12px;box-shadow:var(--shadow)}
 
     /* ========================================================
-       TEMA SPESIFIK & PERBAIKAN WARNA TAB AKTIF
+       TEMA & FIX WARNA TAB AKTIF
        ======================================================== */
+    [data-theme="light"] .tab-btn.active{background:#1d1a26 !important;color:#ffffff !important}
+    [data-theme="light"] .tab-btn.active span{color:#ffffff !important}
+
     /* Tema 3: Senja Neon */
     .stories{display:none}
     :root[data-theme="neon"]{--bg:#0e1024;--bg-elev:#171a36;--bg-card:#1b1e3d;--bg-hover:#252a52;--border:rgba(200,205,255,.12);--border-strong:rgba(200,205,255,.24);--text:#eef0ff;--text-muted:#a5a8c9;--text-dim:#777ba3;--accent:#8b5cf6;--accent-soft:rgba(139,92,246,.22);--amber-t:#c4b5fd;--cyan:#22d3ee;--topbar:#0e1024;color-scheme:dark}
@@ -487,7 +493,24 @@
     }
     function setTheme(p){localStorage.setItem("ps2_theme",p);applyTheme(p);renderCurrentView()}
 
-    /* === AI TAGGING & JUDUL SANGAT SENSUAL / DEWASA === */
+    /* === ROBUST JSON PARSER === */
+    function parseJsonLoose(raw){
+      if(!raw || typeof raw !== "string" || !raw.trim()){
+        throw new Error("Respons Gemini kosong (mungkin terblokir filter sensor).");
+      }
+      let clean = raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+      try {
+        return JSON.parse(clean);
+      } catch(e) {
+        const m = clean.match(/\{[\s\S]*\}|\[[\s\S]*\]/);
+        if(m){
+          try { return JSON.parse(m[0]); } catch(e2){}
+        }
+        throw new Error("Gagal membaca JSON dari AI. Coba klik ulangi.");
+      }
+    }
+
+    /* === AI TAGGING & JUDUL SANGAT SENSUAL / DEWASA (2 KATA) === */
     async function aiTagCard(c,useImg){
       const cv=useImg?coverOf(c.key):null;
       const sys=`You write intensely seductive, adult, and provocative titles and captions for intimate fashion photography. Treat the image as primary.
@@ -720,12 +743,12 @@ Strictly 2 words only, avoid existing titles.`;
       document.getElementById("statsText").textContent=`Kartu Saya: ${list.length} / ${state.myCards.length}`;
       const grid=document.getElementById("promptGrid"); grid.className="grid mine-grid";
       if(!list.length){grid.innerHTML=`<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text-muted)">Belum ada kartu. Klik "+ Manual" atau "Saran AI".</div>`;return}
-      
+
       grid.innerHTML=list.map(c=>{
         const cv=coverOf(c.key), cnt=(state.imagesByKey[c.key]||[]).length, fav=!!state.metaByKey[c.key]?.favorite;
         return `<article class="card mini">
           <div class="mini-img" onclick="openDetail('${c.key}')">
-            ${cv?`<img src="${cv.dataUrl}" alt="" loading="lazy" class="${cv.w>cv.h?"rot":""}" />`:`<div class="ph">+</div>`}
+            ${cv?`<img src="${cv.dataUrl}" alt="" loading="lazy" class="${cv.w&&cv.h&&cv.w>cv.h?"rot":""}" onload="this.classList.toggle('rot',this.naturalWidth>this.naturalHeight)" />`:`<div class="ph">+</div>`}
             <button class="mini-ico l ${fav?"on":""}" onclick="event.stopPropagation();toggleCardFav('${c.key}')">${fav?"★":"☆"}</button>
             <button class="mini-ico r" onclick="event.stopPropagation();copyCardByKey('${c.key}')">📋</button>
             <span class="mini-n">${escapeHtml(c.num)}</span>${cnt>1?`<span class="mini-n count">${cnt} foto</span>`:""}
@@ -840,7 +863,7 @@ Strictly 2 words only, avoid existing titles.`;
     }
 
     async function createManualCard(){
-      const title=document.getElementById("newCardTitle").value.trim()||"Kartu Baru";
+      const title=document.getElementById("newCardTitle").value.trim().split(/\s+/).slice(0,2).join(" ")||"Kartu Baru";
       const text=document.getElementById("newCardText").value.trim();
       if(!text) return toast("Isi teks prompt!");
       const num=`CARD-${String(state.myCards.length+1).padStart(3,"0")}`;
@@ -877,7 +900,6 @@ Strictly 2 words only, avoid existing titles.`;
 
     /* === UTILITIES & LIGHTBOX === */
     const normTags=a=>[...new Set(String(a||"").toLowerCase().split(/[,;]/).map(x=>x.trim()).filter(Boolean))].slice(0,10);
-    const parseJsonLoose=s=>JSON.parse(s.replace(/^```json|^```|```$/gi,"").trim());
     function downscale(url,max=768){return new Promise(res=>{const i=new Image();i.onload=()=>{const r=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*r);c.height=Math.round(i.height*r);c.getContext("2d").drawImage(i,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.8))};i.onerror=()=>res(url);i.src=url})}
     function downloadBlob(b,name){const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;a.click()}
     function toast(m){const w=document.getElementById("toastWrap"),e=document.createElement("div");e.className="toast";e.textContent=m;w.appendChild(e);setTimeout(()=>e.remove(),2200)}
@@ -885,18 +907,54 @@ Strictly 2 words only, avoid existing titles.`;
     const closeModal=id=>document.getElementById(id).classList.remove("open");
     function openLightboxSingle(url){const lb=document.getElementById("lightbox");document.getElementById("lightboxImg").src=url;lb.classList.remove("multi");lb.classList.add("open")}
 
-    /* === GEMINI ENGINE === */
-    window.GeminiBridge={
-      async generate(txt,sys="",json=false,images=[]){
-        const key=document.getElementById("geminiKey").value.trim()||JSON.parse(localStorage.getItem("ps2_gemini_cfg")||"{}").key;
-        if(!key)throw new Error("Isi Gemini API Key di tombol atas!");
-        const parts=[{text:txt},...images.map(d=>({inline_data:{mime_type:d.slice(5,d.indexOf(";")),data:d.split(",")[1]}}))];
-        const body={contents:[{role:"user",parts}],generationConfig:{temperature:1.0}};
-        if(json)body.generationConfig.responseMimeType="application/json";
-        if(sys)body.system_instruction={parts:[{text:sys}]};
-        const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(body)});
-        const d=await res.json();
-        return (d.candidates?.[0]?.content?.parts||[]).map(p=>p.text).join("");
+    /* === GEMINI ENGINE DENGAN KEAMANAN BLOCK_NONE & FALLBACK === */
+    const SAFETY_SETTINGS = [
+      "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+      "HARM_CATEGORY_HARASSMENT",
+      "HARM_CATEGORY_HATE_SPEECH",
+      "HARM_CATEGORY_DANGEROUS_CONTENT"
+    ].map(category => ({ category, threshold: "BLOCK_NONE" }));
+
+    window.GeminiBridge = {
+      async generate(txt, sys="", json=false, images=[]){
+        const cfg = JSON.parse(localStorage.getItem("ps2_gemini_cfg")||"{}");
+        const key = document.getElementById("geminiKey")?.value?.trim() || cfg.key;
+        if(!key) throw new Error("Isi Gemini API Key di tombol atas!");
+
+        const parts = [{ text: txt }, ...images.map(d => ({ inline_data: { mime_type: d.slice(5, d.indexOf(";")), data: d.split(",")[1] } }))];
+        const body = {
+          contents: [{ role: "user", parts }],
+          generationConfig: { temperature: 1.0 },
+          safetySettings: SAFETY_SETTINGS
+        };
+        if(json) body.generationConfig.responseMimeType = "application/json";
+        if(sys) body.system_instruction = { parts: [{ text: sys }] };
+
+        const chain = [...new Set([cfg.model || MODEL_CHAIN[0], ...MODEL_CHAIN])];
+        let lastErr = null;
+        for(const m of chain){
+          try {
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+              body: JSON.stringify(body)
+            });
+            const d = await res.json().catch(() => ({}));
+            if(res.ok){
+              const cand = d.candidates?.[0];
+              const text = (cand?.content?.parts || []).filter(p => p.text && !p.thought).map(p => p.text).join("");
+              if(text.trim()) return text;
+              if(cand?.finishReason && cand.finishReason !== "STOP"){
+                throw new Error(`Respons dihentikan (${cand.finishReason}). Coba sedikit ubah kalimat prompt.`);
+              }
+              throw new Error("Respons AI kosong.");
+            }
+            lastErr = new Error(d.error?.message || `HTTP ${res.status}`);
+          } catch(err) {
+            lastErr = err;
+          }
+        }
+        throw lastErr || new Error("Gagal menghubungi Gemini.");
       }
     };
     function saveGeminiConfig(){localStorage.setItem("ps2_gemini_cfg",JSON.stringify({key:document.getElementById("geminiKey").value.trim()}));toast("Gemini disimpan.")}
