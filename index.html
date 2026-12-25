@@ -122,6 +122,8 @@
     .modal-footer{padding:12px 16px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;flex-shrink:0;background:var(--bg-elev)}
 
     .prompt-full-box{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;font-size:13px;line-height:1.6;color:var(--text);white-space:pre-wrap;word-break:break-word;max-height:220px;overflow-y:auto}
+    .log-box{min-height:220px;max-height:50dvh;flex-shrink:0;resize:vertical;font-family:var(--font-mono);font-size:13px;line-height:1.7}
+    .badge-used{font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px;background:var(--green-soft);color:var(--green-t)}
     .neg-box{background:rgba(239,68,68,.06);border:1px solid rgba(239,68,68,.22);border-radius:var(--radius-sm);padding:10px 12px;font-size:12px;color:var(--red-t)}
 
     .gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
@@ -333,6 +335,7 @@
           <input type="text" id="searchInput" placeholder="Cari nomor, judul, gaya, lensa (85mm), pakaian, lighting..." />
         </div>
         <select id="refSourceFilter" style="display:none;"><option value="all">Semua File Referensi</option></select>
+        <select id="refUsedFilter" style="display:none;"><option value="all">Semua Status</option><option value="unused">Belum Disimpan</option><option value="used">Sudah Disimpan</option></select>
         <select id="mineMediaFilter">
           <option value="all">Semua Kartu Saya</option>
           <option value="has">Ada Foto (≥1)</option>
@@ -348,6 +351,9 @@
         </select>
         <button class="btn btn-purple" id="btnAiAll" onclick="aiTagAll()">✦ AI Tag Semua</button>
         <button class="btn btn-purple" id="btnAiCap" onclick="aiCaptionAll()">✦ Caption Ulang Semua</button>
+        <select id="sheetSize" title="Jumlah prompt per gambar"><option value="10">10 prompt / lembar</option><option value="5">5 prompt / lembar (lebih terbaca)</option></select>
+        <button class="btn btn-green" id="btnSheet" onclick="exportScoreSheets()">🖼 Lembar Nilai</button>
+        <button class="btn" id="btnExportTxt" onclick="exportPromptsOnly()">📄 Ekspor Prompt</button>
       </div>
       <div class="chips-row" id="quickChips"></div>
     </section>
@@ -540,7 +546,7 @@
           <button class="btn btn-sm btn-primary" onclick="pushToKoofr()">🔒⬆ Push Koofr</button>
           <button class="btn btn-sm btn-cyan" onclick="pullFromKoofr()">🔓⬇ Pull Koofr</button>
         </div>
-        <div id="koofrLog" class="prompt-full-box" style="display:none;max-height:130px;font-family:var(--font-mono);font-size:11.5px;"></div>
+        <div id="koofrLog" class="prompt-full-box log-box" style="display:none;"></div>
         <hr style="border:none;border-top:1px solid var(--border);width:100%;" />
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <span style="font-size:12.5px;"><strong>Backup Terenkripsi Offline</strong></span>
@@ -582,7 +588,7 @@
           <button class="btn btn-sm btn-cyan" onclick="fetchGeminiModels()">↻ Ambil Model</button>
           <button class="btn btn-sm" onclick="clearGeminiConfig()" style="color:var(--red-t);">Hapus</button>
         </div>
-        <div id="geminiLog" class="prompt-full-box" style="display:none;max-height:130px;font-family:var(--font-mono);font-size:11.5px;"></div>
+        <div id="geminiLog" class="prompt-full-box log-box" style="display:none;"></div>
       </div>
     </div>
   </div>
@@ -832,9 +838,10 @@
       document.getElementById("globalFileDrop").style.display=tab==="ref"?"flex":"none";
       document.getElementById("mineMediaFilter").style.display=tab==="mine"?"inline-flex":"none";
       document.getElementById("sortOrder").style.display=tab==="fav"?"none":"";
-      document.getElementById("refSourceFilter").style.display=tab==="ref"?"inline-flex":"none";
+      document.getElementById("refSourceFilter").style.display=document.getElementById("refUsedFilter").style.display=tab==="ref"?"inline-flex":"none";
       document.getElementById("mineMediaFilter").style.display=tab==="mine"?"inline-flex":"none";
       document.getElementById("btnAiAll").style.display=document.getElementById("btnAiCap").style.display=tab==="mine"?"":"none";
+      ["sheetSize","btnSheet","btnExportTxt"].forEach(id=>document.getElementById(id).style.display=tab==="mine"?"":"none");
       renderCurrentView();
       const y=tabScroll[tab]||0; window.scrollTo(0,y); requestAnimationFrame(()=>window.scrollTo(0,y));
     }
@@ -940,18 +947,30 @@
       }).join("");
     }
 
+    /* Referensi dianggap tersimpan jika teksnya sama dengan kartu, atau kartu dibuat dari referensi itu (walau sudah diedit). */
+    const normText=t=>String(t||"").toLowerCase().replace(/\s+/g," ").trim();
+    function usedIndex(){
+      const m=new Map(), add=(k,c)=>{if(k&&!m.has(k))m.set(k,c)};
+      state.myCards.forEach(c=>{
+        add(normText(c.text),c); add(c.refText,c);
+        if(/^Ref #\d+ \(.+\)$/.test(c.title||""))add("title:"+c.title,c);
+      });
+      return p=>m.get(normText(p.text))||m.get("title:"+`Ref #${p.num} (${p.sourceLabel})`);
+    }
     function renderRefPrompts(){
       const q=document.getElementById("searchInput").value.trim().toLowerCase();
       const src=document.getElementById("refSourceFilter").value, sort=document.getElementById("sortOrder").value;
+      const usedOf=usedIndex(), status=document.getElementById("refUsedFilter").value;
       let list=state.refPrompts.filter(p=>{
         if(src!=="all"&&p.source!==src)return false;
+        if(status!=="all"&&!!usedOf(p)!==(status==="used"))return false;
         if(state.activeTag&&!p.text.toLowerCase().includes(state.activeTag))return false;
         if(q&&!`${p.num} ${p.refNum||""} ${p.text}`.toLowerCase().includes(q))return false;
         return true;
       });
       if(sort==="num-asc")list.sort((a,b)=>Number(a.num)-Number(b.num));
       else if(sort==="num-desc")list.sort((a,b)=>Number(b.num)-Number(a.num));
-      document.getElementById("statsText").textContent=`Referensi: ${list.length} / ${state.refPrompts.length}`;
+      document.getElementById("statsText").textContent=`Referensi: ${list.length} / ${state.refPrompts.length} · ${state.refPrompts.filter(usedOf).length} sudah disimpan`;
       const grid=document.getElementById("promptGrid"); grid.className="grid";
       if(!list.length){
         grid.innerHTML=`<div style="grid-column:1/-1;text-align:center;padding:44px 16px;color:var(--text-muted);border:1px dashed var(--border);border-radius:14px;"><strong>Tidak ada referensi ditemukan.</strong></div>`;
@@ -959,14 +978,14 @@
       }
       grid.innerHTML=list.map(p=>`<article class="card">
         <div class="card-head">
-          <div class="card-ids"><span class="badge-num ref">#${escapeHtml(p.num)}</span>${p.refNum?`<span class="badge-ref">ref:${escapeHtml(p.refNum)}</span>`:""}<span class="badge-src">${escapeHtml(p.sourceLabel)}</span></div>
+          <div class="card-ids"><span class="badge-num ref">#${escapeHtml(p.num)}</span>${p.refNum?`<span class="badge-ref">ref:${escapeHtml(p.refNum)}</span>`:""}<span class="badge-src">${escapeHtml(p.sourceLabel)}</span>${usedOf(p)?`<span class="badge-used">✓ ${escapeHtml(usedOf(p).num)}</span>`:""}</div>
           <button class="icon-btn" onclick="copyRefByKey('${p.key}')">📋</button>
         </div>
         <div class="prompt-excerpt" style="-webkit-line-clamp:6;" onclick="openRefDetail('${p.key}')">${escapeHtml(p.text)}</div>
         <div class="card-tags">${extractMiniTags(p.text).map(tg=>`<span class="mini-tag">${escapeHtml(tg)}</span>`).join("")}${p.negText?`<span class="mini-tag neg">neg</span>`:""}</div>
         <div class="card-foot">
           <button class="btn btn-sm btn-purple" onclick="suggestFromRefKey('${p.key}')">✦ Variasi AI</button>
-          <button class="btn btn-sm btn-green" onclick="cloneRefByKey('${p.key}')">+ Jadikan Kartu</button>
+          ${usedOf(p)?`<button class="btn btn-sm" onclick="openDetail('${usedOf(p).key}')">↗ Buka Kartu</button>`:`<button class="btn btn-sm btn-green" onclick="cloneRefByKey('${p.key}')">+ Jadikan Kartu</button>`}
           <button class="btn btn-sm" onclick="openRefDetail('${p.key}')">Lihat</button>
         </div>
       </article>`).join("");
@@ -1054,7 +1073,11 @@
     const copyCurrentRef=()=>{if(state.currentRefKey)copyRefByKey(state.currentRefKey)};
     async function cloneRefByKey(k){
       const p=state.refPrompts.find(x=>x.key===k); if(!p)return;
+      const old=usedIndex()(p);
+      if(old&&!confirm(`Prompt ini sudah tersimpan sebagai ${old.num}. Simpan lagi?`))return;
       const c=await addCardToMyCollection({title:`Ref #${p.num} (${p.sourceLabel})`,text:p.text,refNum:p.num,isAI:false});
+      c.refText=normText(p.text); await idbPut("myCards",c); await loadMyCardsAndMedia();
+      if(state.activeTab==="ref")renderCurrentView();
       toast(`Masuk ke Kartu Saya (${c.num})!`);
     }
     async function cloneRefToMyCards(){if(state.currentRefKey){await cloneRefByKey(state.currentRefKey);closeModal("refDetailModal");switchTab("mine")}}
@@ -1649,6 +1672,101 @@ Caption rules:
       finally{b.disabled=false;b.textContent="✦ Caption Ulang Semua";renderCurrentView()}
     }
 
+    /* === EKSPOR PROMPT & LEMBAR NILAI === */
+    /* Mengikuti filter, pencarian, dan urutan Kartu Saya yang sedang tampil. */
+    const shownCards=()=>state.filteredMineKeys.map(k=>state.myCards.find(c=>c.key===k)).filter(Boolean);
+    const oneLine=t=>String(t||"").replace(/\s+/g," ").trim();
+    function downloadBlob(blob,name){
+      const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    }
+    const today=()=>new Date().toLocaleDateString("sv-SE");
+    function exportPromptsOnly(){
+      const list=shownCards(); if(!list.length)return toast("Tidak ada prompt untuk diekspor.");
+      /* Format "001 | prompt" supaya bisa dimuat lagi di tab Referensi. */
+      const txt=list.map((c,i)=>`${String(i+1).padStart(3,"0")} | ${oneLine(c.text)}`).join("\n");
+      downloadBlob(new Blob([txt],{type:"text/plain;charset=utf-8"}),`prompt-${today()}.txt`);
+      toast(`${list.length} prompt diekspor.`);
+    }
+    const loadImg=src=>new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src});
+    function wrapText(ctx,text,maxW){
+      const lines=[]; let line="";
+      for(let word of oneLine(text).split(" ")){
+        const test=line?line+" "+word:word;
+        if(ctx.measureText(test).width<=maxW){line=test;continue}
+        if(line)lines.push(line);
+        while(ctx.measureText(word).width>maxW){
+          let n=word.length; while(n>1&&ctx.measureText(word.slice(0,n)).width>maxW)n--;
+          lines.push(word.slice(0,n)); word=word.slice(n);
+        }
+        line=word;
+      }
+      if(line)lines.push(line);
+      return lines;
+    }
+    /* Sampul dulu, lalu foto favorit, lalu sisanya. Maksimal 4 variasi. */
+    function sheetImages(key){
+      const all=state.imagesByKey[key]||[], cv=coverOf(key), fav=favSet(key);
+      return [cv,...all.filter(x=>x!==cv&&fav.has(x.id)),...all.filter(x=>x!==cv&&!fav.has(x.id))].filter(Boolean).slice(0,4);
+    }
+    async function drawSheet(cards,start,page,pages){
+      const W=2000,PAD=24,GAP=20,HEAD=130,COLS=2,CW=(W-PAD*2-GAP)/COLS,IH=460,LH=26;
+      const FONT="20px system-ui,sans-serif";
+      const cv=document.createElement("canvas"), ctx=cv.getContext("2d");
+      ctx.font=FONT;
+      const cells=cards.map(c=>({c,lines:wrapText(ctx,c.text,CW-32),imgs:sheetImages(c.key)}));
+      const rows=[];
+      for(let i=0;i<cells.length;i+=COLS)rows.push(Math.max(...cells.slice(i,i+COLS).map(x=>60+IH+20+x.lines.length*LH+20)));
+      cv.width=W; cv.height=HEAD+rows.reduce((a,h)=>a+h+GAP,0)+PAD;
+      ctx.fillStyle="#fff"; ctx.fillRect(0,0,cv.width,cv.height);
+      ctx.textBaseline="top"; ctx.fillStyle="#111";
+      ctx.font="bold 34px system-ui,sans-serif"; ctx.fillText(`Lembar Nilai Prompt · ${page}/${pages}`,PAD,24);
+      ctx.font=FONT;
+      ctx.fillText("Untuk AI penilai: beri skor 1-10 tiap nomor untuk kesesuaian foto dengan prompt, konsistensi antar variasi, dan kualitas gambar.",PAD,74);
+      ctx.fillText("Sebutkan foto terbaik (A-D), masalah utama, dan saran perbaikan prompt.",PAD,100);
+      let y=HEAD;
+      for(let r=0;r<rows.length;r++){
+        for(let k=0;k<COLS;k++){
+          const n=r*COLS+k, cell=cells[n]; if(!cell)continue;
+          const x=PAD+k*(CW+GAP);
+          ctx.strokeStyle="#bbb"; ctx.lineWidth=2; ctx.strokeRect(x,y,CW,rows[r]);
+          ctx.fillStyle="#111"; ctx.font="bold 26px system-ui,sans-serif";
+          ctx.fillText(`#${start+n+1} · ${cell.c.num} · ${oneLine(cell.c.title)}`,x+16,y+16,CW-32);
+          const m=cell.imgs.length, sw=(CW-32-(m-1)*8)/m;
+          for(let j=0;j<m;j++){
+            const sx=x+16+j*(sw+8), sy=y+60;
+            ctx.fillStyle="#eee"; ctx.fillRect(sx,sy,sw,IH);
+            const img=await loadImg(cell.imgs[j].dataUrl);
+            if(img){const q=Math.min(sw/img.width,IH/img.height),w=img.width*q,h=img.height*q;ctx.drawImage(img,sx+(sw-w)/2,sy+(IH-h)/2,w,h)}
+            ctx.fillStyle="#000"; ctx.fillRect(sx,sy,34,34);
+            ctx.fillStyle="#fff"; ctx.font="bold 22px system-ui,sans-serif"; ctx.fillText("ABCD"[j],sx+9,sy+6);
+          }
+          ctx.fillStyle="#111"; ctx.font=FONT;
+          cell.lines.forEach((ln,i)=>ctx.fillText(ln,x+16,y+60+IH+20+i*LH));
+        }
+        y+=rows[r]+GAP;
+      }
+      return new Promise(res=>cv.toBlob(res,"image/jpeg",0.92));
+    }
+    async function exportScoreSheets(){
+      const list=shownCards().filter(c=>(state.imagesByKey[c.key]||[]).length);
+      if(!list.length)return toast("Belum ada kartu berfoto untuk dibuat lembar nilai.");
+      const size=+document.getElementById("sheetSize").value, pages=Math.ceil(list.length/size);
+      if(pages>1&&!confirm(`${list.length} kartu berfoto akan jadi ${pages} gambar. Unduh semua?`))return;
+      const b=document.getElementById("btnSheet"); b.disabled=true;
+      try{
+        for(let p=0;p<pages;p++){
+          b.textContent=`🖼 ${p+1}/${pages}`;
+          const blob=await drawSheet(list.slice(p*size,(p+1)*size),p*size,p+1,pages);
+          if(!blob)throw new Error("Gambar terlalu besar. Pilih 5 prompt per lembar.");
+          downloadBlob(blob,`lembar-nilai-${today()}-${p+1}.jpg`);
+          await new Promise(r=>setTimeout(r,400));
+        }
+        toast(`${pages} lembar nilai diunduh.`);
+      }catch(e){toast(e.message)}
+      finally{b.disabled=false;b.textContent="🖼 Lembar Nilai"}
+    }
+
     /* === EVENTS & BOOT === */
     const openModal=(id)=>document.getElementById(id).classList.add("open");
     function closeModal(id){document.getElementById(id).classList.remove("open");if(id==="detailModal")state.currentDetailKey=null;if(id==="refDetailModal")state.currentRefKey=null}
@@ -1658,6 +1776,7 @@ Caption rules:
     let _st;document.getElementById("searchInput").addEventListener("input",()=>{clearTimeout(_st);_st=setTimeout(renderCurrentView,180)});
     document.getElementById("refSourceFilter").addEventListener("change",renderCurrentView);
     document.getElementById("mineMediaFilter").addEventListener("change",renderCurrentView);
+    document.getElementById("refUsedFilter").addEventListener("change",renderCurrentView);
     document.getElementById("sortOrder").addEventListener("change",renderCurrentView);
     document.getElementById("txtFileInput").addEventListener("change",e=>{if(e.target.files.length)handleTxtFiles(e.target.files);e.target.value=""});
     document.getElementById("quickCardImgInput").addEventListener("change",e=>{if(state.quickUploadTargetKey&&e.target.files.length)addImagesToPrompt(state.quickUploadTargetKey,e.target.files);e.target.value=""});
