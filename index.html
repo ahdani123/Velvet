@@ -311,6 +311,15 @@
     [data-theme="neon"] .mine-grid .mini-img{aspect-ratio:auto;height:100%;border-radius:20px;border:1px solid var(--border)}
     [data-theme="neon"] .mine-grid .mini-img img{object-fit:cover}
     [data-theme="neon"] .mine-grid .mini-title,[data-theme="neon"] .mine-grid .mini-cap{display:none}
+
+    .detail-hero{flex-shrink:0;display:flex;justify-content:center}
+    .detail-hero:empty{display:none}
+    .detail-hero img{display:block;max-width:100%;max-height:62dvh;border-radius:16px;cursor:zoom-in}
+    #detailModal .modal-body>*{flex-shrink:0}
+    /* judul di atas foto pada Senja Neon */
+    [data-theme="neon"] .mine-grid>.card{position:relative}
+    [data-theme="neon"] .mine-grid .mini-title{display:block;position:absolute;left:1px;right:1px;bottom:1px;padding:18px 10px 7px;font-size:11.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:0 0 19px 19px;background:linear-gradient(transparent,rgba(8,9,22,.9))}
+    [data-theme="neon"] .mine-grid .mini-n{bottom:30px;z-index:1}
   </style>
 </head>
 <body>
@@ -382,6 +391,7 @@
         </select>
         <button class="btn btn-purple" id="btnAiAll" onclick="aiTagAll()">✦ AI Tag Semua</button>
         <button class="btn btn-purple" id="btnAiCap" onclick="aiCaptionAll()">✦ Caption Ulang Semua</button>
+        <button class="btn btn-purple" id="btnAiTitle" onclick="aiTitleAll()">✦ Judul Unik Semua</button>
         <select id="sheetSize" title="Jumlah prompt per gambar"><option value="10">10 prompt / lembar</option><option value="5">5 prompt / lembar (lebih terbaca)</option></select>
         <button class="btn btn-green" id="btnSheet" onclick="exportScoreSheets()">🖼 Lembar Nilai</button>
         <button class="btn" id="btnExportTxt" onclick="exportPromptsOnly()">📄 Ekspor Prompt</button>
@@ -416,23 +426,24 @@
         </div>
       </div>
       <div class="modal-body">
+        <div class="detail-hero" id="detailHero"></div>
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+            <span style="font-size:12px;font-weight:600;color:var(--text-muted);">GALERI FOTO (<span id="detailImgCount">0</span> · bisa 4 atau lebih)</span>
+            <span style="font-size:11px;color:var(--cyan);">Bisa Paste (Ctrl+V) atau pilih banyak</span>
+          </div>
+          <div class="gallery-grid" id="detailGallery"></div>
+          <div class="upload-dropzone" id="modalDropzone" style="margin-top:10px;" onclick="document.getElementById('modalImgInput').click()">
+            <strong>+ Tap untuk upload foto</strong> (JPG, PNG, WebP)
+            <input type="file" id="modalImgInput" accept="image/*" multiple hidden />
+          </div>
+        </div>
         <div class="field"><label>Judul / Konsep</label><input type="text" id="detailTitleInput" /></div>
         <div class="field"><label>Caption (outfit, pose, latar, cahaya)</label><input type="text" id="detailCaption" maxlength="200" placeholder="Dia bersandar, kemeja putih terbuka, cahaya siang lembut." /></div>
         <div class="field"><label>Teks Prompt</label><textarea id="detailTextInput" rows="5"></textarea></div>
         <div class="field"><label>Tag (pisahkan dengan koma)</label>
           <div style="display:flex;gap:7px;flex-wrap:wrap;"><input type="text" id="detailTags" style="flex:1;min-width:180px;" placeholder="studio, sheer, 85mm" /><button class="btn btn-sm btn-purple" id="btnAiTag" onclick="aiTagRename()">✦ Tag &amp; Rename AI</button></div>
           <label style="display:flex;align-items:center;gap:8px;font-weight:400;"><input type="checkbox" id="aiUseImg" checked style="width:auto;" /> Sertakan foto sampul agar AI ikut melihat gambar</label>
-        </div>
-        <div>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
-            <span style="font-size:12px;font-weight:600;color:var(--text-muted);">GALERI FOTO (<span id="detailImgCount">0</span> · bisa 4 atau lebih)</span>
-            <span style="font-size:11px;color:var(--cyan);">Bisa Paste (Ctrl+V) atau pilih banyak</span>
-          </div>
-          <div class="upload-dropzone" id="modalDropzone" onclick="document.getElementById('modalImgInput').click()">
-            <strong>+ Tap untuk upload foto</strong> (JPG, PNG, WebP)
-            <input type="file" id="modalImgInput" accept="image/*" multiple hidden />
-          </div>
-          <div class="gallery-grid" id="detailGallery" style="margin-top:10px;"></div>
         </div>
       </div>
       <div class="modal-footer">
@@ -892,7 +903,7 @@
       document.getElementById("refSourceFilter").style.display=document.getElementById("refUsedFilter").style.display=tab==="ref"?"inline-flex":"none";
       document.getElementById("mineMediaFilter").style.display=tab==="mine"?"inline-flex":"none";
       document.getElementById("btnAiAll").style.display=document.getElementById("btnAiCap").style.display=tab==="mine"?"":"none";
-      ["sheetSize","btnSheet","btnExportTxt"].forEach(id=>document.getElementById(id).style.display=tab==="mine"?"":"none");
+      ["sheetSize","btnSheet","btnExportTxt","btnAiTitle"].forEach(id=>document.getElementById(id).style.display=tab==="mine"?"":"none");
       renderCurrentView();
       const y=tabScroll[tab]||0; window.scrollTo(0,y); requestAnimationFrame(()=>window.scrollTo(0,y));
     }
@@ -1080,11 +1091,13 @@
       updateDetailFavBtn(!!meta?.favorite);
       renderDetailGallery(key);
       openModal("detailModal");
+      document.querySelector("#detailModal .modal-body").scrollTop=0;
     }
     function updateDetailFavBtn(f){const b=document.getElementById("detailFavBtn");b.textContent=f?"★ Favorit":"☆ Favorit";b.style.color=f?"var(--amber-t)":""}
     function renderDetailGallery(key){
       const imgs=state.imagesByKey[key]||[], cv=coverOf(key), w=document.getElementById("detailGallery"), fav=favSet(key);
       document.getElementById("detailImgCount").textContent=imgs.length;
+      document.getElementById("detailHero").innerHTML=cv?`<img src="${cv.dataUrl}" alt="" onclick="openLightboxList('${key}',${imgs.indexOf(cv)})" />`:"";
       if(!imgs.length){w.innerHTML=`<div style="grid-column:1/-1;color:var(--text-dim);font-size:12.5px;">Belum ada foto.</div>`;return}
       w.innerHTML=imgs.map((img,n)=>`<div class="gallery-item">
         <img src="${img.dataUrl}" alt="${escapeHtml(img.name)}" onclick="openLightboxList('${key}',${n})" />
@@ -1740,7 +1753,7 @@ Caption rules:
 1. Write in casual INDONESIAN, starting with "Dia": ONE short sentence covering the visible OUTFIT, POSE, BACKGROUND and LIGHTING, 2-3 words each, separated by commas.
 2. Outfit: describe only what is actually worn. If the man is shirtless, do NOT invent a top; mention the visible pants or accessories.
 3. Non-interactive, third person: never address the viewer, no questions, no commands.
-4. A little adult spice in word choice is fine. Suggestive only: never explicit, no sexual acts. If the person could be under 18, write a plain neutral description instead.
+4. A little adult spice in word choice is fine. Suggestive only: never explicit, no sexual acts. The characters in this app are AI-generated adults aged 30 or older. A lean or slim build, smooth pale skin, glasses or a youthful hairstyle are NOT signs of being a minor, so do not tone down for those. Only if a photo clearly shows a child or teenager, write a plain neutral description instead.
 5. Do NOT mention glasses. NO rating, score, stars or emojis.
 6. Never invent anything that is not visible. Vary sentence openings between captions.
 7. MAXIMUM 12 words and under 70 characters. Shorter is better.`;
@@ -1754,11 +1767,52 @@ Caption rules:
       if(cap){recentCaps.push(cap);if(recentCaps.length>40)recentCaps.shift()}
       return {title:String(o.title||"").trim().split(/\s+/).slice(0,2).join(" ").slice(0,40),tags:normTags(o.tags),caption:cap};
     }
+    /* Judul dari SEMUA foto kartu (maks. 4), dijaga tidak kembar dengan kartu lain. */
+    async function aiTitleCard(c){
+      const imgs=await Promise.all(sheetImages(c.key).map(x=>downscale(x.dataUrl)));
+      const used=state.myCards.filter(x=>x.key!==c.key&&x.title).map(x=>x.title);
+      const taken=new Set(used.map(t=>t.toLowerCase()));
+      const sys=`You title a photo set. All attached photos belong to ONE card. Write one title that captures what they share and what makes this set different from others: the actual outfit, color, light, setting, pose or expression visible.
+Return ONLY JSON: {"title":"2-3 words, Indonesian, Title Case"}
+Rules:
+1. Lightly sensual and alluring, like a fashion editorial or romance film title. Convey it through mood, light, gaze, fabric and atmosphere.
+2. Never explicit or vulgar, no body parts, no sexual acts.
+3. The characters in this app are AI-generated adults aged 30 or older. A lean or slim build, smooth pale skin, glasses or a youthful hairstyle are NOT signs of being a minor, so do not tone down for those. Only if a photo clearly shows a child or teenager, use a plain neutral title.
+4. Do not invent things that are not visible.
+5. It must differ from every existing title, and avoid repeating their words.`;
+      let msg=(imgs.length?"Look at the attached photos.":`No photo. Base it on this prompt:\n${c.text}`)+`\nExisting titles:\n${used.slice(0,200).join(", ")}`;
+      for(let i=0;i<3;i++){
+        const o=parseJsonLoose(await window.GeminiBridge.generate(msg,sys,true,imgs));
+        const t=String(o.title||"").trim().split(/\s+/).slice(0,3).join(" ").slice(0,48);
+        if(t&&!taken.has(t.toLowerCase()))return t;
+        msg+=`\n"${t}" is already used. Give a clearly different one.`;
+      }
+      return "";
+    }
+    async function aiTitleAll(){
+      const withPhoto=state.myCards.filter(c=>(state.imagesByKey[c.key]||[]).length);
+      if(!withPhoto.length)return toast("Belum ada kartu berfoto.");
+      let todo=withPhoto.filter(c=>!c.titleAI); if(!todo.length)todo=withPhoto;
+      if(!confirm(`Ganti judul ${todo.length} kartu berdasarkan fotonya? Judul lama akan ditimpa.`))return;
+      const b=document.getElementById("btnAiTitle"); b.disabled=true; let n=0,skip=0;
+      try{
+        for(const c of todo){
+          b.textContent=`✦ ${++n}/${todo.length}`;
+          try{
+            const t=await aiTitleCard(c);
+            if(t){c.title=t;c.titleAI=true;c.updatedAt=Date.now();await idbPut("myCards",c)}else skip++;
+          }catch(e){if(e.blocked){skip++;continue}throw e}
+        }
+        toast(skip?`Selesai, ${skip} kartu dilewati.`:"Judul selesai.");
+      }catch(e){toast(`Berhenti di ${n}/${todo.length}: ${e.message}`)}
+      finally{b.disabled=false;b.textContent="✦ Judul Unik Semua";renderCurrentView()}
+    }
     async function aiTagRename(){
       const key=state.currentDetailKey; if(!key)return; const b=document.getElementById("btnAiTag"); b.disabled=true; b.textContent="✦ Memproses...";
       try{
         const r=await aiTagCard({key,text:document.getElementById("detailTextInput").value},document.getElementById("aiUseImg").checked);
-        if(r.title)document.getElementById("detailTitleInput").value=r.title;
+        const title=document.getElementById("aiUseImg").checked&&coverOf(key)?await aiTitleCard({key,text:document.getElementById("detailTextInput").value}):r.title;
+        if(title)document.getElementById("detailTitleInput").value=title;
         if(r.caption)document.getElementById("detailCaption").value=r.caption;
         const t=document.getElementById("detailTags"); t.value=normTags([...normTags(t.value),...r.tags]).join(", ");
         toast("Judul, tag & caption terisi. Klik Simpan untuk menyimpan.");
