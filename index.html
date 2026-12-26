@@ -143,9 +143,9 @@
     .prompt-full-box{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word;max-height:200px;overflow-y:auto}
     .log-box{min-height:180px;max-height:40dvh;resize:vertical;font-family:var(--font-mono);font-size:12px}
 
-    /* GRID THUMBNAIL MODAL: FULL FRAME (TANPA HERO TERPISAH) */
+    /* GRID THUMBNAIL MODAL */
     .gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(115px,1fr));gap:8px}
-    .gallery-item{border-radius:12px;border:1px solid var(--border)}
+    .gallery-item{border-radius:12px;border:1px solid var(--border);position:relative}
     .gallery-item-actions{position:absolute;top:5px;right:5px;display:flex;gap:4px;opacity:0;transition:.15s;z-index:3}
     .gallery-item:hover .gallery-item-actions{opacity:1}
     @media (hover:none){.gallery-item-actions{opacity:1}}
@@ -167,6 +167,13 @@
     .lightbox.canfav .lb-fav{display:grid}
     .toast-wrap{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:150;pointer-events:none}
     .toast{background:var(--bg-card);border:1px solid var(--border-strong);color:var(--text);padding:6px 14px;border-radius:999px;font-size:12px;box-shadow:var(--shadow)}
+
+    /* SUGGEST MODAL CHIPS */
+    .kchip{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:999px;border:1px solid var(--border);background:var(--tint);font-size:12px}
+    .kchip.on{border-color:var(--accent);background:var(--accent-soft);color:var(--amber-t)}
+    .kchip.off{opacity:.6;border-style:dashed}
+    .kchip input[type=text]{background:transparent;border:none;color:var(--text);outline:none;font-size:12px}
+    .kchip button{background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:14px;padding:0 2px}
 
     /* ========================================================
        TEMA & FIX WARNA TAB AKTIF
@@ -191,7 +198,7 @@
     [data-theme="brutal"] .tab-btn.active span{color:#0c0e14 !important}
     [data-theme="brutal"] .card.mini{border:2px solid #000 !important;box-shadow:4px 4px 0 #000 !important;border-radius:4px !important;padding:5px}
 
-    /* Tema 5: Arsip Analog (GAYA PITA DAN MIRING POLAROID AKTIF) */
+    /* Tema 5: Arsip Analog (PITA DAN MIRING POLAROID AKTIF) */
     :root[data-theme="analog"]{--bg:#14110f;--bg-elev:#1c1815;--bg-card:#241e1a;--border:rgba(225,205,180,.12);--border-strong:rgba(225,205,180,.26);--text:#f4ede4;--text-muted:#b5a596;--text-dim:#847466;--accent:#d97736;--accent-soft:rgba(217,119,54,.2);--amber-t:#f6ad55;--topbar:#14110f}
     [data-theme="analog"] .tab-btn.active{background:var(--accent) !important;color:#ffffff !important;border-color:var(--accent) !important}
     [data-theme="analog"] .tab-btn.active span{color:#ffffff !important}
@@ -214,7 +221,6 @@
       box-shadow:0 14px 28px rgba(0,0,0,0.65) !important;
       z-index:5;
     }
-    /* Pita Washi Tape di atas polaroid */
     [data-theme="analog"] .card.mini::before{
       content:"";
       position:absolute;
@@ -335,7 +341,7 @@
     <section class="grid" id="promptGrid"></section>
   </main>
 
-  <!-- MODAL DETAIL KARTU (SEMUA FOTO JADI THUMBNAIL FULL FRAME BERSAMA-SAMA) -->
+  <!-- MODAL DETAIL KARTU -->
   <div class="modal-backdrop" id="detailModal">
     <div class="modal">
       <div class="modal-header">
@@ -358,7 +364,7 @@
             <span>GALERI FOTO (<span id="detailImgCount">0</span> foto)</span>
             <span style="color:var(--cyan)">Bisa Paste (Ctrl+V) langsung</span>
           </div>
-          <!-- Grid thumbnail foto bersama-sama full frame -->
+          <!-- Grid galeri lengkap dengan tombol download gambar (⬇) di setiap foto -->
           <div class="gallery-grid" id="detailGallery"></div>
           <div class="upload-dropzone" style="margin-top:10px;" onclick="document.getElementById('modalImgInput').click()">
             <strong>+ Upload Foto Baru</strong> (JPG, PNG, WebP)
@@ -412,6 +418,49 @@
       <div class="modal-footer">
         <button class="btn" onclick="closeModal('newCardModal')">Batal</button>
         <button class="btn btn-primary" onclick="createManualCard()">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL SARANKAN PROMPT (AI) -->
+  <div class="modal-backdrop" id="suggestModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>✦ Sarankan Prompt (Lock Wajah, Badan & Tag Detail)</h2>
+        <button class="btn btn-sm" onclick="closeModal('suggestModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="row-3">
+          <div class="field">
+            <label>Mode Reference</label>
+            <select id="suggestGenderMode" onchange="updateSuggestLockTemplate()">
+              <option value="male">Male Default (Exact Ref)</option>
+              <option value="fem">Feminine Softened</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Tema / Gaya</label>
+            <select id="suggestTheme"><option value="random">🎲 Acak bebas</option><option value="auto">Campuran Editorial & Moody</option></select>
+          </div>
+          <div class="field">
+            <label>Jumlah</label>
+            <select id="suggestCount"><option value="3">3 Prompt</option><option value="5">5 Prompt</option><option value="8">8 Prompt</option></select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Poin Prompt Aktif</label>
+          <div id="keepList" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+          <div style="display:flex;gap:6px;margin-top:6px;">
+            <input type="text" id="keepNew" style="flex:1;" placeholder="Tambah poin..." onkeydown="if(event.key==='Enter'){event.preventDefault();keepAdd()}" />
+            <button class="btn btn-sm btn-cyan" type="button" onclick="keepAdd()">+ Tambah</button>
+          </div>
+          <textarea id="suggestLockText" hidden></textarea>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="btn btn-primary" onclick="generatePromptSuggestions()">✦ Generate Saran Prompt</button>
+          <span id="suggestStatusText" style="font-size:12px;color:var(--text-muted);"></span>
+        </div>
+        <div id="suggestResults" style="display:flex;flex-direction:column;gap:10px;"></div>
       </div>
     </div>
   </div>
@@ -533,11 +582,70 @@
   <script>
     const MODEL_CHAIN=["gemini-3.5-flash-lite","gemini-3.1-flash-lite","gemini-2.5-flash-lite","gemini-2.5-flash"];
     const DEFAULT_REPO_FILES = ["prompts.backup-20261115-025719.txt", "prompts (1).txt"];
+    const LOCK_PRESETS = {
+      male: "Keep the face and identity exactly the same as the reference image, do not alter facial features. Thin wire metal glasses, exact same frame shape as the reference. Dark hair, clean middle part, shaved undercut sides. Lean ectomorph build, very low body fat, narrow waist, prominent collarbones, slim arms, no bulk, pale skin.",
+      fem: "Same face and identity as reference, facial features unchanged, softened into a feminine version. Thin wire metal glasses, exact same frame shape as the reference. Dark hair, shaved undercut sides. Lean feminine ectomorph build, very low body fat, narrow waist, prominent collarbones, slim arms, no bulk, pale skin."
+    };
 
     let state = {
       activeTab:"mine", myCards:[], refPrompts:[], imagesByKey:{}, metaByKey:{},
-      sourcesInfo:[], activeTag:"", currentDetailKey:null, currentRefKey:null, filteredMineKeys:[]
+      sourcesInfo:[], activeTag:"", currentDetailKey:null, currentRefKey:null, filteredMineKeys:[], suggestBasisPrompt:null
     };
+
+    /* === MODAL HANDLERS === */
+    const openModal=(id)=>document.getElementById(id).classList.add("open");
+    const closeModal=(id)=>document.getElementById(id).classList.remove("open");
+
+    function openNewCardModal(){
+      document.getElementById("newCardTitle").value="";
+      document.getElementById("newCardText").value="";
+      openModal("newCardModal");
+    }
+
+    let KEEP=[];
+    const curMode=()=>document.getElementById("suggestGenderMode")?.value||"male";
+    function loadKeep(mode){
+      try{const a=JSON.parse(localStorage.getItem("ps2_pts_"+mode)||"null");if(Array.isArray(a)&&a.length)return a}catch{}
+      return [...String(LOCK_PRESETS[mode]||LOCK_PRESETS.male).split(/[.,;]+/).map(t=>({t:t.trim(),on:true})).filter(x=>x.t)];
+    }
+    function updateSuggestLockTemplate(){
+      KEEP=loadKeep(curMode());
+      const listEl=document.getElementById("keepList");
+      if(!listEl) return;
+      listEl.innerHTML=KEEP.map((k,i)=>`<span class="kchip ${k.on?"on":"off"}"><input type="text" value="${escapeHtml(k.t)}" onchange="KEEP[${i}].t=this.value" /><button type="button" onclick="KEEP[${i}].on=!KEEP[${i}].on;updateSuggestLockTemplate()">×</button></span>`).join("");
+    }
+    function keepAdd(){
+      const el=document.getElementById("keepNew"); if(!el||!el.value.trim())return;
+      KEEP.push({t:el.value.trim(),on:true}); el.value=""; updateSuggestLockTemplate();
+    }
+    function openSuggestModal(basis){
+      state.suggestBasisPrompt=basis;
+      updateSuggestLockTemplate();
+      openModal("suggestModal");
+    }
+
+    async function generatePromptSuggestions(){
+      const st=document.getElementById("suggestStatusText"), resEl=document.getElementById("suggestResults");
+      const pts=KEEP.filter(k=>k.on&&k.t.trim()).map(k=>k.t.trim());
+      const count=parseInt(document.getElementById("suggestCount").value,10)||3;
+      const sys=`You are an expert editorial AI image prompt writer. Write ${count} prompts. Cover these points: ${JSON.stringify(pts)}. Return ONLY JSON: {"items":[{"title":"2 kata judul pose/latar","prompt":"full prompt"}]}.`;
+      st.textContent="Menghubungi Gemini..."; resEl.innerHTML="";
+      try{
+        const o=parseJsonLoose(await window.GeminiBridge.generate("Generate prompts.",sys,true));
+        const items=Array.isArray(o)?o:(o.items||[]);
+        window._lastSuggestions=items.map((it,i)=>({title:it.title||`Variasi ${i+1}`,prompt:it.prompt||""}));
+        resEl.innerHTML=window._lastSuggestions.map((s,i)=>`<div style="background:var(--bg);border:1px solid var(--border);padding:10px;border-radius:10px;display:flex;flex-direction:column;gap:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;"><strong>${escapeHtml(s.title)}</strong><button class="btn btn-sm btn-primary" onclick="saveSuggestedToMyCards(${i})">Simpan</button></div>
+          <div style="font-size:12px;">${escapeHtml(s.prompt)}</div></div>`).join("");
+        st.textContent="Selesai!";
+      }catch(err){st.textContent=`Gagal: ${err.message}`;}
+    }
+
+    async function saveSuggestedToMyCards(i){
+      const x=window._lastSuggestions?.[i]; if(!x)return;
+      await addCardToMyCollection({title:x.title,text:x.prompt,isAI:true});
+      toast("Saran prompt disimpan ke Kartu Saya!");
+    }
 
     /* === AES-256-GCM ENCRYPTION === */
     function uint8ToBase64(bytes){let b="",c=0x8000;for(let i=0;i<bytes.length;i+=c)b+=String.fromCharCode.apply(null,bytes.subarray(i,i+c));return btoa(b)}
@@ -596,7 +704,7 @@
       else{d.className="dot warn";p.textContent="🔒 Koofr Sync"}
     }
     function saveKoofrConfig(ex={}){const c={...getKoofrConfig(),...ex};localStorage.setItem("ps2_koofr_cfg",JSON.stringify(c));updateKoofrDot(c);return c}
-    function logKoofr(m){const el=document.getElementById("koofrLog");el.style.display="block";el.textContent=`[${new Date().toLocaleTimeString()}] ${m}\n`+el.textContent}
+    function logKoofr(m){const el=document.getElementById("koofrLog");if(el){el.style.display="block";el.textContent=`[${new Date().toLocaleTimeString()}] ${m}\n`+el.textContent}}
 
     function buildUrlForMode(path,cfg,mode){
       const full=cfg.url+path, p=cfg.proxy; if(!p)return full;
@@ -643,7 +751,6 @@
       }catch(e){logKoofr(`Error: ${e.message}`)}
     }
 
-    /* PUSH DENGAN LAPORAN JUMLAH KARTU & FOTO */
     async function pushToKoofr(){
       try{
         const cfg=saveKoofrConfig(); if(!cfg.encKey)throw new Error("Isi Kode Enkripsi dulu!");
@@ -674,7 +781,6 @@
       }catch(e){logKoofr(`Push gagal: ${e.message}`);toast(e.message)}
     }
 
-    /* PULL INSTAN (KARTU MUNCUL DETIK KE-1) + SINKRONISASI HAPUS LINTAS PERANGKAT */
     async function pullFromKoofr(){
       try{
         const cfg=saveKoofrConfig(); if(!cfg.encKey)throw new Error("Isi Kode Enkripsi dulu!");
@@ -683,7 +789,6 @@
         if(!mr.ok)throw new Error(`Manifest tidak ada (HTTP ${mr.status})`);
         const man=await decryptJsonPayload(await mr.text(),cfg.encKey);
 
-        // 1. Sinkronisasi Hapus Kartu: Hapus kartu lokal jika sudah dihapus di device lain
         const serverCardKeys=new Set((man.myCards||[]).map(c=>c.key));
         const localCards=await idbGetAll("myCards");
         for(const lc of localCards){
@@ -692,18 +797,15 @@
         for(const c of (man.myCards||[]))await idbPut("myCards",c);
         for(const m of (man.metas||[]))await idbPut("meta",m);
 
-        // 2. Sinkronisasi Hapus Foto: Hapus foto lokal jika sudah dihapus di device lain
         const serverImgIds=new Set(man.imageIds||[]);
         const localImgs=await idbGetAll("images");
         for(const li of localImgs){
           if(!serverImgIds.has(li.id)) await idbDelete("images",li.id);
         }
 
-        // TAMPILKAN KARTU DI LAYAR SEKETIKA DALAM 1 DETIK (Tanpa tunggu foto)
         await refreshAll();
         toast(`${(man.myCards||[]).length} kartu dimuat! Mengunduh foto baru...`);
 
-        // 3. Unduh foto-foto baru yang belum ada secara lokal
         const currentLoc=new Set((await idbGetAll("images")).map(x=>x.id)); let dl=0;
         for(const id of (man.imageIds||[])){
           if(currentLoc.has(id))continue;
@@ -717,14 +819,12 @@
           }
         }
 
-        // Refresh thumbnail setelah foto lengkap
         await refreshAll();
         logKoofr(`SELESAI Pull! ${(man.myCards||[]).length} kartu, ${dl} foto baru.`);
         toast(`Pull selesai! ${dl} foto baru disinkronkan.`);
       }catch(e){logKoofr(`Pull gagal: ${e.message}`);toast(e.message)}
     }
 
-    /* FITUR CEK & HAPUS FOTO TAK TERPAKAI DI KOOFR (ORPHAN CLEANER) */
     const orphanChecks=()=>[...document.querySelectorAll("#orphanGrid input[type=checkbox]")];
     function orphanCount(){
       const n=orphanChecks().filter(x=>x.checked).length, b=document.getElementById("btnOrphanDel");
@@ -745,7 +845,7 @@
         if(!mr.ok)throw new Error(`Manifest tidak terbaca (HTTP ${mr.status}). Push dulu.`);
         const man=await decryptJsonPayload(await mr.text(),cfg.encKey);
         const lr=await davFetch(`${cfg.folder}/images/`,{method:"PROPFIND",headers:{"Depth":"1"}});
-        if(lr.status!==207&&!lr.ok)throw new Error(`Tidak bisa membaca daftar file (HTTP ${lr.status}). Pastikan Worker proxy mendukung PROPFIND.`);
+        if(lr.status!==207&&!lr.ok)throw new Error(`Tidak bisa membaca daftar file (HTTP ${lr.status}).`);
         const xml=new DOMParser().parseFromString(await lr.text(),"application/xml");
         const names=[...xml.getElementsByTagNameNS("DAV:","href")].map(h=>decodeURIComponent(h.textContent.replace(/\/+$/,"").split("/").pop()));
         const orphans=names.filter(n=>/^\d+_[a-z0-9]+\.enc$/.test(n)&&!keep.has(n.slice(0,-4)));
@@ -1027,25 +1127,6 @@ Strictly 2 words only. Avoid repeating existing titles.`;
       toast(`${files.length} foto ditambahkan.`);
     }
 
-    function readAndMaybeCompressImage(file){
-      return new Promise((res,rej)=>{
-        const r=new FileReader(); r.onerror=rej;
-        r.onload=()=>{
-          const img=new Image(); img.onerror=()=>res({dataUrl:r.result,size:file.size});
-          img.onload=()=>{
-            const max=1600; let {width:w,height:h}=img;
-            if(w>max||h>max){const q=Math.min(max/w,max/h);w=Math.round(w*q);h=Math.round(h*q)}
-            const c=document.createElement("canvas"); c.width=w; c.height=h;
-            c.getContext("2d").drawImage(img,0,0,w,h);
-            const out=c.toDataURL("image/webp",0.85);
-            res({dataUrl:out,size:Math.round(out.length*0.75),w,h});
-          };
-          img.src=r.result;
-        };
-        r.readAsDataURL(file);
-      });
-    }
-
     async function deleteImage(key,id){
       await idbDelete("images",id);
       if(state.imagesByKey[key])state.imagesByKey[key]=state.imagesByKey[key].filter(x=>x.id!==id);
@@ -1161,7 +1242,7 @@ Strictly 2 words only. Avoid repeating existing titles.`;
       document.getElementById("storageStats").textContent=`${all.length} foto tersimpan`;
     }
 
-    /* === ACTIONS & DETAIL GALERI FULL FRAME BERSAMA-SAMA === */
+    /* === ACTIONS & DETAIL GALERI (DENGAN TOMBOL DOWNLOAD ⬇) === */
     function openDetail(key){
       const c=state.myCards.find(x=>x.key===key); if(!c)return;
       state.currentDetailKey=key;
@@ -1175,7 +1256,6 @@ Strictly 2 words only. Avoid repeating existing titles.`;
       openModal("detailModal");
     }
 
-    /* Semua foto ditampilkan bersama-sama dalam satu grid galeri thumbnail full frame (landscape otomatis rotasi) */
     function renderDetailGallery(key){
       const imgs=state.imagesByKey[key]||[], cv=coverOf(key), w=document.getElementById("detailGallery"), fav=favSet(key);
       document.getElementById("detailImgCount").textContent=imgs.length;
@@ -1186,6 +1266,7 @@ Strictly 2 words only. Avoid repeating existing titles.`;
         <div class="gallery-item-actions">
           <button class="gallery-btn ${fav.has(img.id)?"on":""}" onclick="toggleImgFav('${key}','${img.id}')" title="Favorit">♥</button>
           <button class="gallery-btn ${img===cv?"on":""}" onclick="setCover('${key}','${img.id}')" title="Jadikan Sampul">★</button>
+          <a class="gallery-btn" href="${img.dataUrl}" download="${escapeHtml(img.name)}" title="Unduh foto">⬇</a>
           <button class="gallery-btn del" onclick="deleteImage('${key}','${img.id}')" title="Hapus">✕</button>
         </div></div>`).join("");
     }
@@ -1289,8 +1370,6 @@ Strictly 2 words only. Avoid repeating existing titles.`;
     function downscale(url,max=768){return new Promise(res=>{const i=new Image();i.onload=()=>{const r=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*r);c.height=Math.round(i.height*r);c.getContext("2d").drawImage(i,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.8))};i.onerror=()=>res(url);i.src=url})}
     function downloadBlob(b,name){const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;a.click()}
     function toast(m){const w=document.getElementById("toastWrap"),e=document.createElement("div");e.className="toast";e.textContent=m;w.appendChild(e);setTimeout(()=>e.remove(),2200)}
-    const openModal=id=>document.getElementById(id).classList.add("open");
-    const closeModal=id=>document.getElementById(id).classList.remove("open");
     function openLightboxSingle(url){const lb=document.getElementById("lightbox");document.getElementById("lightboxImg").src=url;lb.classList.remove("multi");lb.classList.add("open")}
 
     /* === GEMINI ENGINE DENGAN KEAMANAN BLOCK_NONE & FALLBACK === */
