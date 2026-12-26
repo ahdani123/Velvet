@@ -426,7 +426,6 @@
         </div>
       </div>
       <div class="modal-body">
-        <div class="detail-hero" id="detailHero"></div>
         <div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
             <span style="font-size:12px;font-weight:600;color:var(--text-muted);">GALERI FOTO (<span id="detailImgCount">0</span> · bisa 4 atau lebih)</span>
@@ -439,7 +438,7 @@
           </div>
         </div>
         <div class="field"><label>Judul / Konsep</label><input type="text" id="detailTitleInput" /></div>
-        <div class="field"><label>Caption (outfit, pose, latar, cahaya)</label><input type="text" id="detailCaption" maxlength="200" placeholder="Dia bersandar, kemeja putih terbuka, cahaya siang lembut." /></div>
+        <div class="field"><label>Caption (outfit, pose, latar, cahaya)</label><input type="text" id="detailCaption" maxlength="200" placeholder="Tatapan tenang di balik kemeja putih, cahaya sore lembut." /></div>
         <div class="field"><label>Teks Prompt</label><textarea id="detailTextInput" rows="5"></textarea></div>
         <div class="field"><label>Tag (pisahkan dengan koma)</label>
           <div style="display:flex;gap:7px;flex-wrap:wrap;"><input type="text" id="detailTags" style="flex:1;min-width:180px;" placeholder="studio, sheer, 85mm" /><button class="btn btn-sm btn-purple" id="btnAiTag" onclick="aiTagRename()">✦ Tag &amp; Rename AI</button></div>
@@ -1097,7 +1096,6 @@
     function renderDetailGallery(key){
       const imgs=state.imagesByKey[key]||[], cv=coverOf(key), w=document.getElementById("detailGallery"), fav=favSet(key);
       document.getElementById("detailImgCount").textContent=imgs.length;
-      document.getElementById("detailHero").innerHTML=cv?`<img src="${cv.dataUrl}" alt="" onclick="openLightboxList('${key}',${imgs.indexOf(cv)})" />`:"";
       if(!imgs.length){w.innerHTML=`<div style="grid-column:1/-1;color:var(--text-dim);font-size:12.5px;">Belum ada foto.</div>`;return}
       w.innerHTML=imgs.map((img,n)=>`<div class="gallery-item">
         <img src="${img.dataUrl}" alt="${escapeHtml(img.name)}" onclick="openLightboxList('${key}',${n})" />
@@ -1749,27 +1747,27 @@ RULES:
       if(recentCaps.length)note+=`${note?"\n":""}Recently written captions. Do NOT reuse their wording or phrasing:\n- ${recentCaps.slice(-20).join("\n- ")}`;
       return note;
     }
-    async function aiTagCard(c,useImg){
+    async function aiTagCard(c,useImg,title){
       const cv=useImg?coverOf(c.key):null;
       const sys=`You name, tag, and write short descriptive captions for photos. When an image is attached, treat it as the PRIMARY source: base the title, tags, and caption strictly on what is actually visible (outfit, fabric, colors, glasses, hair, pose, expression, lighting, props, setting, framing). If the text prompt conflicts with the image, trust the image. Without an image, rely on the prompt.
 
 Return ONLY valid JSON:
-{"title":"exactly 2 Indonesian words, see Title rule","tags":["5-8 lowercase English tags covering style, outfit, lighting, lens, pose, mood"],"caption":"1 very short Indonesian description starting with Dia, under 70 characters."}
+{"title":"exactly 2 Indonesian words, see Title rule","tags":["5-8 lowercase English tags covering style, outfit, lighting, lens, pose, mood"],"caption":"1 short sensual Indonesian sentence extending the title, under 70 characters."}
 
-Title rule: Judul TEPAT 2 kata, Bahasa Indonesia, Title Case. Utamakan profesi orang dewasa yang cocok dengan outfit dan setting (mis. Barista, Arsitek, Dokter); kata kedua boleh nuansa etnis (Jepang, Korea, Latin), gaya anime, outfit, atau setting yang memang terlihat. Jangan memakai kata pelajar, siswa, atau sekolah.
+Title rule: Judul TEPAT 2 kata, Bahasa Indonesia, Title Case. Kata pertama WAJIB nama profesi orang dewasa yang disimpulkan dari outfit, properti, dan setting (mis. jas putih = Dokter, apron = Barista, kemeja dan meja gambar = Arsitek); bila petunjuknya lemah, pilih profesi yang paling masuk akal. Kata kedua boleh nuansa etnis (Jepang, Korea, Latin), gaya anime, outfit, atau setting yang memang terlihat. Jangan memakai kata pelajar, siswa, atau sekolah.
 
 Caption rules:
-1. Write in casual INDONESIAN, starting with "Dia": ONE short sentence covering the visible OUTFIT, POSE, BACKGROUND and LIGHTING, 2-3 words each, separated by commas.
-2. Outfit: describe only what is actually worn. If the man is shirtless, do NOT invent a top; mention the visible pants or accessories.
-3. Non-interactive, third person: never address the viewer, no questions, no commands.
-4. A little adult spice in word choice is fine. Suggestive only: never explicit, no sexual acts. Describe adults only. If anyone could look under 18, write a plain neutral description with no sensual wording.
-5. Do NOT mention glasses. NO rating, score, stars or emojis.
-6. Never invent anything that is not visible. Vary sentence openings between captions.
-7. MAXIMUM 12 words and under 70 characters. Shorter is better.`;
+1. Casual INDONESIAN, ONE sentence that continues the mood of the given title (use your own title if none is given). Do not repeat the title words.
+2. Never start with "Dia" and do not use "Dia" at all.
+3. Sensual and suggestive through gaze, fabric, light, pose and atmosphere. Never explicit, no sexual acts, no genitals.
+4. Adults only. If anyone could look under 18, write a plain neutral sentence.
+5. Only describe what fits the photo. No questions, no emojis, no scores.
+6. MAXIMUM 12 words and under 70 characters.`;
       const imgs=cv?[await downscale(cv.dataUrl)]:[];
       const base=cv?`Look at the attached photo first. Hint prompt (may be inaccurate):\n${c.text}`:`Prompt:\n${c.text}`;
+      const head=title?`Title: ${title}\n`:"";
       const vn=varietyNote();
-      const run=async()=>parseJsonLoose(await window.GeminiBridge.generate(vn?base+"\n\n"+vn:base,sys,true,imgs));
+      const run=async()=>parseJsonLoose(await window.GeminiBridge.generate(head+(vn?base+"\n\n"+vn:base),sys,true,imgs));
       let o=await run();
       if(String(o.caption||"").trim()&&recentCaps.some(r=>capSimilar(o.caption,r)>=0.6)){try{const o2=await run();if(String(o2.caption||"").trim())o=o2}catch(e){}}
       const cap=String(o.caption||"").trim().slice(0,200);
@@ -1784,12 +1782,12 @@ Caption rules:
       const sys=`You title a photo set. All attached photos belong to ONE card. Write one title that captures what they share and what makes this set different from others: the actual outfit, color, light, setting, pose or expression visible.
 Return ONLY JSON: {"title":"2 words"}
 Rules:
-1. Judul TEPAT 2 kata, Bahasa Indonesia, Title Case. Utamakan profesi orang dewasa yang cocok dengan outfit dan setting (mis. Barista, Arsitek, Dokter); kata kedua boleh nuansa etnis (Jepang, Korea, Latin), gaya anime, outfit, atau setting yang memang terlihat. Jangan memakai kata pelajar, siswa, atau sekolah.
+1. Judul TEPAT 2 kata, Bahasa Indonesia, Title Case. Kata pertama WAJIB nama profesi orang dewasa yang disimpulkan dari outfit, properti, dan setting (mis. jas putih = Dokter, apron = Barista, kemeja dan meja gambar = Arsitek); bila petunjuknya lemah, pilih profesi yang paling masuk akal. Kata kedua boleh nuansa etnis (Jepang, Korea, Latin), gaya anime, outfit, atau setting yang memang terlihat. Jangan memakai kata pelajar, siswa, atau sekolah.
 2. Never sensual, explicit or vulgar in the title.
 3. If anyone could look under 18, use a plain neutral title about the setting only.
-4. Do not invent things that are not visible.
+4. The profession is inferred and allowed; do not invent visual details.
 5. It must differ from every existing title, and avoid repeating their exact word pairs.`;
-      let msg=(imgs.length?"Look at the attached photos.":`No photo. Base it on this prompt:\n${c.text}`)+`\nExisting titles:\n${used.slice(0,200).join(", ")}`;
+      let msg=(imgs.length?"Look at the attached photos.":`No photo. Base it on this prompt:\n${c.text}`)+`\nTags: ${(c.tags||[]).join(", ")}`+`\nExisting titles:\n${used.slice(0,200).join(", ")}`;
       for(let i=0;i<3;i++){
         const o=parseJsonLoose(await window.GeminiBridge.generate(msg,sys,true,imgs));
         const t=String(o.title||"").trim().split(/\s+/).slice(0,2).join(" ").slice(0,48);
@@ -1801,7 +1799,7 @@ Rules:
     async function aiTitleAll(){
       const withPhoto=state.myCards.filter(c=>(state.imagesByKey[c.key]||[]).length);
       if(!withPhoto.length)return toast("Belum ada kartu berfoto.");
-      let todo=withPhoto.filter(c=>!c.titleAI); if(!todo.length)todo=withPhoto;
+      const todo=withPhoto;
       if(!confirm(`Ganti judul ${todo.length} kartu berdasarkan fotonya? Judul lama akan ditimpa.`))return;
       const b=document.getElementById("btnAiTitle"); b.disabled=true; let n=0,skip=0;
       try{
@@ -1819,8 +1817,9 @@ Rules:
     async function aiTagRename(){
       const key=state.currentDetailKey; if(!key)return; const b=document.getElementById("btnAiTag"); b.disabled=true; b.textContent="✦ Memproses...";
       try{
-        const r=await aiTagCard({key,text:document.getElementById("detailTextInput").value},document.getElementById("aiUseImg").checked);
-        const title=await aiTitleCard({key,text:document.getElementById("detailTextInput").value});
+        const text=document.getElementById("detailTextInput").value;
+        const title=await aiTitleCard({key,text,tags:normTags(document.getElementById("detailTags").value)});
+        const r=await aiTagCard({key,text},document.getElementById("aiUseImg").checked,title||document.getElementById("detailTitleInput").value);
         if(title)document.getElementById("detailTitleInput").value=title;
         if(r.caption)document.getElementById("detailCaption").value=r.caption;
         const t=document.getElementById("detailTags"); t.value=normTags([...normTags(t.value),...r.tags]).join(", ");
@@ -1833,8 +1832,8 @@ Rules:
       const b=document.getElementById("btnAiAll"); b.disabled=true; let n=0;
       try{
         for(const c of todo){
-          b.textContent=`✦ ${++n}/${todo.length}`; const r=await aiTagCard(c,true); if(!(c.tags||[]).length)c.tags=r.tags; if(!c.caption)c.caption=r.caption;
-          if(/^(CARD-\d+|Kartu Manual|Ref #.*)?$/.test(c.title||"")){const t=await aiTitleCard(c);if(t){c.title=t;c.titleAI=true}}
+          b.textContent=`✦ ${++n}/${todo.length}`; if(/^(CARD-\d+|Kartu Manual|Ref #.*)?$/.test(c.title||"")){const t=await aiTitleCard(c);if(t){c.title=t;c.titleAI=true}}
+          const r=await aiTagCard(c,true,c.title); if(!(c.tags||[]).length)c.tags=r.tags; if(!c.caption)c.caption=r.caption;
           c.updatedAt=Date.now(); await idbPut("myCards",c);
         }
         toast("AI Tag selesai.");
@@ -1850,7 +1849,7 @@ Rules:
         for(const c of all){
           b.textContent=`✦ ${++n}/${all.length}`;
           try{
-            const r=await aiTagCard(c,true);
+            const r=await aiTagCard(c,true,c.title);
             if(r.caption){c.caption=r.caption;c.updatedAt=Date.now();await idbPut("myCards",c)}
           }catch(e){if(e.blocked){skipped++;continue}throw e}
         }
