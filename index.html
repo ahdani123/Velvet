@@ -364,7 +364,6 @@
             <span>GALERI FOTO (<span id="detailImgCount">0</span> foto)</span>
             <span style="color:var(--cyan)">Bisa Paste (Ctrl+V) langsung</span>
           </div>
-          <!-- Grid galeri lengkap dengan tombol download gambar (⬇) di setiap foto -->
           <div class="gallery-grid" id="detailGallery"></div>
           <div class="upload-dropzone" style="margin-top:10px;" onclick="document.getElementById('modalImgInput').click()">
             <strong>+ Upload Foto Baru</strong> (JPG, PNG, WebP)
@@ -541,10 +540,9 @@
         <div class="field">
           <label>Model ID (Fallback Otomatis)</label>
           <select id="geminiModelSelect">
-            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (default)</option>
-            <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option>
-            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
-            <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+            <option value="gemini-2.5-flash">gemini-2.5-flash (default)</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+            <option value="gemini-1.5-flash">gemini-1.5-flash</option>
           </select>
         </div>
         <div style="display:flex;gap:6px;">
@@ -580,7 +578,7 @@
   <div class="toast-wrap" id="toastWrap"></div>
 
   <script>
-    const MODEL_CHAIN=["gemini-3.5-flash-lite","gemini-3.1-flash-lite","gemini-2.5-flash-lite","gemini-2.5-flash"];
+    const MODEL_CHAIN=["gemini-2.5-flash","gemini-3.5-flash-lite","gemini-1.5-flash"];
     const DEFAULT_REPO_FILES = ["prompts.backup-20261115-025719.txt", "prompts (1).txt"];
     const LOCK_PRESETS = {
       male: "Keep the face and identity exactly the same as the reference image, do not alter facial features. Thin wire metal glasses, exact same frame shape as the reference. Dark hair, clean middle part, shaved undercut sides. Lean ectomorph build, very low body fat, narrow waist, prominent collarbones, slim arms, no bulk, pale skin.",
@@ -1076,7 +1074,7 @@ Strictly 2 words only. Avoid repeating existing titles.`;
       finally{b.disabled=false;b.textContent="✦ Caption Ulang";renderCurrentView()}
     }
 
-    /* === INDEXEDDB & MEDIA === */
+    /* === INDEXEDDB & MEDIA (FOTO UTUH 100% ASLI TANPA KOMPRESI) === */
     let db=null;
     function openDB(){
       return new Promise((res,rej)=>{
@@ -1125,6 +1123,18 @@ Strictly 2 words only. Avoid repeating existing titles.`;
       updateCounters(); renderCurrentView();
       if(state.currentDetailKey===key)renderDetailGallery(key);
       toast(`${files.length} foto ditambahkan.`);
+    }
+
+    function readAndMaybeCompressImage(file){
+      return new Promise((res,rej)=>{
+        const r=new FileReader(); r.onerror=rej;
+        r.onload=()=>{
+          const img=new Image(); img.onerror=()=>res({dataUrl:r.result,size:file.size});
+          img.onload=()=>res({dataUrl:r.result,size:file.size,w:img.width,h:img.height});
+          img.src=r.result;
+        };
+        r.readAsDataURL(file);
+      });
     }
 
     async function deleteImage(key,id){
