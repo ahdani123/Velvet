@@ -191,7 +191,7 @@
     [data-theme="brutal"] .tab-btn.active span{color:#0c0e14 !important}
     [data-theme="brutal"] .card.mini{border:2px solid #000 !important;box-shadow:4px 4px 0 #000 !important;border-radius:4px !important;padding:5px}
 
-    /* Tema 5: Arsip Analog (GAYA PITA DAN MIRING POLAROID KEMBALI AKTIF) */
+    /* Tema 5: Arsip Analog (GAYA PITA DAN MIRING POLAROID AKTIF) */
     :root[data-theme="analog"]{--bg:#14110f;--bg-elev:#1c1815;--bg-card:#241e1a;--border:rgba(225,205,180,.12);--border-strong:rgba(225,205,180,.26);--text:#f4ede4;--text-muted:#b5a596;--text-dim:#847466;--accent:#d97736;--accent-soft:rgba(217,119,54,.2);--amber-t:#f6ad55;--topbar:#14110f}
     [data-theme="analog"] .tab-btn.active{background:var(--accent) !important;color:#ffffff !important;border-color:var(--accent) !important}
     [data-theme="analog"] .tab-btn.active span{color:#ffffff !important}
@@ -264,7 +264,7 @@
         </select>
         <button class="pill magic" onclick="openSuggestModal(null)">✦<span class="lbl"> Saran AI</span></button>
         <button class="pill" onclick="openNewCardModal()">+<span class="lbl"> Manual</span></button>
-        <button class="pill" onclick="openModal('koofrModal')"><span class="dot warn" id="dotKoofr"></span><span id="pillKoofr">🔒 Koofr</span></button>
+        <button class="pill" onclick="openModal('koofrModal')"><span class="dot warn" id="dotKoofr"></span><span id="pillKoofr">🔒 Koofr Sync</span></button>
         <button class="pill" onclick="openModal('geminiModal')"><span class="dot" id="dotGemini"></span><span id="pillGemini">Gemini</span></button>
       </div>
     </div>
@@ -416,27 +416,69 @@
     </div>
   </div>
 
-  <!-- MODAL KOOFR -->
+  <!-- MODAL KOOFR SYNC LENGKAP -->
   <div class="modal-backdrop" id="koofrModal">
     <div class="modal sm">
       <div class="modal-header"><h2>🔒 Koofr Sync (AES-256-GCM)</h2><button class="btn btn-sm" onclick="closeModal('koofrModal')">✕</button></div>
       <div class="modal-body">
-        <div class="field"><label>🔑 Kode Enkripsi (Passphrase)</label><input type="password" id="koofrEncKey" /></div>
+        <div class="field">
+          <label>🔑 Kode Enkripsi (Passphrase Rahasia)</label>
+          <div style="display:flex;gap:6px;">
+            <input type="password" id="koofrEncKey" placeholder="Kunci enkripsi..." style="flex:1;" />
+            <button class="btn btn-sm" type="button" onclick="togglePassVis('koofrEncKey')">👁</button>
+          </div>
+        </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <div class="field"><label>Folder</label><input type="text" id="koofrFolder" value="/PromptStudio" /></div>
-          <div class="field"><label>Cloudflare Worker Proxy</label><input type="url" id="koofrProxy" /></div>
+          <div class="field"><label>Folder Koofr</label><input type="text" id="koofrFolder" value="/PromptStudio" /></div>
+          <div class="field"><label>Cloudflare Worker Proxy</label><input type="url" id="koofrProxy" placeholder="https://worker.kamu.workers.dev" /></div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
           <div class="field"><label>Email Koofr</label><input type="email" id="koofrEmail" /></div>
           <div class="field"><label>App Password Koofr</label><input type="password" id="koofrPass" /></div>
         </div>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-muted);cursor:pointer;">
+          <input type="checkbox" id="koofrForceOverwrite" style="width:auto;" /> Upload ulang semua foto (jika ganti Kode Enkripsi)
+        </label>
+        <details style="font-size:12px;color:var(--text-dim);">
+          <summary style="cursor:pointer;">WebDAV URL (Bawaan Koofr)</summary>
+          <div class="field" style="margin-top:4px;"><input type="text" id="koofrUrl" value="https://app.koofr.net/dav/Koofr" /></div>
+        </details>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button class="btn btn-sm" onclick="saveKoofrConfig();toast('Tersimpan.');">💾 Simpan</button>
+          <button class="btn btn-sm" onclick="saveKoofrConfig();toast('Pengaturan Koofr tersimpan.');">💾 Simpan</button>
           <button class="btn btn-sm" onclick="testKoofrConnection()">🔌 Test</button>
           <button class="btn btn-sm btn-primary" onclick="pushToKoofr()">🔒⬆ Push</button>
           <button class="btn btn-sm btn-cyan" onclick="pullFromKoofr()">🔓⬇ Pull</button>
+          <button class="btn btn-sm" id="btnCleanKoofr" onclick="cleanKoofrOrphans()" style="color:var(--red);">🧹 Cek Foto Tak Terpakai</button>
         </div>
         <div id="koofrLog" class="prompt-full-box log-box" style="display:none;"></div>
+        <hr style="border:none;border-top:1px solid var(--border);width:100%;margin:4px 0;" />
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+          <span style="font-size:12px;font-weight:600;">Backup Terenkripsi Offline:</span>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-sm" onclick="exportEncryptedBackup()">📦 Export .enc.json</button>
+            <input type="file" id="importVaultInput" accept=".json,.enc" hidden />
+            <button class="btn btn-sm" onclick="document.getElementById('importVaultInput').click()">📥 Import</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CEK & HAPUS FOTO TAK TERPAKAI (ORPHAN CLEANER) -->
+  <div class="modal-backdrop" id="orphanModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>🧹 Foto Tak Terpakai di Koofr</h2>
+        <button class="btn btn-sm" onclick="closeModal('orphanModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="orphanInfo" style="background:var(--accent-soft);border:1px solid var(--accent);padding:10px 12px;border-radius:8px;font-size:12px;color:var(--amber-t);line-height:1.5;"></div>
+        <div class="gallery-grid" id="orphanGrid"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-sm" onclick="closeModal('orphanModal')">Batal</button>
+        <button class="btn btn-sm" onclick="orphanSelectAll()">Pilih / Lepas Semua</button>
+        <button class="btn btn-sm btn-primary" id="btnOrphanDel" onclick="deleteOrphans()" disabled>Hapus Terpilih (0)</button>
       </div>
     </div>
   </div>
@@ -496,6 +538,234 @@
       activeTab:"mine", myCards:[], refPrompts:[], imagesByKey:{}, metaByKey:{},
       sourcesInfo:[], activeTag:"", currentDetailKey:null, currentRefKey:null, filteredMineKeys:[]
     };
+
+    /* === AES-256-GCM ENCRYPTION === */
+    function uint8ToBase64(bytes){let b="",c=0x8000;for(let i=0;i<bytes.length;i+=c)b+=String.fromCharCode.apply(null,bytes.subarray(i,i+c));return btoa(b)}
+    function base64ToUint8(b64){const b=atob(b64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+    async function deriveAesKey(pass,salt){
+      const bk=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]);
+      return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:150000,hash:"SHA-256"},bk,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+    }
+    async function encryptJsonPayload(obj,pass){
+      if(!pass)throw new Error("Isi Kode Enkripsi terlebih dahulu!");
+      const salt=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12));
+      const key=await deriveAesKey(pass,salt);
+      const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify(obj)));
+      return JSON.stringify({v:1,alg:"AES-256-GCM",salt:uint8ToBase64(salt),iv:uint8ToBase64(iv),ct:uint8ToBase64(new Uint8Array(ct))});
+    }
+    async function decryptJsonPayload(raw,pass){
+      if(!pass)throw new Error("Masukkan Kode Enkripsi!");
+      const env=JSON.parse(raw);
+      if(!env?.ct||!env?.iv||!env?.salt)throw new Error("Format file enkripsi tidak valid.");
+      const key=await deriveAesKey(pass,base64ToUint8(env.salt));
+      try{
+        const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:base64ToUint8(env.iv)},key,base64ToUint8(env.ct));
+        return JSON.parse(new TextDecoder().decode(pt));
+      }catch{throw new Error("Kode Enkripsi salah atau file rusak!");}
+    }
+    function togglePassVis(id){const el=document.getElementById(id);el.type=el.type==="password"?"text":"password"}
+
+    /* === KOOFR WEBDAV & SINKRONISASI LENGKAP === */
+    function loadKoofrConfigUI(){
+      const cfg=JSON.parse(localStorage.getItem("ps2_koofr_cfg")||"{}");
+      if(cfg.url)document.getElementById("koofrUrl").value=cfg.url;
+      document.getElementById("koofrFolder").value=cfg.folder||"/PromptStudio";
+      if(cfg.email)document.getElementById("koofrEmail").value=cfg.email;
+      if(cfg.pass)document.getElementById("koofrPass").value=cfg.pass;
+      if(cfg.proxy)document.getElementById("koofrProxy").value=cfg.proxy;
+      if(cfg.encKey)document.getElementById("koofrEncKey").value=cfg.encKey;
+      updateKoofrDot(cfg);
+    }
+    function getKoofrConfig(){
+      const s=JSON.parse(localStorage.getItem("ps2_koofr_cfg")||"{}");
+      return {
+        url:document.getElementById("koofrUrl").value.trim().replace(/\/+$/,""),
+        folder:"/"+(document.getElementById("koofrFolder").value.trim()||"PromptStudio").replace(/^\/+|\/+$/g,""),
+        email:document.getElementById("koofrEmail").value.trim(),
+        pass:document.getElementById("koofrPass").value,
+        proxy:document.getElementById("koofrProxy").value.trim(),
+        encKey:document.getElementById("koofrEncKey").value,
+        detectedMode:s.detectedMode||null, detectedForProxy:s.detectedForProxy||""
+      };
+    }
+    function updateKoofrDot(cfg){
+      const d=document.getElementById("dotKoofr"), p=document.getElementById("pillKoofr");
+      if(!d||!p) return;
+      if(cfg.email&&cfg.pass&&cfg.proxy&&cfg.encKey){d.className="dot ok";p.textContent="🔒 Koofr Ready"}
+      else if(cfg.email&&cfg.pass&&cfg.proxy){d.className="dot warn";p.textContent="🔑 Isi Enkripsi"}
+      else{d.className="dot warn";p.textContent="🔒 Koofr Sync"}
+    }
+    function saveKoofrConfig(ex={}){const c={...getKoofrConfig(),...ex};localStorage.setItem("ps2_koofr_cfg",JSON.stringify(c));updateKoofrDot(c);return c}
+    function logKoofr(m){const el=document.getElementById("koofrLog");el.style.display="block";el.textContent=`[${new Date().toLocaleTimeString()}] ${m}\n`+el.textContent}
+
+    function buildUrlForMode(path,cfg,mode){
+      const full=cfg.url+path, p=cfg.proxy; if(!p)return full;
+      if(p.includes("=")&&(p.endsWith("=")||p.includes("?url=")))return p+encodeURIComponent(full);
+      const cp=p.replace(/\/+$/,"");
+      if(mode==="direct-root")return cp+path;
+      if(mode==="direct-dav")return cp+new URL(cfg.url).pathname.replace(/\/+$/,"")+path;
+      if(mode==="query")return cp+"/?url="+encodeURIComponent(full);
+      if(mode==="path")return cp+"/"+full;
+      return cp+path;
+    }
+    async function autoDetectWorkerMode(cfg){
+      if(!cfg.proxy)return "none"; if(cfg.proxy.includes("="))return "explicit-query";
+      if(cfg.detectedMode&&cfg.detectedForProxy===cfg.proxy)return cfg.detectedMode;
+      const auth="Basic "+btoa(unescape(encodeURIComponent(`${cfg.email}:${cfg.pass}`)));
+      for(const mode of ["direct-root","direct-dav","query","path"]){
+        try{
+          const res=await fetch(buildUrlForMode("/",cfg,mode),{method:"PROPFIND",headers:{"Authorization":auth,"Depth":"0"}});
+          if(res.status===207||res.status===200){saveKoofrConfig({detectedMode:mode,detectedForProxy:cfg.proxy});return mode}
+          if(res.status===401)throw new Error("Auth gagal (401): cek Email/App Password.");
+          if(res.status===405||res.status===501){
+            const gr=await fetch(buildUrlForMode(`${cfg.folder}/vault-manifest.enc`,cfg,mode),{method:"GET",headers:{"Authorization":auth}});
+            if(gr.ok||gr.status===404){saveKoofrConfig({detectedMode:mode,detectedForProxy:cfg.proxy});return mode}
+          }
+        }catch(e){if(e.message.includes("Auth gagal"))throw e}
+      }
+      return "direct-root";
+    }
+    async function davFetch(path,opt={}){
+      const cfg=getKoofrConfig(); if(!cfg.email||!cfg.pass)throw new Error("Isi Email & App Password Koofr dulu.");
+      const mode=await autoDetectWorkerMode(cfg), auth="Basic "+btoa(unescape(encodeURIComponent(`${cfg.email}:${cfg.pass}`)));
+      const h=new Headers(opt.headers||{}); h.set("Authorization",auth);
+      return fetch(buildUrlForMode(path,cfg,mode),{...opt,headers:h});
+    }
+    async function testKoofrConnection(){
+      try{
+        saveKoofrConfig({detectedMode:null,detectedForProxy:""});
+        const cfg=getKoofrConfig(); logKoofr("Menguji koneksi Worker...");
+        const mode=await autoDetectWorkerMode(cfg), r=await davFetch("/",{method:"PROPFIND",headers:{"Depth":"0"}});
+        if(r.ok||r.status===207){logKoofr(`SUKSES (${mode}).`);return toast("Koofr terhubung!")}
+        const g=await davFetch(`${cfg.folder}/vault-manifest.enc`,{method:"GET"});
+        if(g.ok||g.status===404){logKoofr(`SUKSES via GET/PUT (${mode}).`);return toast("Koofr siap!")}
+        logKoofr(`HTTP ${r.status}`);
+      }catch(e){logKoofr(`Error: ${e.message}`)}
+    }
+    async function pushToKoofr(){
+      try{
+        const cfg=saveKoofrConfig(); if(!cfg.encKey)throw new Error("Isi Kode Enkripsi dulu!");
+        const force=document.getElementById("koofrForceOverwrite")?.checked;
+        logKoofr(`Push terenkripsi ke ${cfg.folder}...`);
+        await davFetch(cfg.folder,{method:"MKCOL"}).catch(()=>{});
+        await davFetch(cfg.folder+"/images",{method:"MKCOL"}).catch(()=>{});
+        const ex=new Set();
+        if(!force){
+          try{const m=await davFetch(`${cfg.folder}/vault-manifest.enc`,{method:"GET"});if(m.ok){const d=await decryptJsonPayload(await m.text(),cfg.encKey);(d.imageIds||[]).forEach(id=>ex.add(id))}}
+          catch(e){if(e.message.includes("Kode Enkripsi salah"))throw new Error("Manifest lama pakai kode berbeda. Centang 'Upload ulang semua foto'.")}
+        }
+        const imgs=await idbGetAll("images"); let up=0;
+        for(const img of imgs){
+          if(ex.has(img.id))continue;
+          const pr=await davFetch(`${cfg.folder}/images/${img.id}.enc`,{method:"PUT",headers:{"Content-Type":"application/json"},body:await encryptJsonPayload(img,cfg.encKey)});
+          if(!pr.ok)throw new Error(`Upload gagal (HTTP ${pr.status})`);
+          up++; logKoofr(`🔒 Upload foto (${up}): ${img.name}`);
+        }
+        const myCards=await idbGetAll("myCards"), metas=await idbGetAll("meta");
+        const man=await encryptJsonPayload({version:4,encrypted:true,folder:cfg.folder,updatedAt:Date.now(),myCards,imageIds:imgs.map(x=>x.id),metas},cfg.encKey);
+        const mr=await davFetch(`${cfg.folder}/vault-manifest.enc`,{method:"PUT",headers:{"Content-Type":"application/json"},body:man});
+        if(!mr.ok)throw new Error(`Upload manifest gagal (HTTP ${mr.status})`);
+        if(document.getElementById("koofrForceOverwrite")) document.getElementById("koofrForceOverwrite").checked=false;
+        logKoofr(`SELESAI! ${myCards.length} kartu, ${up} foto baru.`); toast("Push selesai!"); return true;
+      }catch(e){logKoofr(`Push gagal: ${e.message}`);toast(e.message)}
+    }
+    async function pullFromKoofr(){
+      try{
+        const cfg=saveKoofrConfig(); if(!cfg.encKey)throw new Error("Isi Kode Enkripsi dulu!");
+        logKoofr(`Pull & dekripsi dari ${cfg.folder}...`);
+        const mr=await davFetch(`${cfg.folder}/vault-manifest.enc`,{method:"GET"});
+        if(!mr.ok)throw new Error(`Manifest tidak ada (HTTP ${mr.status})`);
+        const man=await decryptJsonPayload(await mr.text(),cfg.encKey);
+        for(const c of (man.myCards||[]))await idbPut("myCards",c);
+        for(const m of (man.metas||[]))await idbPut("meta",m);
+        const loc=new Set((await idbGetAll("images")).map(x=>x.id)); let dl=0;
+        for(const id of (man.imageIds||[])){
+          if(loc.has(id))continue;
+          const ir=await davFetch(`${cfg.folder}/images/${id}.enc`,{method:"GET"});
+          if(ir.ok){const obj=await decryptJsonPayload(await ir.text(),cfg.encKey);await idbPut("images",obj);dl++;logKoofr(`🔓 Foto (${dl}): ${obj.name}`)}
+        }
+        await refreshAll(); logKoofr(`SELESAI Pull! ${(man.myCards||[]).length} kartu, ${dl} foto baru.`); toast("Pull selesai!");
+      }catch(e){logKoofr(`Pull gagal: ${e.message}`);toast(e.message)}
+    }
+
+    /* === FITUR HAPUS FOTO TAK TERPAKAI DI KOOFR (ORPHAN CLEANER) === */
+    const orphanChecks=()=>[...document.querySelectorAll("#orphanGrid input[type=checkbox]")];
+    function orphanCount(){
+      const n=orphanChecks().filter(x=>x.checked).length, b=document.getElementById("btnOrphanDel");
+      if(!b) return;
+      b.disabled=!n; b.textContent=`Hapus Terpilih (${n})`;
+    }
+    function orphanSelectAll(){const c=orphanChecks(), on=c.some(x=>!x.checked); c.forEach(x=>x.checked=on); orphanCount()}
+    let orphanRun=0;
+    async function cleanKoofrOrphans(){
+      const b=document.getElementById("btnCleanKoofr"); if(b) b.disabled=true;
+      try{
+        const cfg=saveKoofrConfig(); if(!cfg.encKey)throw new Error("Isi Kode Enkripsi dulu!");
+        const cards=await idbGetAll("myCards"), cardBy=new Map(cards.map(c=>[c.key,c]));
+        const keep=new Set((await idbGetAll("images")).filter(i=>cardBy.has(i.promptKey)).map(i=>i.id));
+        if(!keep.size)throw new Error("Browser ini belum punya foto. Pull dulu, agar foto cadangan tidak terhapus.");
+        logKoofr("Mencari foto tak terpakai di Koofr...");
+        const mr=await davFetch(`${cfg.folder}/vault-manifest.enc`,{method:"GET"});
+        if(!mr.ok)throw new Error(`Manifest tidak terbaca (HTTP ${mr.status}). Push dulu.`);
+        const man=await decryptJsonPayload(await mr.text(),cfg.encKey), known=new Set(man.imageIds||[]);
+        const lr=await davFetch(`${cfg.folder}/images/`,{method:"PROPFIND",headers:{"Depth":"1"}});
+        if(lr.status!==207&&!lr.ok)throw new Error(`Tidak bisa membaca daftar file (HTTP ${lr.status}). Pastikan Worker proxy mendukung PROPFIND.`);
+        const xml=new DOMParser().parseFromString(await lr.text(),"application/xml");
+        const names=[...xml.getElementsByTagNameNS("DAV:","href")].map(h=>decodeURIComponent(h.textContent.replace(/\/+$/,"").split("/").pop()));
+        const orphans=names.filter(n=>/^\d+_[a-z0-9]+\.enc$/.test(n)&&!keep.has(n.slice(0,-4)));
+        if(!orphans.length){logKoofr("Tidak ada foto yang perlu dibersihkan.");return toast("Koofr sudah bersih.")}
+        const info=document.getElementById("orphanInfo"), grid=document.getElementById("orphanGrid"), run=++orphanRun;
+        const head=`${orphans.length} foto tidak terikat pada kartu di browser ini (${keep.size} foto masih dipakai). Centang yang mau dihapus:`;
+        info.textContent=head; grid.innerHTML=""; orphanCount(); openModal("orphanModal");
+        let n=0;
+        for(const name of orphans){
+          if(run!==orphanRun||!document.getElementById("orphanModal").classList.contains("open"))return;
+          info.textContent=`Memuat ${++n}/${orphans.length}... ${head}`;
+          let img=null;
+          try{const r=await davFetch(`${cfg.folder}/images/${name}`,{method:"GET"});if(r.ok)img=await decryptJsonPayload(await r.text(),cfg.encKey)}catch{}
+          const card=img&&cardBy.get(img.promptKey), box=document.createElement("label"); box.className="gallery-item";
+          box.innerHTML=`${img?`<img src="${escapeHtml(img.dataUrl)}" alt="" />`:`<span style="display:block;padding:30px 6px;font-size:11px;">Tidak bisa dibuka</span>`}
+            <input type="checkbox" value="${escapeHtml(name)}" onchange="orphanCount()" style="position:absolute;top:6px;left:6px;width:22px;height:22px;z-index:4;" />
+            <span class="mini-tag" style="position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.75);color:#fff;font-size:9.5px;z-index:2;">${card?escapeHtml(card.num):"tanpa kartu"}${img?.size?` · ${Math.round(img.size/1024)}KB`:""}</span>`;
+          grid.appendChild(box);
+        }
+        info.textContent=head;
+      }catch(e){logKoofr(`Cek gagal: ${e.message}`);toast(e.message)}
+      finally{if(b) b.disabled=false}
+    }
+    async function deleteOrphans(){
+      const names=orphanChecks().filter(x=>x.checked).map(x=>x.value);
+      if(!names.length||!confirm(`Hapus permanen ${names.length} foto dari Koofr?`))return;
+      const b=document.getElementById("btnOrphanDel"); b.disabled=true; orphanRun++;
+      try{
+        const cfg=getKoofrConfig();
+        if(!await pushToKoofr())throw new Error("Push gagal, file tidak dihapus.");
+        let n=0,fail=0;
+        for(const name of names){
+          const r=await davFetch(`${cfg.folder}/images/${name}`,{method:"DELETE"});
+          if(r.ok||r.status===404)n++; else fail++;
+          b.textContent=`Menghapus ${n+fail}/${names.length}`;
+        }
+        logKoofr(`Selesai: ${n} dihapus${fail?`, ${fail} gagal`:""}.`); toast(`${n} foto dihapus dari Koofr.`); closeModal("orphanModal");
+      }catch(e){logKoofr(`Hapus gagal: ${e.message}`);toast(e.message);orphanCount()}
+    }
+
+    async function exportEncryptedBackup(){
+      const cfg=saveKoofrConfig(); if(!cfg.encKey)return toast("Isi Kode Enkripsi dulu!");
+      const payload={app:"PromptStudio",version:4,exportedAt:new Date().toISOString(),myCards:await idbGetAll("myCards"),images:await idbGetAll("images"),metas:await idbGetAll("meta")};
+      const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([await encryptJsonPayload(payload,cfg.encKey)],{type:"application/json"}));
+      a.download=`prompt-studio-${new Date().toISOString().slice(0,10)}.enc.json`; a.click(); toast("Backup diunduh.");
+    }
+    async function importFullVault(file){
+      try{
+        const raw=await file.text(), p=JSON.parse(raw);
+        const data=(p?.alg==="AES-256-GCM"&&p?.ct)?await decryptJsonPayload(raw,document.getElementById("koofrEncKey").value):p;
+        for(const c of (data.myCards||[]))await idbPut("myCards",c);
+        for(const i of (data.images||[]))await idbPut("images",i);
+        for(const m of (data.metas||[]))await idbPut("meta",m);
+        await refreshAll(); toast("Import selesai!");
+      }catch(e){toast(`Import gagal: ${e.message}`)}
+    }
 
     /* === SALIN & UNDUH TEKS BULLETPROOF === */
     async function copyTextRobust(text){
@@ -1048,6 +1318,7 @@ Strictly 2 words only. Avoid repeating existing titles.`;
       document.getElementById("themeSelect").value=localStorage.getItem("ps2_theme")||"auto";
       const g=JSON.parse(localStorage.getItem("ps2_gemini_cfg")||"{}");
       if(g.key)document.getElementById("geminiKey").value=g.key;
+      loadKoofrConfigUI();
       await openDB(); await refreshAll();
     })();
   </script>
