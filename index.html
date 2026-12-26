@@ -565,7 +565,7 @@
     }
     function togglePassVis(id){const el=document.getElementById(id);el.type=el.type==="password"?"text":"password"}
 
-    /* === KOOFR WEBDAV & SINKRONISASI LENGKAP === */
+    /* === KOOFR WEBDAV & SINKRONISASI 2 ARAH LENGKAP === */
     function loadKoofrConfigUI(){
       const cfg=JSON.parse(localStorage.getItem("ps2_koofr_cfg")||"{}");
       if(cfg.url)document.getElementById("koofrUrl").value=cfg.url;
@@ -642,6 +642,8 @@
         logKoofr(`HTTP ${r.status}`);
       }catch(e){logKoofr(`Error: ${e.message}`)}
     }
+
+    /* PUSH DENGAN LAPORAN JUMLAH KARTU & FOTO */
     async function pushToKoofr(){
       try{
         const cfg=saveKoofrConfig(); if(!cfg.encKey)throw new Error("Isi Kode Enkripsi dulu!");
@@ -666,29 +668,63 @@
         const mr=await davFetch(`${cfg.folder}/vault-manifest.enc`,{method:"PUT",headers:{"Content-Type":"application/json"},body:man});
         if(!mr.ok)throw new Error(`Upload manifest gagal (HTTP ${mr.status})`);
         if(document.getElementById("koofrForceOverwrite")) document.getElementById("koofrForceOverwrite").checked=false;
-        logKoofr(`SELESAI! ${myCards.length} kartu, ${up} foto baru.`); toast("Push selesai!"); return true;
+        logKoofr(`SELESAI! ${myCards.length} kartu, ${up} foto baru.`);
+        toast(`Push berhasil! ${myCards.length} kartu & ${up} foto baru tersimpan.`);
+        return true;
       }catch(e){logKoofr(`Push gagal: ${e.message}`);toast(e.message)}
     }
+
+    /* PULL INSTAN (KARTU MUNCUL DETIK KE-1) + SINKRONISASI HAPUS LINTAS PERANGKAT */
     async function pullFromKoofr(){
       try{
         const cfg=saveKoofrConfig(); if(!cfg.encKey)throw new Error("Isi Kode Enkripsi dulu!");
-        logKoofr(`Pull & dekripsi dari ${cfg.folder}...`);
+        logKoofr(`Membaca data kartu dari ${cfg.folder}...`);
         const mr=await davFetch(`${cfg.folder}/vault-manifest.enc`,{method:"GET"});
         if(!mr.ok)throw new Error(`Manifest tidak ada (HTTP ${mr.status})`);
         const man=await decryptJsonPayload(await mr.text(),cfg.encKey);
+
+        // 1. Sinkronisasi Hapus Kartu: Hapus kartu lokal jika sudah dihapus di device lain
+        const serverCardKeys=new Set((man.myCards||[]).map(c=>c.key));
+        const localCards=await idbGetAll("myCards");
+        for(const lc of localCards){
+          if(!serverCardKeys.has(lc.key)) await idbDelete("myCards",lc.key);
+        }
         for(const c of (man.myCards||[]))await idbPut("myCards",c);
         for(const m of (man.metas||[]))await idbPut("meta",m);
-        const loc=new Set((await idbGetAll("images")).map(x=>x.id)); let dl=0;
-        for(const id of (man.imageIds||[])){
-          if(loc.has(id))continue;
-          const ir=await davFetch(`${cfg.folder}/images/${id}.enc`,{method:"GET"});
-          if(ir.ok){const obj=await decryptJsonPayload(await ir.text(),cfg.encKey);await idbPut("images",obj);dl++;logKoofr(`🔓 Foto (${dl}): ${obj.name}`)}
+
+        // 2. Sinkronisasi Hapus Foto: Hapus foto lokal jika sudah dihapus di device lain
+        const serverImgIds=new Set(man.imageIds||[]);
+        const localImgs=await idbGetAll("images");
+        for(const li of localImgs){
+          if(!serverImgIds.has(li.id)) await idbDelete("images",li.id);
         }
-        await refreshAll(); logKoofr(`SELESAI Pull! ${(man.myCards||[]).length} kartu, ${dl} foto baru.`); toast("Pull selesai!");
+
+        // TAMPILKAN KARTU DI LAYAR SEKETIKA DALAM 1 DETIK (Tanpa tunggu foto)
+        await refreshAll();
+        toast(`${(man.myCards||[]).length} kartu dimuat! Mengunduh foto baru...`);
+
+        // 3. Unduh foto-foto baru yang belum ada secara lokal
+        const currentLoc=new Set((await idbGetAll("images")).map(x=>x.id)); let dl=0;
+        for(const id of (man.imageIds||[])){
+          if(currentLoc.has(id))continue;
+          const ir=await davFetch(`${cfg.folder}/images/${id}.enc`,{method:"GET"});
+          if(ir.ok){
+            const obj=await decryptJsonPayload(await ir.text(),cfg.encKey);
+            await idbPut("images",obj);
+            (state.imagesByKey[obj.promptKey]??=[]).push(obj);
+            dl++;
+            logKoofr(`🔓 Foto (${dl}): ${obj.name}`);
+          }
+        }
+
+        // Refresh thumbnail setelah foto lengkap
+        await refreshAll();
+        logKoofr(`SELESAI Pull! ${(man.myCards||[]).length} kartu, ${dl} foto baru.`);
+        toast(`Pull selesai! ${dl} foto baru disinkronkan.`);
       }catch(e){logKoofr(`Pull gagal: ${e.message}`);toast(e.message)}
     }
 
-    /* === FITUR HAPUS FOTO TAK TERPAKAI DI KOOFR (ORPHAN CLEANER) === */
+    /* FITUR CEK & HAPUS FOTO TAK TERPAKAI DI KOOFR (ORPHAN CLEANER) */
     const orphanChecks=()=>[...document.querySelectorAll("#orphanGrid input[type=checkbox]")];
     function orphanCount(){
       const n=orphanChecks().filter(x=>x.checked).length, b=document.getElementById("btnOrphanDel");
@@ -707,7 +743,7 @@
         logKoofr("Mencari foto tak terpakai di Koofr...");
         const mr=await davFetch(`${cfg.folder}/vault-manifest.enc`,{method:"GET"});
         if(!mr.ok)throw new Error(`Manifest tidak terbaca (HTTP ${mr.status}). Push dulu.`);
-        const man=await decryptJsonPayload(await mr.text(),cfg.encKey), known=new Set(man.imageIds||[]);
+        const man=await decryptJsonPayload(await mr.text(),cfg.encKey);
         const lr=await davFetch(`${cfg.folder}/images/`,{method:"PROPFIND",headers:{"Depth":"1"}});
         if(lr.status!==207&&!lr.ok)throw new Error(`Tidak bisa membaca daftar file (HTTP ${lr.status}). Pastikan Worker proxy mendukung PROPFIND.`);
         const xml=new DOMParser().parseFromString(await lr.text(),"application/xml");
@@ -812,7 +848,7 @@
       toast(`Ref #${p.num} diunduh!`);
     }
 
-    /* === THEME SYSTEM (WARNA TAB & TEMA) === */
+    /* === THEME SYSTEM === */
     function applyTheme(p){
       const r=p==="auto"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):p;
       document.documentElement.dataset.theme=r;
@@ -1139,6 +1175,7 @@ Strictly 2 words only. Avoid repeating existing titles.`;
       openModal("detailModal");
     }
 
+    /* Semua foto ditampilkan bersama-sama dalam satu grid galeri thumbnail full frame (landscape otomatis rotasi) */
     function renderDetailGallery(key){
       const imgs=state.imagesByKey[key]||[], cv=coverOf(key), w=document.getElementById("detailGallery"), fav=favSet(key);
       document.getElementById("detailImgCount").textContent=imgs.length;
