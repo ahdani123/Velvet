@@ -35,6 +35,14 @@ label.btn.utama{background:var(--acc);border-color:var(--acc);color:var(--on)}
 .panel{border-top:1px solid var(--line);padding-top:8px}
 #llist{max-height:28vh;overflow:auto;padding-left:18px;font-size:12px;overflow-wrap:anywhere}
 #kd input,#kd select{min-width:0}
+#dlg{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;background:#000;color:#fff}
+#dlg[open]{display:flex;flex-direction:column}
+#dlg .bar{display:flex;gap:6px;padding:6px 8px;align-items:center;justify-content:center}
+#pos{margin-right:auto}
+.stage{flex:1;min-height:0;position:relative}
+#dlg .stage img{width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;touch-action:pan-y}
+#prev,#next{position:absolute;top:50%;translate:0 -50%;width:44px;height:64px;padding:0;font-size:30px;opacity:.8}
+#prev{left:6px}#next{right:6px}
 </style></head><body>
 <header><div class="top"><h1>✿ Galeri Foto</h1>
 <select id="theme" aria-label="Tema"><option value="">Lavender</option><option value="sakura">Sakura</option><option value="laut">Laut</option><option value="malam">Malam</option></select></div>
@@ -51,22 +59,26 @@ label.btn.utama{background:var(--acc);border-color:var(--acc);color:var(--on)}
 <button id="exp">Cadangkan</button><label class="btn">Pulihkan<input id="imp" type="file" accept=".json" hidden></label>
 <span id="catTools"><button id="ren">Ganti nama kategori</button> <button id="rmc">Hapus kategori</button></span>
 </div>
-<div class="row panel" id="selbar" hidden><b id="selcount"></b><select id="move" aria-label="Pindahkan"></select><button id="dl">⬇ Unduh</button><button id="del">🗑 Hapus</button><button id="unsel">Batal</button></div>
+<div class="row panel" id="selbar" hidden><b id="selcount"></b><select id="move" aria-label="Pindahkan"></select><button id="aiSel">✨ Judul AI</button><button id="dl">⬇ Unduh</button><button id="del">🗑 Hapus</button><button id="unsel">Batal</button></div>
 </header>
 <dialog id="kd" style="background:var(--card);color:var(--ink);width:min(92vw,360px)"><form method="dialog" style="display:grid;gap:8px;padding:12px">
 <input id="kcode" type="password" placeholder="Kode enkripsi"><button type="button" id="kopen">Buka pengaturan tersimpan</button>
 <input id="kproxy" type="url" placeholder="https://namaworker.workers.dev"><input id="kmail" type="email" placeholder="Email Koofr">
 <input id="kpass" type="password" placeholder="App password Koofr"><input id="kdir" value="/GaleriFoto" aria-label="Folder Koofr">
+<input id="gkey" type="password" placeholder="Gemini API key (untuk Judul AI)"><button type="button" id="ksave">Simpan pengaturan</button>
 <label>Pull kategori <select id="kcat"></select></label><label><input type="checkbox" id="klite" checked> Setelah Push, simpan thumbnail saja</label>
 <button type="button" id="kpush">⬆ Push ke Koofr</button><button type="button" id="kpull">⬇ Pull dari Koofr</button><button>Tutup</button><output id="klog"></output>
 <details open><summary>Log aktivitas</summary><ul id="llist"></ul><button type="button" id="lclear">Bersihkan log</button></details></form></dialog>
 <div id="toast" popover="manual" role="status"></div>
 <div id="grid"></div><div id="msg"></div>
-<dialog id="dlg"><img id="big" alt="">
-<div style="flex-wrap:wrap;background:var(--card)"><input id="ptitle" placeholder="Judul" style="flex:1"><input id="pname" placeholder="Nama file" style="flex:1"><button id="meta">Simpan judul dan nama</button></div><div><button id="star">♥ Favorit</button><button id="like">Cari yang mirip</button><button id="save">Unduh</button><button id="close">Tutup</button></div></dialog>
+<dialog id="dlg"><div class="bar"><span id="pos"></span><span id="pstat"></span><button id="close">✕ Tutup</button></div>
+<div class="stage"><img id="big" alt=""><button id="prev" aria-label="Sebelumnya">‹</button><button id="next" aria-label="Berikutnya">›</button></div>
+<div class="bar"><input id="ptitle" placeholder="Judul" style="flex:1;min-width:0"><button id="ai">✨ Judul AI</button><select id="model" aria-label="Model Gemini"><option value="gemini-3.5-flash-lite">3.5 Flash-Lite</option><option value="gemini-3.8-flash">3.8 Flash</option></select></div>
+<div class="bar"><input id="pname" placeholder="Nama file" style="flex:1;min-width:0"><button id="meta">Simpan</button><select id="pcat" aria-label="Pindah kategori"></select></div>
+<div class="bar"><button id="star">♡ Favorit</button><button id="like">Cari yang mirip</button><button id="save">⬇ Unduh</button></div></dialog>
 <script>
 const $=id=>document.getElementById(id);
-let db,photos=[],folders=['New'],cur='Semua',sel=new Set(),ref=null,open=null,urls=new Map();
+let db,photos=[],folders=[],cur='Semua',sel=new Set(),ref=null,open=null,urls=new Map();
 try{folders=JSON.parse(localStorage.gfFolders)||folders}catch(e){}
 const saveF=()=>{try{localStorage.gfFolders=JSON.stringify(folders)}catch(e){}};
 const tx=(m,fn)=>new Promise((ok,no)=>{const t=db.transaction('p',m),r=fn(t.objectStore('p'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)});
@@ -87,15 +99,18 @@ async function shrink(blob,name){
   const out=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.85));
   return out&&out.size<blob.size&&blob.type!='image/gif'?[out,name.replace(/\.\w+$/,'')+'.jpg']:[blob,name]}
 async function add(blob,name,folder,title='',zip=false,fav=false){
+  const src=await sha(blob);
+  if(photos.some(q=>q.src==src||q.hash==src))return false;
   if(zip)[blob,name]=await shrink(blob,name);
   const img=await createImageBitmap(blob);
   const meta=await info(blob);
   if(photos.some(q=>q.hash==meta.hash))return false;
-  const p={...meta,fav,title,uid:crypto.randomUUID(),updated:Date.now(),blob,name,folder,time:Date.now(),cloth:hist(img,.2,.45,.6,.5),face:hist(img,.28,.05,.44,.35)};
+  const p={...meta,src,fav,title,uid:crypto.randomUUID(),updated:Date.now(),blob,name,folder,time:Date.now(),cloth:hist(img,.2,.45,.6,.5),face:hist(img,.28,.05,.44,.35)};
   await tx('readwrite',s=>s.add(p));photos.push(p)}
 async function load(){photos=await tx('readonly',s=>s.getAll());
   for(const p of photos)if(!p.uid){p.uid=crypto.randomUUID();p.updated=p.time;await tx('readwrite',s=>s.put(p))}
   for(const p of photos)if(!p.thumb&&p.blob){try{Object.assign(p,await info(p.blob));await tx('readwrite',s=>s.put(p))}catch(e){}}
+  try{if(!localStorage.gfNoNew){if(!photos.some(p=>p.folder=='New')){folders=folders.filter(f=>f!='New');saveGone([...getGone(),'New'])}localStorage.gfNoNew='1'}}catch(e){}
   folders=[...new Set([...folders,...photos.map(p=>p.folder)])];saveF();render()}
 let dupes=new Map();
 const inView=(p,f)=>f=='Semua'?true:f=='Kembar'?dupes.has(p.uid):f=='Favorit'?!!p.fav:p.folder==f;
@@ -120,10 +135,11 @@ function render(){
   $('grid').replaceChildren(...l.map(p=>{const f=document.createElement('figure'),i=new Image(),c=document.createElement('input');
     i.src=url(p);i.alt=p.name;i.loading='lazy';c.type='checkbox';c.checked=sel.has(p.id);c.setAttribute('aria-label','Pilih '+p.name);f.className=c.checked?'sel':'';
     c.onchange=()=>{c.checked?sel.add(p.id):sel.delete(p.id);bar();f.className=c.checked?'sel':''};
-    i.onclick=()=>{open=p;$('big').src=url(p);$('ptitle').value=p.title||'';$('pname').value=p.name;$('dlg').showModal();original(p).then(b=>{if(open===p)$('big').src=URL.createObjectURL(b)}).catch(e=>note(e.message))};const t=document.createElement('figcaption');t.textContent=(cur=='Kembar'?dupes.get(p.uid)+' · ':'')+(p.title||p.name);const h=document.createElement('button');h.className='fav';h.textContent=p.fav?'♥':'♡';h.setAttribute('aria-label','Favorit');h.onclick=()=>toggleFav(p);f.append(i,c,t,h);return f}));
+    i.onclick=()=>openPhoto(p,l);const t=document.createElement('figcaption');t.textContent=(cur=='Kembar'?dupes.get(p.uid)+' · ':'')+(p.title||p.name);const h=document.createElement('button');h.className='fav';h.textContent=p.fav?'♥':'♡';h.setAttribute('aria-label','Favorit');h.onclick=()=>toggleFav(p);f.append(i,c,t,h);return f}));
   $('msg').textContent=l.length?'':'Belum ada foto. Tekan Tambah foto, atau seret dan tempel foto ke sini.'}
 async function addMany(files){
-  let bad=0,same=0;const dest=folders.includes(cur)?cur:folders[0];
+  let bad=0,same=0;let dest=folders.includes(cur)?cur:folders[0];
+  if(!dest){dest=askName('Buat kategori dulu. Nama kategori:');if(!dest)return;folders.push(dest);saveF();saveGone(getGone().filter(x=>x!=dest));cur=dest}
   for(const f of files){if(!f.type.startsWith('image/'))continue;try{if(await add(f,f.name||'foto.png',dest,'',$('zip').checked)===false)same++}catch(e){bad++}}
   await load();const ok=[...files].filter(f=>f.type.startsWith('image/')).length-bad;if(ok||bad)note((ok-same)+' foto ditambahkan'+(same?', '+same+' persis sama dilewati':'')+(bad?', '+bad+' gagal':'')+'.')}
 $('file').onchange=e=>addMany([...e.target.files]).then(()=>e.target.value='');
@@ -134,7 +150,7 @@ $('sort').onchange=()=>{ref=null;render()};
 $('all').onclick=()=>{const l=ordered(),every=l.every(p=>sel.has(p.id));l.forEach(p=>every?sel.delete(p.id):sel.add(p.id));render()};
 $('move').onchange=async e=>{const to=e.target.value;for(const p of photos.filter(p=>sel.has(p.id)))await tx('readwrite',s=>s.put({...p,folder:to,updated:Date.now()}));sel.clear();await load();if(to)note('Foto dipindahkan ke '+to+'.')};
 $('del').onclick=async()=>{if(!sel.size||!confirm(`Hapus ${sel.size} foto? Saat Push, foto ini juga dihapus dari Koofr.`))return;saveDel([...getDel(),...photos.filter(p=>sel.has(p.id)&&p.uid).map(p=>p.uid)]);for(const id of sel)await tx('readwrite',s=>s.delete(id));note(sel.size+' foto dihapus.');sel.clear();ref=null;load()};
-$('star').onclick=()=>{$('dlg').close();toggleFav(open)};
+$('star').onclick=async()=>{await toggleFav(open);openPhoto(byId(open.uid))};
 $('close').onclick=()=>$('dlg').close();
 $('like').onclick=()=>{if($('sort').value=='new')$('sort').value='cloth';ref=open;$('dlg').close();render();scrollTo(0,0)};
 function download(href,name){const a=document.createElement('a');a.href=href;a.download=name;a.click()}
@@ -166,7 +182,7 @@ async function connect(cfg){
     if(r.ok)return (path,method,body)=>call(m,path,method,body)}
   throw new Error('Worker tidak bisa dihubungi. Periksa link-nya.')}
 const log=t=>{$('klog').textContent=t;if(!/^(Upload|Unduh|Menghubungkan)/.test(t))note(t)};
-const fields=()=>({proxy:$('kproxy').value.trim(),mail:$('kmail').value.trim(),pass:$('kpass').value,dir:'/'+$('kdir').value.trim().replace(/^\/+|\/+$/g,'')});
+const fields=()=>({proxy:$('kproxy').value.trim(),mail:$('kmail').value.trim(),pass:$('kpass').value,dir:'/'+$('kdir').value.trim().replace(/^\/+|\/+$/g,''),gkey:$('gkey').value.trim()});
 const sha=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('');
 async function info(blob){
   const img=await createImageBitmap(blob),k=Math.min(1,360/Math.max(img.width,img.height)),c=document.createElement('canvas');
@@ -261,10 +277,42 @@ async function run(push){
 $('kbtn').onclick=()=>{$('kcat').replaceChildren(new Option('Semua kategori',''),...folders.map(f=>new Option(f,f)));showLog();$('kd').showModal()};
 $('more').onclick=()=>{const h=$('panel').hidden=!$('panel').hidden;$('more').setAttribute('aria-expanded',!h)};
 $('unsel').onclick=()=>{sel.clear();render()};
+let nav=[];
+const byId=uid=>photos.find(p=>p.uid==uid);
+function openPhoto(p,list){if(list)nav=list.map(x=>x.uid);open=p;
+  $('big').src=url(p);$('ptitle').value=p.title||'';$('pname').value=p.name;$('star').textContent=p.fav?'♥ Favorit':'♡ Favorit';
+  $('pcat').replaceChildren(...folders.map(f=>new Option('Kategori: '+f,f)));$('pcat').value=p.folder;
+  $('pos').textContent=(nav.indexOf(p.uid)+1)+' / '+nav.length;$('pstat').textContent=p.blob?'':'Memuat asli…';
+  if(!$('dlg').open)$('dlg').showModal();
+  original(p).then(b=>{if(open.uid!=p.uid)return;const u=URL.createObjectURL(b);$('big').onload=()=>{URL.revokeObjectURL(u);$('big').onload=null};$('big').src=u;$('pstat').textContent=''})
+    .catch(()=>{if(open.uid==p.uid)$('pstat').textContent='Thumbnail saja'})}
+function step(d){const l=nav.map(byId).filter(Boolean);if(!l.length)return;const i=l.findIndex(p=>p.uid==open.uid);nav=l.map(p=>p.uid);openPhoto(l[(i+d+l.length)%l.length])}
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+$('dlg').onkeydown=e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;if(e.key=='ArrowLeft')step(-1);if(e.key=='ArrowRight')step(1)};
+let sx=null;$('big').onpointerdown=e=>sx=e.clientX;$('big').onpointerup=e=>{if(sx!=null&&Math.abs(e.clientX-sx)>50)step(e.clientX<sx?1:-1);sx=null};
+$('pcat').onchange=async e=>{const to=e.target.value;await tx('readwrite',s=>s.put({...open,folder:to,updated:Date.now()}));await load();open=byId(open.uid);note('Foto dipindahkan ke '+to+'.')};
+async function aiTitle(p){
+  const key=$('gkey').value.trim();if(!key)throw new Error('Isi Gemini API key dulu di pop-up Koofr.');
+  const data=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.readAsDataURL(p.thumb||p.blob)});
+  const used=photos.map(x=>x.title).filter(Boolean).slice(-40).join('; ');
+  const text='Buat satu judul foto dalam bahasa Indonesia, maksimal 6 kata, tentang pakaian, latar, dan suasana. Sopan, tanpa nama orang. Jika orang di foto mungkin di bawah 18 tahun, gunakan judul netral. Jangan sama dengan: '+used+'. Balas judulnya saja.';
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+$('model').value+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+    body:JSON.stringify({contents:[{parts:[{inline_data:{mime_type:'image/jpeg',data}},{text}]}]})});
+  const j=await r.json();if(!r.ok)throw new Error('Gemini: '+(j.error&&j.error.message||r.status));
+  const t=(j.candidates?.[0]?.content?.parts||[]).filter(x=>!x.thought).map(x=>x.text||'').join('').trim().split('\n')[0].replace(/^["*#\s]+|["*\s.]+$/g,'');
+  if(!t)throw new Error('Gemini tidak memberi judul (mungkin diblokir filter).');
+  const now=byId(p.uid);await tx('readwrite',s=>s.put({...now,title:t.slice(0,80),updated:Date.now()}));await load();return t}
+$('ai').onclick=async()=>{const uid=open.uid;$('ai').disabled=true;
+  try{const t=await aiTitle(open);note('Judul: '+t);if(open.uid==uid){open=byId(uid);$('ptitle').value=open.title}}catch(e){note(e.message)}$('ai').disabled=false};
+$('aiSel').onclick=async()=>{const ids=photos.filter(p=>sel.has(p.id)).map(p=>p.uid);let n=0;$('aiSel').disabled=true;
+  try{for(const u of ids){await aiTitle(byId(u));n++;note('Judul AI '+n+' dari '+ids.length)}}catch(e){note(e.message+' ('+n+' selesai)')}$('aiSel').disabled=false};
+$('ksave').onclick=async()=>{const code=$('kcode').value;if(!code)return log('Isi kode enkripsi dulu.');try{localStorage.gfKoofr=await enc(fields(),code);log('Pengaturan disimpan terenkripsi.')}catch(e){log('Gagal menyimpan.')}};
+try{$('model').value=localStorage.gfModel||'gemini-3.5-flash-lite'}catch(e){}
+$('model').onchange=e=>{try{localStorage.gfModel=e.target.value}catch(x){}};
 $('kpush').onclick=()=>run(true);
 $('kpull').onclick=()=>run(false);
 $('kopen').onclick=async()=>{try{const c=await dec(localStorage.gfKoofr,$('kcode').value);
-  $('kproxy').value=c.proxy;$('kmail').value=c.mail;$('kpass').value=c.pass;$('kdir').value=c.dir;log('Pengaturan terbuka.')}catch(e){log('Belum ada pengaturan, atau kode salah.')}};
+  $('kproxy').value=c.proxy;$('kmail').value=c.mail;$('kpass').value=c.pass;$('kdir').value=c.dir;$('gkey').value=c.gkey||'';log('Pengaturan terbuka.')}catch(e){log('Belum ada pengaturan, atau kode salah.')}};
 function getGone(){try{return JSON.parse(localStorage.gfGone)||[]}catch(e){return[]}}
 function saveGone(a){try{localStorage.gfGone=JSON.stringify([...new Set(a)])}catch(e){}}
 function askName(title,old=''){const n=(prompt(title,old)||'').trim().replace(/[\/\\?#%:*"<>|]/g,'-').replace(/^\.+/,'');
@@ -272,11 +320,12 @@ function askName(title,old=''){const n=(prompt(title,old)||'').trim().replace(/[
 async function moveCat(from,to){for(const p of photos.filter(p=>p.folder==from))await tx('readwrite',s=>s.put({...p,folder:to,updated:Date.now()}));
   saveGone([...getGone().filter(x=>x!=to),from]);saveF();cur=to;sel.clear();ref=null;load()}
 $('ren').onclick=()=>{const from=cur,n=askName('Nama baru',from);if(!n)return;folders[folders.indexOf(from)]=n;moveCat(from,n)};
-$('rmc').onclick=()=>{const from=cur,rest=folders.filter(f=>f!=from);if(!rest.length)return note('Minimal harus ada satu kategori.');
+$('rmc').onclick=()=>{const from=cur,rest=folders.filter(f=>f!=from);if(!rest.length&&photos.some(p=>p.folder==from))return note('Buat kategori lain dulu untuk menampung fotonya.');
+  if(!rest.length){if(confirm(`Hapus kategori ${from}?`)){folders=[];saveGone([...getGone(),from]);saveF();cur='Semua';render()}return}
   if(!confirm(`Hapus kategori ${from}? Fotonya dipindahkan ke ${rest[0]}.`))return;folders=rest;moveCat(from,rest[0])};
 $('meta').onclick=async()=>{
   const ext=(open.name.match(/\.\w+$/)||[''])[0];let name=$('pname').value.trim().replace(/[\/\\]/g,'-')||open.name;if(!/\.\w+$/.test(name))name+=ext;
-  await tx('readwrite',s=>s.put({...open,name,title:$('ptitle').value.trim(),updated:Date.now()}));$('dlg').close();await load();note('Judul dan nama disimpan.')};
+  await tx('readwrite',s=>s.put({...open,name,title:$('ptitle').value.trim(),updated:Date.now()}));await load();openPhoto(byId(open.uid));note('Judul dan nama disimpan.')};
 try{$('zip').checked=localStorage.gfZip=='1'}catch(e){}
 $('zip').onchange=e=>{try{localStorage.gfZip=e.target.checked?'1':'0'}catch(x){}};
 $('dl').onclick=async()=>{const l=photos.filter(p=>sel.has(p.id));if(!l.length)return note('Centang foto dulu.');
