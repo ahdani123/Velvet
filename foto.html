@@ -44,6 +44,8 @@ label.btn.utama{background:var(--acc);border-color:var(--acc);color:var(--on)}
 #prev,#next{position:absolute;top:50%;translate:0 -50%;width:44px;height:64px;padding:0;font-size:30px;opacity:.8}
 #prev{left:6px}#next{right:6px}
 #llist li{white-space:pre-line}
+#up{position:sticky;bottom:0;z-index:3;background:var(--card);padding:10px 14px;box-shadow:0 -3px 12px #0002}
+#up progress{width:100%;accent-color:var(--acc)}
 </style></head><body>
 <header><div class="top"><h1>✿ Galeri Foto</h1>
 <select id="theme" aria-label="Tema"><option value="">Lavender</option><option value="sakura">Sakura</option><option value="laut">Laut</option><option value="malam">Malam</option></select></div>
@@ -71,6 +73,7 @@ label.btn.utama{background:var(--acc);border-color:var(--acc);color:var(--on)}
 <button type="button" id="kpush">⬆ Push ke Koofr</button><button type="button" id="kpull">⬇ Pull dari Koofr</button><button type="button" id="kcount">Cek jumlah di Koofr</button><button type="button" id="kdup">Cek duplikat di Koofr</button><button>Tutup</button><output id="klog"></output>
 <details open><summary>Log aktivitas</summary><ul id="llist"></ul><button type="button" id="lclear">Bersihkan log</button></details></form></dialog>
 <div id="toast" popover="manual" role="status"></div>
+<div id="up" role="status" hidden><span id="uptext"></span><progress id="upbar"></progress></div>
 <div id="grid"></div><div id="msg"></div>
 <dialog id="dlg"><div class="bar"><span id="pos"></span><span id="pstat"></span><button id="close">✕ Tutup</button></div>
 <div class="stage"><img id="big" alt=""><button id="prev" aria-label="Sebelumnya">‹</button><button id="next" aria-label="Berikutnya">›</button></div>
@@ -107,7 +110,7 @@ async function add(blob,name,folder,title='',zip=false,fav=false){
   const meta=await info(blob);
   if(photos.some(q=>q.hash==meta.hash))return false;
   const p={...meta,src,fav,title,uid:crypto.randomUUID(),updated:Date.now(),blob,name,folder,time:Date.now(),cloth:hist(img,.2,.45,.6,.5),face:hist(img,.28,.05,.44,.35)};
-  await tx('readwrite',s=>s.add(p));photos.push(p)}
+  p.id=await tx('readwrite',s=>s.add(p));photos.push(p)}
 async function load(){photos=await tx('readonly',s=>s.getAll());
   for(const p of photos)if(!p.uid){p.uid=crypto.randomUUID();p.updated=p.time;await tx('readwrite',s=>s.put(p))}
   for(const p of photos)if(!p.thumb&&p.blob){try{Object.assign(p,await info(p.blob));await tx('readwrite',s=>s.put(p))}catch(e){}}
@@ -141,7 +144,13 @@ function render(){
 async function addMany(files){
   let bad=0,same=0;let dest=folders.includes(cur)?cur:folders[0];
   if(!dest){dest=askName('Buat kategori dulu. Nama kategori:');if(!dest)return;folders.push(dest);saveF();saveGone(getGone().filter(x=>x!=dest));cur=dest}
-  for(const f of files){if(!f.type.startsWith('image/'))continue;try{if(await add(f,f.name||'foto.png',dest,'',$('zip').checked)===false)same++}catch(e){bad++}}
+  const list=[...files].filter(f=>f.type.startsWith('image/'));if(!list.length)return;
+  if(cur!='Semua'&&cur!=dest){cur=dest;sel.clear()}
+  let done=0,drawn=0;$('up').hidden=false;$('upbar').max=list.length;
+  const show=()=>{$('upbar').value=done;$('uptext').textContent='Memproses '+done+' dari '+list.length+' · masuk '+(done-same-bad)+(same?' · sama '+same:'')+(bad?' · gagal '+bad:'')};show();
+  for(const f of list){try{if(await add(f,f.name||'foto.png',dest,'',$('zip').checked)===false)same++}catch(e){bad++}
+    done++;show();if(Date.now()-drawn>700){render();drawn=Date.now()}}
+  $('up').hidden=true;
   await load();const ok=[...files].filter(f=>f.type.startsWith('image/')).length-bad;if(ok||bad)note((ok-same)+' foto ditambahkan'+(same?', '+same+' persis sama dilewati':'')+(bad?', '+bad+' gagal':'')+'.')}
 $('file').onchange=e=>addMany([...e.target.files]).then(()=>e.target.value='');
 ondragover=e=>e.preventDefault();
