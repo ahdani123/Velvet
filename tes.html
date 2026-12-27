@@ -1,0 +1,56 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tes Unduh Koofr</title>
+<style>body{font:15px system-ui,sans-serif;margin:0;padding:14px;max-width:520px;margin:auto}input,button{font:inherit;width:100%;box-sizing:border-box;padding:10px;margin-top:8px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1eefa;color:#222;padding:10px;border-radius:8px}img{max-width:100%}</style></head><body>
+<h2>Tes Unduh Koofr</h2>
+<input id="proxy" type="url" placeholder="Link Worker"><input id="mail" type="email" placeholder="Email Koofr"><input id="pass" type="password" placeholder="App password Koofr">
+<input id="dir" value="/GaleriFoto" aria-label="Folder Koofr"><input id="code" type="password" placeholder="Kode enkripsi (boleh kosong)">
+<button id="go">Mulai tes</button><button id="copy">Salin hasil</button><pre id="out">Belum dites.</pre><img id="pic" alt="">
+<script>
+const $=id=>document.getElementById(id);
+try{const v=JSON.parse(localStorage.gfIngat||'null');if(v)['code','proxy','mail','pass','dir'].forEach((i,n)=>{if(v[n])$(i).value=v[n]})}catch(e){}
+const say=t=>$('out').textContent+='\n'+t;
+function call(target,method,extra={}){
+  const w=$('proxy').value.trim().replace(/\/+$/,''),auth='Basic '+btoa(unescape(encodeURIComponent($('mail').value.trim()+':'+$('pass').value)));
+  return fetch(w+'?url='+encodeURIComponent(target),{method:method=='PROPFIND'?'POST':method,headers:{Authorization:auth,'X-Target-Url':target,'X-Dav-Method':method,...extra}})}
+const full=path=>'https://app.koofr.net'+path.split('/').map(encodeURIComponent).join('/');
+async function list(path){
+  const r=await call(full(path+'/'),'PROPFIND',{Depth:'1'});if(r.status!=207&&r.status!=200)throw new Error('HTTP '+r.status);
+  const out=[];
+  for(const e of new DOMParser().parseFromString(await r.text(),'application/xml').getElementsByTagNameNS('*','response')){
+    let h=e.getElementsByTagNameNS('*','href')[0].textContent.trim();if(/^https?:/i.test(h))h=new URL(h).pathname;
+    h=decodeURIComponent(h).replace(/\/+$/,'');if(h==path)continue;
+    const l=e.getElementsByTagNameNS('*','getcontentlength')[0];
+    out.push({path:h,name:h.split('/').pop(),dir:e.getElementsByTagNameNS('*','collection').length>0,size:l?Number(l.textContent):0})}
+  return out}
+async function get(label,file){
+  const t=Date.now();let got=0,stage='permintaan ditolak (belum ada jawaban)';
+  const sec=()=>((Date.now()-t)/1000).toFixed(1)+' dtk';
+  try{const r=await call(full(file.path),'GET');stage='HTTP '+r.status+', isi terputus';
+    const parts=[],rd=r.body.getReader();
+    for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length}
+    say((r.ok?'BISA  ':'GAGAL HTTP '+r.status+'  ')+label+' · '+got+' / '+file.size+' byte · '+sec());
+    return r.ok?new Uint8Array(await new Blob(parts).arrayBuffer()):null}
+  catch(e){say('GAGAL  '+label+' · '+stage+' · diterima '+got+' / '+file.size+' byte · '+e.name+': '+e.message+' · '+sec());return null}}
+async function show(u){
+  const code=$('code').value;if(!code||!u)return;
+  try{const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:u.slice(3,19),iterations:150000,hash:'SHA-256'},await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['decrypt']);
+    const d=await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(19,31)},key,u.slice(31));
+    $('pic').src=URL.createObjectURL(new Blob([d],{type:'image/jpeg'}));say('BISA  membuka enkripsi (fotonya tampil di bawah)')}
+  catch(e){say('GAGAL  membuka enkripsi (cek kode)')}}
+$('go').onclick=async()=>{
+  $('go').disabled=true;$('pic').removeAttribute('src');$('out').textContent='Tes '+new Date().toLocaleTimeString('id-ID')+' · dibuka lewat '+location.protocol;
+  try{
+    const root='/dav/Koofr/'+$('dir').value.trim().replace(/^\/+|\/+$/g,'');
+    const top=await list(root);say('BISA  baca folder utama ('+top.length+' isi)');
+    const man=top.find(x=>x.name=='manifest.enc');if(man)await get('daftar manifest.enc',man);
+    for(const d of top.filter(x=>x.dir)){
+      say('\n['+d.name+']');
+      let files;try{files=await list(d.path)}catch(e){say('GAGAL  baca folder: '+e.message);continue}
+      const thumb=files.find(f=>f.name.endsWith('.t.bin')),orig=files.find(f=>f.name.endsWith('.bin')&&!f.name.endsWith('.t.bin'));
+      say('BISA  baca folder ('+files.length+' file)');
+      if(thumb)await get('thumbnail',thumb);
+      if(orig)await show(await get('foto asli',orig))}
+    say('\nSelesai.')
+  }catch(e){say('GAGAL  '+e.name+': '+e.message)}
+  $('go').disabled=false};
+$('copy').onclick=()=>navigator.clipboard.writeText($('out').textContent).then(()=>$('copy').textContent='Tersalin').catch(()=>$('copy').textContent='Gagal menyalin, screenshot saja');
+</script></body></html>
