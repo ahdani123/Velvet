@@ -28,6 +28,8 @@ async function get(label,file){
     const parts=[],rd=r.body.getReader();
     for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length}
     say((r.ok?'BISA  ':'GAGAL HTTP '+r.status+'  ')+label+' · '+got+' / '+file.size+' byte · '+sec());
+    const cara=r.headers.get('X-Cara');if(cara)say('      cara: '+cara);
+    if(!r.ok)say('      '+(await new Blob(parts).text()).slice(0,900));
     return r.ok?new Uint8Array(await new Blob(parts).arrayBuffer()):null}
   catch(e){say('GAGAL  '+label+' · '+stage+' · diterima '+got+' / '+file.size+' byte · '+e.name+': '+e.message+' · '+sec());return null}}
 async function show(u){
