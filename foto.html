@@ -185,8 +185,11 @@ async function dec(raw,code){const e=JSON.parse(raw);
 const DAV='https://app.koofr.net/dav/Koofr';
 async function retry(fn){
   for(let i=0;;i++){
-    try{const r=await fn();if(![429,502,503,504].includes(r.status)||i==3)return r}
-    catch(e){if(i==3)throw new Error('Koneksi ke Worker gagal (Failed to fetch)')}
+    let tahap='permintaan ditolak';
+    try{const r=await fn();tahap='isi file terputus, HTTP '+r.status;
+      const buf=await r.arrayBuffer();
+      if(![429,502,503,504].includes(r.status)||i==3)return new Response([204,205,304].includes(r.status)?null:buf,{status:r.status})}
+    catch(e){if(i==3)throw new Error('Koneksi ke Worker gagal ('+tahap+': '+e.message+')')}
     await new Promise(ok=>setTimeout(ok,[2000,6000,15000][i]))}}
 // cegah layar HP mati selama proses panjang (kalau didukung browser)
 const awake=async()=>{try{return await navigator.wakeLock.request('screen')}catch(e){return null}};
@@ -200,7 +203,7 @@ async function connect(cfg){
     if(method=='PROPFIND')headers.Depth=depth||'0';
     if(method=='PUT')headers['Content-Type']='application/octet-stream';
     const url=cfg.proxy.includes('=')?cfg.proxy+encodeURIComponent(target):w+'?url='+encodeURIComponent(target);
-    return fetch(url,{method:method=='PROPFIND'||method=='MKCOL'?'POST':method,body,cache:'no-store',headers})};
+    return fetch(url+'&_='+Date.now(),{method:method=='PROPFIND'||method=='MKCOL'?'POST':method,body,headers})};
   let r;try{r=await retry(()=>call('/','PROPFIND'))}catch(e){throw new Error('Worker tidak bisa dihubungi. Periksa link-nya.')}
   if(r.status==401)throw new Error('Email atau app password salah.');
   if(!r.ok)throw new Error('Worker menjawab HTTP '+r.status+'. Periksa link-nya.');
@@ -494,10 +497,11 @@ $('ksave').onclick=async()=>{const code=$('kcode').value;if(!code)return log('Is
 try{$('model').value=localStorage.gfModel||'gemini-3.5-flash-lite'}catch(e){}
 $('model').onchange=e=>{try{localStorage.gfModel=e.target.value}catch(x){}};
 $('bin').onchange=async e=>{const files=[...e.target.files];e.target.value='';const code=$('kcode').value;
-  if(!code)return log('Isi kode enkripsi dulu.');let n=0,bad=0,back=0;const known=new Map();
+  if(!code)return log('Isi kode enkripsi dulu.');let n=0,bad=0,back=0;const known=new Map(),hanyaHilang=files.length>10;
   try{const cfg=fields(),dav=await connect(cfg),res=await dav(cfg.dir+'/manifest.enc','GET');
     if(res.ok)for(const x of (await dec(await res.text(),code)).items)known.set(x.uid,{...x,path:x.path||cfg.dir+'/'+x.uid+'.enc'})}catch(e){}
   for(const f of files){try{
+    if(hanyaHilang&&byId(f.name.slice(0,36)))continue;
     const id=f.name.slice(0,36),p=byId(id),x=known.get(id),blob=await decBin(await f.arrayBuffer(),code,(p||x||{name:'foto.jpg'}).name);
     if(!p&&x&&await sha(blob)==x.hash){const extra=await info(blob);
       await tx('readwrite',s=>s.add({...x,...extra,blob}));saveDel(getDel().filter(u=>u!=id));
