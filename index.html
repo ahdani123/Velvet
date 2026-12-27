@@ -198,18 +198,17 @@ async function connect(cfg){
   // Format permintaan disamakan dengan PromptVault: ?url= + X-Target-Url + X-Dav-Method
   const call=(path,method,body,depth)=>{
     const safe=x=>{try{return decodeURIComponent(x)}catch(e){return x}};
-    const full=q=>DAV+q.split('/').map(x=>encodeURIComponent(safe(x))).join('/'),target=full(path),w=cfg.proxy.replace(/\/+$/,'');
+    const target=DAV+path.split('/').map(x=>encodeURIComponent(safe(x))).join('/'),w=cfg.proxy.replace(/\/+$/,'');
     const headers={Authorization:auth,'X-Target-Url':target,'X-Dav-Method':method};
     if(method=='PROPFIND')headers.Depth=depth||'0';
-    if(method=='MOVE'){headers.Destination=full(depth);headers.Overwrite='T'}
     if(method=='PUT')headers['Content-Type']='application/octet-stream';
     const url=cfg.proxy.includes('=')?cfg.proxy+encodeURIComponent(target):w+'?url='+encodeURIComponent(target);
-    return fetch(url+'&_='+Date.now(),{method:['PROPFIND','MKCOL','MOVE'].includes(method)?'POST':method,body,headers})};
+    return fetch(url+'&_='+Date.now(),{method:method=='PROPFIND'||method=='MKCOL'?'POST':method,body,headers})};
   let r;try{r=await retry(()=>call('/','PROPFIND'))}catch(e){throw new Error('Worker tidak bisa dihubungi. Periksa link-nya.')}
   if(r.status==401)throw new Error('Email atau app password salah.');
   if(!r.ok)throw new Error('Worker menjawab HTTP '+r.status+'. Periksa link-nya.');
   return (path,method,body,depth)=>retry(()=>call(path,method,body,depth))}
-const log=t=>{$('klog').textContent=t;if(!/^(Upload|Unduh|Menghubungkan|Ganti)/.test(t))note(t)};
+const log=t=>{$('klog').textContent=t;if(!/^(Upload|Unduh|Menghubungkan)/.test(t))note(t)};
 const fields=()=>({proxy:$('kproxy').value.trim(),mail:$('kmail').value.trim(),pass:$('kpass').value,dir:'/'+$('kdir').value.trim().replace(/^\/+|\/+$/g,''),gkey:$('gkey').value.trim()});
 const sha=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('');
 async function info(blob){
@@ -324,7 +323,7 @@ async function clean(){
       const len=dirs.get(dir).get(path.split('/').pop());
       // file GF2 = foto asli + 47 byte (penanda, salt, iv, tag)
       if(len===undefined)keep('file tidak ada di Koofr');
-      else if(!path.endsWith('.enc')||len!=p.blob.size+47)keep('ukuran file di Koofr tidak cocok');
+      else if(!path.endsWith('.bin')||len!=p.blob.size+47)keep('ukuran file di Koofr tidak cocok');
       else ready.push({p,path,tpath:x.tpath})}
     if(ready.length){
       // Kalau unduhan tidak jalan, jangan lepas apa pun: foto tidak akan bisa dibuka lagi dari aplikasi ini
@@ -350,30 +349,6 @@ async function clean(){
     await load();
     note('Cache dibersihkan: '+n+' foto asli dilepas ('+mb(size)+').'+(kept?' '+kept+' tetap disimpan.\n'+Object.entries(why).map(([k,v])=>v+' foto: '+k).join('\n'):''))
   }catch(e){note(e.message)}finally{$('clean').disabled=false;$('up').hidden=true;lock?.release()}}
-// Koofr memutus unduhan file .bin lewat Worker, jadi file lama diganti nama ke .enc (tanpa unduh ulang)
-async function migrate(dav,cfg,man,code){
-  const old=s=>s&&s.endsWith('.bin'),todo=man.items.filter(x=>old(x.path)||old(x.tpath));
-  if(!todo.length)return;
-  if(!confirm(todo.length+' foto di Koofr masih memakai akhiran .bin. Ganti nama menjadi .enc sekarang? Isi file tidak diubah. Jangan tutup halaman sampai selesai.'))throw new Error('Dibatalkan, tidak ada yang diubah.');
-  const dirs=new Map(),names=async d=>{
-    if(!dirs.has(d)){const r=await dav(d,'PROPFIND',undefined,'1');if(!r.ok)throw new Error('Gagal membaca folder Koofr (HTTP '+r.status+').');
-      dirs.set(d,new Set([...(await r.text()).matchAll(/([0-9a-f-]{36}(?:\.t)?\.(?:bin|enc))(?=\s*<\/)/gi)].map(m=>m[1])))}
-    return dirs.get(d)};
-  const save=async()=>putFile(dav,cfg.dir+'/manifest.enc',await enc(man,code));
-  let n=0,bad=0;
-  for(const x of todo){
-    for(const k of ['path','tpath']){const s=x[k];if(!old(s))continue;
-      const i=s.lastIndexOf('/'),dir=s.slice(0,i),a=s.slice(i+1),b=a.slice(0,-4)+'.enc',set=await names(dir);
-      if(set.has(a)){const r=await dav(s,'MOVE',undefined,dir+'/'+b);if(!r.ok){bad++;continue}set.delete(a);set.add(b)}
-      else if(!set.has(b)){bad++;continue}
-      x[k]=dir+'/'+b}
-    log('Ganti nama '+(++n)+' dari '+todo.length+'…');
-    if(n%25==0)await save()}
-  await save();
-  const map=new Map(todo.map(x=>[x.uid,x]));
-  for(const p of photos){const x=map.get(p.uid);if(x&&p.path)await tx('readwrite',s=>s.put({...p,path:x.path,tpath:x.tpath}))}
-  await load();
-  note('Ganti nama selesai: '+n+' foto.'+(bad?' '+bad+' file tidak ditemukan atau gagal diganti.':''))}
 async function run(push){
   const code=$('kcode').value,cfg=fields();
   if(!code||!cfg.proxy||!cfg.mail||!cfg.pass)return log('Lengkapi semua isian.');
@@ -392,7 +367,6 @@ async function run(push){
       if(back.length&&confirm(back.length+' foto sudah dihapus di aplikasi ini tapi masih ada di Koofr. Kembalikan?'))
         for(const x of back){dead.delete(x.uid);hapus.delete(x.uid);gone.delete(x.folder)}
       saveDel([...hapus]);saveGone([...gone])}
-    if(res.ok)await migrate(dav,cfg,man,code);
     folders=[...new Set([...folders,...man.folders.filter(f=>!gone.has(f))])];saveF();
     let n=0;
     if(push){
@@ -426,7 +400,7 @@ async function run(push){
         const r=out.get(p.uid);if(dead.has(p.uid))continue;
         if(r&&r.updated>p.updated){if(r.folder==p.folder)continue;
           Object.assign(p,{...r,folder:p.folder,updated:Date.now()})} // folder mengikuti aplikasi ini
-        const base=cfg.dir+'/'+encodeURIComponent(p.folder)+'/'+p.uid,path=base+'.enc',tpath=base+'.t.enc';
+        const base=cfg.dir+'/'+encodeURIComponent(p.folder)+'/'+p.uid,path=base+'.bin',tpath=base+'.t.bin';
         const moved=!r||oldPath(r)!=path||(p.blob&&!have.has(path));
         if(moved){log('Upload '+(++n)+'…');
           if(p.blob)await putFile(dav,path,await encBin(p.blob,code));
@@ -527,7 +501,6 @@ $('bin').onchange=async e=>{const files=[...e.target.files];e.target.value='';co
   try{const cfg=fields(),dav=await connect(cfg),res=await dav(cfg.dir+'/manifest.enc','GET');
     if(res.ok)for(const x of (await dec(await res.text(),code)).items)known.set(x.uid,{...x,path:x.path||cfg.dir+'/'+x.uid+'.enc'})}catch(e){}
   for(const f of files){try{
-    if(/\.t\.(bin|enc)$/i.test(f.name))continue;
     if(hanyaHilang&&byId(f.name.slice(0,36)))continue;
     const id=f.name.slice(0,36),p=byId(id),x=known.get(id),blob=await decBin(await f.arrayBuffer(),code,(p||x||{name:'foto.jpg'}).name);
     if(!p&&x&&await sha(blob)==x.hash){const extra=await info(blob);
