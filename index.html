@@ -636,6 +636,7 @@
           <button class="btn btn-sm btn-primary" onclick="pushToKoofr()">🔒⬆ Push Koofr</button>
           <button class="btn btn-sm btn-cyan" onclick="pullFromKoofr()">🔓⬇ Pull Koofr</button>
           <button class="btn btn-sm" id="btnCleanKoofr" onclick="cleanKoofrOrphans()" style="color:var(--red-t);">🧹 Cek Foto Tak Terpakai</button>
+<button class="btn btn-sm" onclick="clearDbCache()">🧹 Hapus cache foto (aplikasi ini)</button>
         </div>
         <div id="koofrLog" class="prompt-full-box log-box" style="display:none;"></div>
         <hr style="border:none;border-top:1px solid var(--border);width:100%;" />
@@ -1151,7 +1152,7 @@
         <div class="gallery-item-actions">
           <button class="gallery-btn ${fav.has(img.id)?"on":""}" onclick="toggleImgFav('${key}','${img.id}')" title="Favorit">♥</button>
           <button class="gallery-btn ${img===cv?"on":""}" onclick="setCover('${key}','${img.id}')" title="Jadikan thumbnail utama">★</button>
-          <a class="gallery-btn" href="${img.dataUrl}" download="${escapeHtml(img.name)}" title="Unduh foto">⬇</a>
+          <button class="gallery-btn" onclick="dlFull('${img.id}')" title="Unduh foto">⬇</button>
           <button class="gallery-btn del" onclick="deleteImage('${key}','${img.id}')" title="Hapus">✕</button>
         </div></div>`).join("");
     }
@@ -1229,7 +1230,9 @@
     }
     function showLb(){
       const lb=document.getElementById("lightbox"),n=LB.list.length;
-      document.getElementById("lightboxImg").src=LB.list[LB.i]||"";
+      const src=LB.list[LB.i]||"", el=document.getElementById("lightboxImg"); el.src=src;
+      const rec=Object.values(state.imagesByKey).flat().find(x=>x.lite&&x.dataUrl===src);
+      if(rec)fullUrl(rec).then(u=>{if(LB.list[LB.i]===src)el.src=u}).catch(e=>toast(e.message));
       document.getElementById("lbCount").textContent=`${LB.i+1} / ${n}`;
       lb.classList.toggle("multi",n>1); lb.classList.toggle("canfav",!!LB.ids);
       if(LB.ids){const r=LB.ids[LB.i];document.getElementById("lbFav").classList.toggle("on",favSet(r.key).has(r.id))}
@@ -1503,6 +1506,61 @@ RULES:
         logKoofr(`HTTP ${r.status}`);
       }catch(e){logKoofr(`Error: ${e.message}`)}
     }
+    /* === MODE THUMBNAIL: HP hanya menyimpan thumbnail, foto asli tetap di Koofr === */
+    const FULL=new Map();
+    async function fullUrl(img){
+      if(!img.lite)return img.dataUrl;
+      if(FULL.has(img.id))return FULL.get(img.id);
+      const cfg=getKoofrConfig(), r=await davFetch(`${cfg.folder}/images/${img.id}.enc`,{method:"GET"});
+      if(!r.ok)throw new Error(`Foto asli tidak bisa diambil (HTTP ${r.status})`);
+      const u=(await decryptJsonPayload(await r.text(),cfg.encKey)).dataUrl;
+      FULL.set(img.id,u); if(FULL.size>8)FULL.delete(FULL.keys().next().value);
+      return u;
+    }
+    function makeThumb(src){
+      return new Promise((res,rej)=>{const i=new Image(); i.onerror=()=>rej(new Error("Gambar tidak terbaca"));
+        i.onload=()=>{const q=Math.min(1,360/Math.max(i.width,i.height)),c=document.createElement("canvas");
+          c.width=Math.max(1,Math.round(i.width*q));c.height=Math.max(1,Math.round(i.height*q));
+          const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);
+          res({dataUrl:c.toDataURL("image/jpeg",0.8),w:i.width,h:i.height})};
+        i.src=src});
+    }
+    /* Simpan thumbnail ke Koofr dulu, baru foto asli di HP diganti. */
+    async function slim(img,cfg){
+      const lite={...img,...await makeThumb(img.dataUrl),lite:true};
+      const r=await davFetch(`${cfg.folder}/images/${img.id}.t.enc`,{method:"PUT",headers:{"Content-Type":"application/json"},body:await encryptJsonPayload(lite,cfg.encKey)});
+      if(!r.ok)throw new Error(`Upload thumbnail gagal (HTTP ${r.status})`);
+      await idbPut("images",lite);
+    }
+    /* Hanya melepas foto yang file aslinya terbukti ada di Koofr. */
+    async function slimAll(cfg){
+      const full=(await idbGetAll("images")).filter(x=>!x.lite); if(!full.length)return;
+      const lr=await davFetch(`${cfg.folder}/images/`,{method:"PROPFIND",headers:{"Depth":"1"}});
+      if(lr.status!==207&&!lr.ok)return logKoofr("Daftar file tidak terbaca, foto asli tetap disimpan di HP.");
+      const xml=new DOMParser().parseFromString(await lr.text(),"application/xml");
+      const names=new Set([...xml.getElementsByTagNameNS("DAV:","href")].map(h=>decodeURIComponent(h.textContent.split("/").pop())));
+      let n=0;
+      for(const img of full){
+        if(!names.has(img.id+".enc"))continue;
+        try{await slim(img,cfg);logKoofr(`Jadi thumbnail: ${++n}/${full.length}`)}catch(e){logKoofr(`${img.name}: ${e.message}`)}
+      }
+      await refreshAll();
+    }
+    async function clearDbCache(){
+      try{
+        const cfg=saveKoofrConfig(); if(!cfg.encKey)throw new Error("Isi Kode Enkripsi dulu!");
+        if(!confirm("Foto asli yang sudah ada di Koofr akan diganti thumbnail di aplikasi ini. Lanjut?"))return;
+        await slimAll(cfg); FULL.clear();
+        const sisa=(await idbGetAll("images")).filter(x=>!x.lite).length;
+        logKoofr(sisa?`Selesai. ${sisa} foto asli tetap disimpan (belum ada di Koofr atau gagal). Push dulu.`:"Selesai. HP hanya menyimpan thumbnail.");
+      }catch(e){logKoofr(`Hapus cache gagal: ${e.message}`);toast(e.message)}
+    }
+    async function dlFull(id){
+      const img=(await idbGetAll("images")).find(x=>x.id===id); if(!img)return;
+      try{const a=document.createElement("a");a.href=URL.createObjectURL(await(await fetch(await fullUrl(img))).blob());a.download=img.name;a.click()}
+      catch(e){toast(e.message)}
+    }
+
     async function pushToKoofr(){
       try{
         const cfg=saveKoofrConfig(); if(!cfg.encKey)throw new Error("Isi Kode Enkripsi dulu!");
@@ -1516,8 +1574,9 @@ RULES:
           catch(e){if(e.message.includes("Kode Enkripsi salah"))throw new Error("Manifest lama pakai kode berbeda. Centang 'Upload ulang semua foto'.")}
         }
         const imgs=await idbGetAll("images"); let up=0;
+        if(force&&imgs.some(x=>x.lite))throw new Error("'Upload ulang semua foto' tidak bisa dipakai karena HP ini hanya menyimpan thumbnail.");
         for(const img of imgs){
-          if(ex.has(img.id))continue;
+          if(ex.has(img.id)||img.lite)continue;
           const pr=await davFetch(`${cfg.folder}/images/${img.id}.enc`,{method:"PUT",headers:{"Content-Type":"application/json"},body:await encryptJsonPayload(img,cfg.encKey)});
           if(!pr.ok)throw new Error(`Upload gagal (HTTP ${pr.status})`);
           up++; logKoofr(`🔒 Upload foto (${up}): ${img.name}`);
@@ -1527,6 +1586,7 @@ RULES:
         const mr=await davFetch(`${cfg.folder}/vault-manifest.enc`,{method:"PUT",headers:{"Content-Type":"application/json"},body:man});
         if(!mr.ok)throw new Error(`Upload manifest gagal (HTTP ${mr.status})`);
         document.getElementById("koofrForceOverwrite").checked=false;
+        await slimAll(cfg);
         logKoofr(`SELESAI! ${myCards.length} kartu, ${up} foto baru.`); toast("Push selesai!"); return true;
       }catch(e){logKoofr(`Push gagal: ${e.message}`)}
     }
@@ -1585,7 +1645,7 @@ RULES:
         let n=0,fail=0;
         for(const name of names){
           const r=await davFetch(`${cfg.folder}/images/${name}`,{method:"DELETE"});
-          if(r.ok||r.status===404)n++; else fail++;
+          if(r.ok||r.status===404){n++;await davFetch(`${cfg.folder}/images/${name.replace(/\.enc$/,".t.enc")}`,{method:"DELETE"}).catch(()=>{})} else fail++;
           b.textContent=`Menghapus ${n+fail}/${names.length}`;
         }
         logKoofr(`Selesai: ${n} dihapus${fail?`, ${fail} gagal`:""}.`); toast(`${n} foto dihapus dari Koofr.`); closeModal("orphanModal");
@@ -1609,17 +1669,28 @@ RULES:
         if(man.keepItems)setKeepAll(man.keepItems);
         if(Array.isArray(man.savedRequests)){setSavedCustomRequests(Array.from(new Set([...man.savedRequests,...getSavedCustomRequests()])));renderSavedCustomRequests()}
         const loc=new Set((await idbGetAll("images")).map(x=>x.id)); let dl=0;
+        let gagal=0;
         for(const id of (man.imageIds||[])){
           if(loc.has(id))continue;
-          const ir=await davFetch(`${cfg.folder}/images/${id}.enc`,{method:"GET"});
-          if(ir.ok){const obj=await decryptJsonPayload(await ir.text(),cfg.encKey);await idbPut("images",obj);dl++;logKoofr(`🔓 Foto (${dl}): ${obj.name}`)}
+          try{
+            let r=await davFetch(`${cfg.folder}/images/${id}.t.enc`,{method:"GET"});
+            if(r.ok)await idbPut("images",await decryptJsonPayload(await r.text(),cfg.encKey));
+            else{
+              r=await davFetch(`${cfg.folder}/images/${id}.enc`,{method:"GET"});
+              if(!r.ok)throw new Error(`HTTP ${r.status}`);
+              await slim(await decryptJsonPayload(await r.text(),cfg.encKey),cfg);
+            }
+            logKoofr(`🔓 Thumbnail: ${++dl}`);
+          }catch(e){gagal++;logKoofr(`Gagal ${id}: ${e.message}`)}
         }
+        await slimAll(cfg);
+        if(gagal)logKoofr(`${gagal} foto gagal, tekan Pull lagi.`);
         await refreshAll(); logKoofr(`SELESAI Pull! ${(man.myCards||[]).length} kartu, ${dl} foto baru.`); toast("Pull selesai!");
       }catch(e){logKoofr(`Pull gagal: ${e.message}`)}
     }
     async function exportEncryptedBackup(){
       const cfg=saveKoofrConfig(); if(!cfg.encKey)return toast("Isi Kode Enkripsi dulu!");
-      const payload={app:"PromptStudio",version:4,exportedAt:new Date().toISOString(),myCards:await idbGetAll("myCards"),images:await idbGetAll("images"),metas:await idbGetAll("meta"),savedRequests:getSavedCustomRequests(),keepItems:getKeepAll()};
+      const payload={app:"PromptStudio",version:4,exportedAt:new Date().toISOString(),myCards:await idbGetAll("myCards"),images:await Promise.all((await idbGetAll("images")).map(async x=>{const {lite,...i}=x;return {...i,dataUrl:await fullUrl(x)}})),metas:await idbGetAll("meta"),savedRequests:getSavedCustomRequests(),keepItems:getKeepAll()};
       const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([await encryptJsonPayload(payload,cfg.encKey)],{type:"application/json"}));
       a.download=`prompt-studio-${new Date().toISOString().slice(0,10)}.enc.json`; a.click(); toast("Backup diunduh.");
     }
@@ -1970,7 +2041,7 @@ Rules:
           for(let j=0;j<m;j++){
             const sx=x+16+j*(sw+8), sy=y+60;
             ctx.fillStyle="#eee"; ctx.fillRect(sx,sy,sw,IH);
-            const img=await loadImg(cell.imgs[j].dataUrl);
+            const img=await loadImg(await fullUrl(cell.imgs[j]));
             if(img){const q=Math.min(sw/img.width,IH/img.height),w=img.width*q,h=img.height*q;ctx.drawImage(img,sx+(sw-w)/2,sy+(IH-h)/2,w,h)}
             ctx.fillStyle="#000"; ctx.fillRect(sx,sy,34,34);
             ctx.fillStyle="#fff"; ctx.font="bold 22px system-ui,sans-serif"; ctx.fillText("ABCD"[j],sx+9,sy+6);
@@ -2011,7 +2082,7 @@ Rules:
     }
     const jpgBlob=cv=>new Promise((res,rej)=>cv.toBlob(b=>b?res(b):rej(new Error("Gagal membuat gambar.")),"image/jpeg",0.93));
     async function saveFavSingle(item){
-      const img=await loadImg(item.img.dataUrl); if(!img)throw new Error("Foto tidak bisa dibaca.");
+      const img=await loadImg(await fullUrl(item.img)); if(!img)throw new Error("Foto tidak bisa dibaca.");
       const cv=document.createElement("canvas"), ctx=cv.getContext("2d");
       cv.width=img.width; cv.height=img.height; ctx.fillStyle="#fff"; ctx.fillRect(0,0,cv.width,cv.height); ctx.drawImage(img,0,0);
       const size=Math.max(14,Math.round(Math.min(img.width,img.height)*.035));
@@ -2021,7 +2092,7 @@ Rules:
     }
     async function saveFavSheet(items,per,page){
       const cols=per===4?2:3, rows=Math.ceil(items.length/cols), G=8;
-      const imgs=await Promise.all(items.map(x=>loadImg(x.img.dataUrl)));
+      const imgs=await Promise.all(items.map(async x=>loadImg(await fullUrl(x.img))));
       /* Sel 3:4 sebesar foto terbesar, dibatasi ~16 MP agar tidak gagal di browser HP. */
       const need=Math.max(600,...imgs.map(i=>i?Math.max(i.width,i.height*.75):0));
       const W=Math.floor(Math.min(need,Math.sqrt(16e6/(cols*rows*4/3)))), H=Math.round(W*4/3);
