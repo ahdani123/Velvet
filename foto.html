@@ -70,7 +70,7 @@ label.btn.utama{background:var(--acc);border-color:var(--acc);color:var(--on)}
 <input id="kpass" type="password" placeholder="App password Koofr"><input id="kdir" value="/GaleriFoto" aria-label="Folder Koofr">
 <input id="gkey" type="password" placeholder="Gemini API key (untuk Judul AI)"><label><input type="checkbox" id="kingat"> Ingat di perangkat ini (isian tetap ada setelah reload)</label><button type="button" id="ksave">Simpan pengaturan</button>
 <label>Pull kategori <select id="kcat"></select></label><label><input type="checkbox" id="klite" checked> Setelah Push, simpan thumbnail saja</label>
-<button type="button" id="kpush">⬆ Push ke Koofr</button><button type="button" id="kpull">⬇ Pull dari Koofr</button><button type="button" id="kcount">Cek jumlah di Koofr</button><button type="button" id="kdup">Cek duplikat di Koofr</button><button>Tutup</button><output id="klog"></output>
+<button type="button" id="kpush">⬆ Push ke Koofr</button><button type="button" id="kpull">⬇ Pull dari Koofr</button><button type="button" id="kcount">Cek jumlah di Koofr</button><button type="button" id="kdup">Cek duplikat di Koofr</button><label class="btn">🔓 Buka file .bin dari Koofr<input id="bin" type="file" multiple hidden></label><button>Tutup</button><output id="klog"></output>
 <details open><summary>Log aktivitas</summary><ul id="llist"></ul><button type="button" id="lclear">Bersihkan log</button></details></form></dialog>
 <div id="toast" popover="manual" role="status"></div>
 <div id="up" role="status" hidden><span id="uptext"></span><progress id="upbar"></progress></div>
@@ -217,7 +217,7 @@ async function decBin(buf,code,name){const u=new Uint8Array(buf);
   try{const out=await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(19,31)},await aes(code,u.slice(3,19)),u.slice(31));
     const ext=name.split('.').pop().toLowerCase();return new Blob([out],{type:'image/'+(ext=='jpg'?'jpeg':ext)})}
   catch(e){throw new Error('Kode enkripsi salah atau file rusak.')}}
-async function getFile(dav,path){const r=await dav(path,'GET');if(!r.ok)throw new Error('Gagal mengunduh (HTTP '+r.status+'). Coba Pull dulu.');return r.arrayBuffer()}
+async function getFile(dav,path){const r=await dav(path,'GET');if(!r.ok)throw new Error('Gagal mengunduh (HTTP '+r.status+'). '+(await r.text()).slice(0,150));return r.arrayBuffer()}
 async function putFile(dav,path,body){const r=await dav(path,'PUT',body);if(!r.ok)throw new Error('Gagal upload (HTTP '+r.status+').')}
 let session=null;
 async function original(p){
@@ -299,7 +299,7 @@ async function clean(){
   $('up').hidden=false;$('upbar').removeAttribute('value');say('Menghubungkan…');
   try{const dav=await connect(cfg),res=await dav(cfg.dir+'/manifest.enc','GET');
     if(!res.ok)throw new Error('Daftar di Koofr gagal dibaca (HTTP '+res.status+').');
-    const known=new Map((await dec(await res.text(),code)).items.map(x=>[x.uid,x]));
+    const raw=await res.text(),known=new Map((await dec(raw,code)).items.map(x=>[x.uid,x]));
     const dirs=new Map(),ready=[];
     for(const p of photos.filter(p=>p.blob)){
       const x=known.get(p.uid);if(!x){keep('belum di-Push');continue}
@@ -321,7 +321,15 @@ async function clean(){
       const picks=[...new Set([0,ready.length>>1,ready.length-1])];
       for(const [i,j] of picks.entries()){const{p,path}=ready[j];say('Tes unduh '+(i+1)+' dari '+picks.length+'…');
         let ok;try{ok=await sha(await decBin(await getFile(dav,path),code,p.name))==(p.hash||await sha(p.blob))}
-        catch(e){throw new Error('Tes unduh gagal, tidak ada foto yang dilepas: '+e.message)}
+        catch(e){say('Mendiagnosis…');
+          const kb=b=>Math.round(b/1024)+' KB';let small='tidak ada thumbnail untuk dites';
+          const t=ready[j].tpath;
+          if(t)try{const r=await dav(t,'GET');small=r.ok?'BISA ('+kb((await r.arrayBuffer()).byteLength)+')':'gagal, HTTP '+r.status}catch(x){small='gagal juga'}
+          const info_=('Tes unduh gagal, tidak ada foto yang dilepas: '+e.message+'\nDiagnosis: daftar '+kb(raw.length)+' BISA · thumbnail '+small+' · foto asli '+kb(p.blob.size)+' GAGAL');
+          let proven=false;try{proven=localStorage.gfBinOk=='1'}catch(x){}
+          if(!proven)throw new Error(info_+'\nTetap mau melepas? Unduh dulu 1 file .bin dari situs Koofr, lalu buka lewat ☁ Koofr → Buka file .bin. Setelah berhasil, jalankan Bersihkan cache lagi.');
+          if(!confirm('Tes unduh lewat Worker gagal. Lepas '+ready.length+' foto asli berdasarkan ukuran file saja? Foto asli nanti hanya bisa diambil dari Koofr lewat Buka file .bin, sampai Worker normal.'))throw new Error('Dibatalkan, tidak ada foto yang dilepas.');
+          break}
         if(!ok)throw new Error('Isi file contoh di Koofr berbeda, tidak ada foto yang dilepas.')}
       $('upbar').max=ready.length;
       for(const{p,path,tpath}of ready){
@@ -473,6 +481,14 @@ $('rename').onclick=async()=>{
 $('ksave').onclick=async()=>{const code=$('kcode').value;if(!code)return log('Isi kode enkripsi dulu.');try{localStorage.gfKoofr=await enc(fields(),code);log('Pengaturan disimpan terenkripsi.')}catch(e){log('Gagal menyimpan.')}};
 try{$('model').value=localStorage.gfModel||'gemini-3.5-flash-lite'}catch(e){}
 $('model').onchange=e=>{try{localStorage.gfModel=e.target.value}catch(x){}};
+$('bin').onchange=async e=>{const files=[...e.target.files];e.target.value='';const code=$('kcode').value;
+  if(!code)return log('Isi kode enkripsi dulu.');let n=0,bad=0;
+  for(const f of files){try{
+    const p=byId(f.name.slice(0,36)),blob=await decBin(await f.arrayBuffer(),code,p?p.name:'foto.jpg');
+    if(p&&await sha(blob)==p.hash)try{localStorage.gfBinOk='1'}catch(x){}
+    const u=URL.createObjectURL(blob);download(u,p?p.name:f.name.slice(0,36)+'.jpg');setTimeout(()=>URL.revokeObjectURL(u),60000);n++;
+    await new Promise(ok=>setTimeout(ok,400))}catch(x){bad++}}
+  log(n+' file dibuka dan diunduh'+(bad?', '+bad+' gagal (cek kode enkripsi)':'')+'.')};
 $('kcount').onclick=count;
 $('kdup').onclick=checkDup;
 $('clean').onclick=clean;
