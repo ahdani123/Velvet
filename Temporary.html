@@ -1,0 +1,44 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cadangan Prompt</title>
+<style>:root{color-scheme:light dark}body{font:15px system-ui,sans-serif;max-width:520px;margin:auto;padding:14px}
+input,textarea,button{font:inherit;box-sizing:border-box}input,textarea{width:100%;padding:10px;margin-top:8px}button,label.b{padding:8px 12px;margin:8px 6px 0 0;border:1px solid #888;border-radius:8px;display:inline-block;cursor:pointer}
+article{border:1px solid #8886;border-radius:10px;padding:10px;margin-top:12px}article p{white-space:pre-wrap;overflow-wrap:anywhere;max-height:8em;overflow:auto}img{width:72px;height:72px;object-fit:cover;border-radius:6px;margin:0 4px 4px 0}</style></head><body>
+<h2>Cadangan Prompt</h2>
+<input id="t" placeholder="Judul (boleh kosong)"><textarea id="p" rows="5" placeholder="Tempel prompt di sini"></textarea>
+<input id="f" type="file" accept="image/*" multiple>
+<button id="save">Simpan</button><button id="exp">Ekspor untuk index</button><p id="info"></p><div id="list"></div>
+<script>
+const $=id=>document.getElementById(id);let db,items=[];
+const uid=()=>Date.now()+'_'+Math.random().toString(36).slice(2,8);
+const run=(mode,fn)=>new Promise((ok,no)=>{const t=db.transaction('e',mode),r=fn(t.objectStore('e'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)});
+const read=file=>new Promise((ok,no)=>{const r=new FileReader();r.onerror=()=>no(r.error);r.onload=()=>{const i=new Image();i.onerror=()=>no(new Error('Gambar tidak terbaca'));i.onload=()=>ok({id:uid(),dataUrl:r.result,w:i.width,h:i.height,name:file.name,size:file.size,createdAt:Date.now()});i.src=r.result};r.readAsDataURL(file)});
+async function put(e){e.updatedAt=Date.now();await run('readwrite',s=>s.put(e));await show()}
+function el(tag,text,click){const x=document.createElement(tag);if(text)x.textContent=text;if(click)x.onclick=click;return x}
+async function show(){
+  items=(await run('readonly',s=>s.getAll())).sort((a,b)=>b.createdAt-a.createdAt);
+  $('info').textContent=items.length+' prompt, '+items.reduce((n,e)=>n+e.imgs.length,0)+' foto';
+  $('list').replaceChildren(...items.map(e=>{
+    const a=el('article');a.append(el('b',e.title),el('p',e.text));
+    for(const m of e.imgs){const i=el('img');i.src=m.dataUrl;a.append(i)}
+    const add=el('label','+ Variasi'),f=el('input');add.className='b';f.type='file';f.accept='image/*';f.multiple=true;f.hidden=true;add.append(f);
+    f.onchange=async()=>{try{for(const x of f.files)e.imgs.push(await read(x));await put(e)}catch(x){alert('Gagal: '+x.message)}};
+    a.append(el('br'),el('button','Salin prompt',ev=>navigator.clipboard.writeText(e.text).then(()=>ev.target.textContent='Tersalin').catch(()=>alert('Gagal menyalin, tahan teksnya untuk menyalin'))),add,
+      el('button','Hapus',async()=>{if(confirm('Hapus prompt ini dari cadangan?')){await run('readwrite',s=>s.delete(e.key));show()}}));
+    return a}))}
+$('save').onclick=async()=>{
+  const text=$('p').value.trim();if(!text)return alert('Prompt masih kosong.');
+  $('save').disabled=true;
+  try{const imgs=[];for(const x of $('f').files)imgs.push(await read(x));
+    await put({key:'card::'+uid(),title:$('t').value.trim()||text.slice(0,40),text,imgs,createdAt:Date.now()});
+    $('t').value=$('p').value=$('f').value=''}
+  catch(x){alert('Gagal menyimpan: '+x.message)}
+  $('save').disabled=false};
+$('exp').onclick=()=>{
+  if(!items.length)return alert('Belum ada yang disimpan.');
+  const data={myCards:items.map((e,n)=>({key:e.key,num:'CAD-'+String(items.length-n).padStart(3,'0'),title:e.title,refNum:null,text:e.text,tags:[],isAI:true,createdAt:e.createdAt,updatedAt:e.updatedAt})),
+    images:items.flatMap(e=>e.imgs.map(m=>({...m,promptKey:e.key})))};
+  const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+  a.download='cadangan-prompt-'+new Date().toISOString().slice(0,10)+'.json';a.click()};
+const q=indexedDB.open('cadanganPrompt',1);
+q.onupgradeneeded=()=>q.result.createObjectStore('e',{keyPath:'key'});
+q.onsuccess=()=>{db=q.result;show()};q.onerror=()=>alert('Penyimpanan browser tidak bisa dibuka.');
+</script></body></html>
