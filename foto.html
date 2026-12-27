@@ -292,7 +292,7 @@ async function clean(){
       for(const x of (await dec(await res.text(),code)).items)known.set(x.uid,x)}
     const list=photos.filter(p=>p.blob),start=Date.now(),mb=b=>(b/1048576).toFixed(1)+' MB';
     const show=now=>{const done=n+kept,left=done?Math.ceil((Date.now()-start)/done*(list.length-done)/1000):0;
-      $('upbar').value=done;$('uptext').textContent='Selesai '+done+' dari '+list.length+' ('+Math.floor(done/(list.length||1)*100)+'%) · dilepas '+mb(size)+(left?' · sisa ±'+(left<60?left+' detik':Math.ceil(left/60)+' menit'):'')+(now?' · memeriksa '+now:'')};
+      $('upbar').value=done;$('uptext').textContent='Selesai '+done+' dari '+list.length+' ('+Math.floor(done/(list.length||1)*100)+'%) · dilepas '+n+' foto ('+mb(size)+')'+(kept?' · tetap disimpan '+kept+': '+Object.entries(why).sort((x,y)=>y[1]-x[1]).map(([k,v])=>v+'× '+k).slice(0,2).join(', '):'')+(left?' · sisa ±'+(left<60?left+' detik':Math.ceil(left/60)+' menit'):'')+(now?' · memeriksa '+now:'')};
     $('upbar').max=list.length||1;show();
     let next=0,stop=false;$('stop').hidden=false;$('stop').disabled=false;
     $('stop').onclick=()=>{stop=true;$('stop').disabled=true};
