@@ -1555,6 +1555,9 @@ RULES:
         logKoofr(sisa?`Selesai. ${sisa} foto asli tetap disimpan (belum ada di Koofr atau gagal). Push dulu.`:"Selesai. HP hanya menyimpan thumbnail.");
       }catch(e){logKoofr(`Hapus cache gagal: ${e.message}`);toast(e.message)}
     }
+    /* ID di cadangan yang belum berhasil diunduh: jangan sampai dicoret saat Push. */
+    function getPending(){try{return JSON.parse(localStorage.getItem("pvPending")||"[]")}catch(e){return []}}
+    function setPending(s){localStorage.setItem("pvPending",JSON.stringify([...s]))}
     async function dlFull(id){
       const img=(await idbGetAll("images")).find(x=>x.id===id); if(!img)return;
       try{const a=document.createElement("a");a.href=URL.createObjectURL(await(await fetch(await fullUrl(img))).blob());a.download=img.name;a.click()}
@@ -1582,7 +1585,7 @@ RULES:
           up++; logKoofr(`🔒 Upload foto (${up}): ${img.name}`);
         }
         const myCards=await idbGetAll("myCards"), metas=await idbGetAll("meta"), savedRequests=getSavedCustomRequests();
-        const man=await encryptJsonPayload({version:4,encrypted:true,folder:cfg.folder,updatedAt:Date.now(),myCards,imageIds:imgs.map(x=>x.id),metas,savedRequests,keepItems:getKeepAll()},cfg.encKey);
+        const man=await encryptJsonPayload({version:4,encrypted:true,folder:cfg.folder,updatedAt:Date.now(),myCards,imageIds:[...new Set([...imgs.map(x=>x.id),...getPending()])],metas,savedRequests,keepItems:getKeepAll()},cfg.encKey);
         const mr=await davFetch(`${cfg.folder}/vault-manifest.enc`,{method:"PUT",headers:{"Content-Type":"application/json"},body:man});
         if(!mr.ok)throw new Error(`Upload manifest gagal (HTTP ${mr.status})`);
         document.getElementById("koofrForceOverwrite").checked=false;
@@ -1670,6 +1673,7 @@ RULES:
         if(Array.isArray(man.savedRequests)){setSavedCustomRequests(Array.from(new Set([...man.savedRequests,...getSavedCustomRequests()])));renderSavedCustomRequests()}
         const loc=new Set((await idbGetAll("images")).map(x=>x.id)); let dl=0;
         let gagal=0;
+        const pend=new Set([...getPending(),...(man.imageIds||[])].filter(id=>!loc.has(id))); setPending(pend);
         for(const id of (man.imageIds||[])){
           if(loc.has(id))continue;
           try{
@@ -1680,7 +1684,7 @@ RULES:
               if(!r.ok)throw new Error(`HTTP ${r.status}`);
               await slim(await decryptJsonPayload(await r.text(),cfg.encKey),cfg);
             }
-            logKoofr(`🔓 Thumbnail: ${++dl}`);
+            pend.delete(id); setPending(pend); logKoofr(`🔓 Thumbnail: ${++dl}`);
           }catch(e){gagal++;logKoofr(`Gagal ${id}: ${e.message}`)}
         }
         await slimAll(cfg);
