@@ -32,6 +32,12 @@ async function get(label,file){
     if(!r.ok)say('      '+(await new Blob(parts).text()).slice(0,900));
     return r.ok?new Uint8Array(await new Blob(parts).arrayBuffer()):null}
   catch(e){say('GAGAL  '+label+' · '+stage+' · diterima '+got+' / '+file.size+' byte · '+e.name+': '+e.message+' · '+sec());return null}}
+async function cobaEnc(file){
+  const src=full(file.path),dst=full(file.path.slice(0,file.path.lastIndexOf('/'))+'/tes-sementara-'+Date.now()+'.enc');
+  const c=await call(src,'COPY',{Destination:dst,Overwrite:'F'});
+  if(c.status!=201&&c.status!=204){say('GAGAL  membuat salinan .enc · HTTP '+c.status+' '+(await c.text()).slice(0,300));return}
+  try{await get('salinan .enc dari thumbnail',{path:decodeURIComponent(new URL(dst).pathname),size:file.size})}
+  finally{const d=await call(dst,'DELETE').catch(()=>null);say(d&&d.ok?'      salinan sementara sudah dihapus':'      salinan tes-sementara .enc belum terhapus, hapus manual di Koofr')}}
 async function show(u){
   const code=$('code').value;if(!code||!u)return;
   try{const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:u.slice(3,19),iterations:150000,hash:'SHA-256'},await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['decrypt']);
@@ -49,7 +55,7 @@ $('go').onclick=async()=>{
       let files;try{files=await list(d.path)}catch(e){say('GAGAL  baca folder: '+e.message);continue}
       const thumb=files.find(f=>f.name.endsWith('.t.bin')),orig=files.find(f=>f.name.endsWith('.bin')&&!f.name.endsWith('.t.bin'));
       say('BISA  baca folder ('+files.length+' file)');
-      if(thumb)await get('thumbnail',thumb);
+      if(thumb){await get('thumbnail',thumb);await cobaEnc(thumb)}
       if(orig)await show(await get('foto asli',orig))}
     say('\nSelesai.')
   }catch(e){say('GAGAL  '+e.name+': '+e.message)}
