@@ -28,26 +28,38 @@ dialog img{display:block;max-width:96vw;max-height:70vh;margin:auto}
 dialog div{display:flex;gap:6px;padding:8px;flex-wrap:wrap}
 #toast{inset:auto 12px 16px 12px;margin:0 auto;width:fit-content;max-width:90vw;border:0;border-radius:12px;padding:11px 18px;background:var(--acc);color:var(--on);box-shadow:0 6px 20px #0004}
 #msg{padding:30px;text-align:center}
+.top{display:flex;justify-content:space-between;align-items:center}
+.chips{flex-wrap:nowrap;overflow-x:auto}.chips button{white-space:nowrap}
+label.btn.utama{background:var(--acc);border-color:var(--acc);color:var(--on)}
+#sort{flex:1;min-width:0;width:0}
+.panel{border-top:1px solid var(--line);padding-top:8px}
+#llist{max-height:28vh;overflow:auto;padding-left:18px;font-size:12px;overflow-wrap:anywhere}
+#kd input,#kd select{min-width:0}
 </style></head><body>
-<header><h1>✿ Galeri Foto</h1>
-<select id="theme" aria-label="Tema"><option value="">Lavender</option><option value="sakura">Sakura</option><option value="laut">Laut</option><option value="malam">Malam</option></select>
-<div class="row" id="folders"></div>
-<div class="row" id="catTools"><button id="ren">Ganti nama kategori</button><button id="rmc">Hapus kategori</button></div>
+<header><div class="top"><h1>✿ Galeri Foto</h1>
+<select id="theme" aria-label="Tema"><option value="">Lavender</option><option value="sakura">Sakura</option><option value="laut">Laut</option><option value="malam">Malam</option></select></div>
+<div class="row chips" id="folders"></div>
 <div class="row">
-<label class="btn">Tambah foto<input id="file" type="file" accept="image/*" multiple hidden></label>
+<label class="btn utama">＋ Tambah<input id="file" type="file" accept="image/*" multiple hidden></label>
+<button id="kbtn">☁ Koofr</button>
 <select id="sort" aria-label="Urutkan"><option value="new">Terbaru</option><option value="cloth">Mirip pakaian</option><option value="face">Mirip wajah dan rambut</option></select>
-<button id="all">Pilih semua</button><select id="move" aria-label="Pindahkan"></select><button id="del">Hapus</button><button id="dl">Unduh</button>
-<button id="exp">Cadangkan</button><label class="btn">Pulihkan<input id="imp" type="file" accept=".json" hidden></label>
-<button id="kbtn">Koofr</button><button id="dup">Cek kembar</button><button id="lbtn">ℹ Log</button>
+<button id="more" aria-expanded="false">⋯ Menu</button>
+</div>
+<div class="row panel" id="panel" hidden>
+<button id="all">Pilih semua</button><button id="dup">Cek kembar</button>
 <label class="btn"><input id="zip" type="checkbox"> Kompres foto baru</label>
-</div></header>
+<button id="exp">Cadangkan</button><label class="btn">Pulihkan<input id="imp" type="file" accept=".json" hidden></label>
+<span id="catTools"><button id="ren">Ganti nama kategori</button> <button id="rmc">Hapus kategori</button></span>
+</div>
+<div class="row panel" id="selbar" hidden><b id="selcount"></b><select id="move" aria-label="Pindahkan"></select><button id="dl">⬇ Unduh</button><button id="del">🗑 Hapus</button><button id="unsel">Batal</button></div>
+</header>
 <dialog id="kd" style="background:var(--card);color:var(--ink);width:min(92vw,360px)"><form method="dialog" style="display:grid;gap:8px;padding:12px">
 <input id="kcode" type="password" placeholder="Kode enkripsi"><button type="button" id="kopen">Buka pengaturan tersimpan</button>
 <input id="kproxy" type="url" placeholder="https://namaworker.workers.dev"><input id="kmail" type="email" placeholder="Email Koofr">
 <input id="kpass" type="password" placeholder="App password Koofr"><input id="kdir" value="/GaleriFoto" aria-label="Folder Koofr">
 <label>Pull kategori <select id="kcat"></select></label><label><input type="checkbox" id="klite" checked> Setelah Push, simpan thumbnail saja</label>
-<button type="button" id="kpush">⬆ Push ke Koofr</button><button type="button" id="kpull">⬇ Pull dari Koofr</button><button>Tutup</button><output id="klog"></output></form></dialog>
-<dialog id="ld" style="width:min(92vw,420px)"><div><button id="lclear">Bersihkan</button><button id="lclose">Tutup</button></div><ul id="llist" style="max-height:60vh;overflow:auto;padding:0 14px 0 30px;font-size:13px"></ul></dialog>
+<button type="button" id="kpush">⬆ Push ke Koofr</button><button type="button" id="kpull">⬇ Pull dari Koofr</button><button>Tutup</button><output id="klog"></output>
+<details open><summary>Log aktivitas</summary><ul id="llist"></ul><button type="button" id="lclear">Bersihkan log</button></details></form></dialog>
 <div id="toast" popover="manual" role="status"></div>
 <div id="grid"></div><div id="msg"></div>
 <dialog id="dlg"><img id="big" alt="">
@@ -96,7 +108,9 @@ function ordered(){
   const out=[l.shift()];
   while(l.length){const last=out[out.length-1];let j=0;l.forEach((p,i)=>{if(dist(last[k],p[k])<dist(last[k],l[j][k]))j=i});out.push(l.splice(j,1)[0])}
   return out}
+function bar(){$('selbar').hidden=!sel.size;$('selcount').textContent=sel.size+' dipilih'}
 function render(){
+  bar();
   $('folders').replaceChildren(...['Semua','Favorit',...folders,'+ Kategori'].map(f=>{const b=document.createElement('button');
     b.textContent=f+(f=='+ Kategori'?'':` (${photos.filter(p=>inView(p,f)).length})`);b.className=f==cur?'on':'';
     b.onclick=()=>{if(f=='+ Kategori'){const n=askName('Nama kategori baru');if(!n)return;folders.push(n);saveGone(getGone().filter(x=>x!=n));saveF();cur=n}else cur=f;sel.clear();ref=null;render()};return b}));
@@ -105,7 +119,7 @@ function render(){
   const l=ordered();
   $('grid').replaceChildren(...l.map(p=>{const f=document.createElement('figure'),i=new Image(),c=document.createElement('input');
     i.src=url(p);i.alt=p.name;i.loading='lazy';c.type='checkbox';c.checked=sel.has(p.id);c.setAttribute('aria-label','Pilih '+p.name);f.className=c.checked?'sel':'';
-    c.onchange=()=>{c.checked?sel.add(p.id):sel.delete(p.id);f.className=c.checked?'sel':''};
+    c.onchange=()=>{c.checked?sel.add(p.id):sel.delete(p.id);bar();f.className=c.checked?'sel':''};
     i.onclick=()=>{open=p;$('big').src=url(p);$('ptitle').value=p.title||'';$('pname').value=p.name;$('dlg').showModal();original(p).then(b=>{if(open===p)$('big').src=URL.createObjectURL(b)}).catch(e=>note(e.message))};const t=document.createElement('figcaption');t.textContent=(cur=='Kembar'?dupes.get(p.uid)+' · ':'')+(p.title||p.name);const h=document.createElement('button');h.className='fav';h.textContent=p.fav?'♥':'♡';h.setAttribute('aria-label','Favorit');h.onclick=()=>toggleFav(p);f.append(i,c,t,h);return f}));
   $('msg').textContent=l.length?'':'Belum ada foto. Tekan Tambah foto, atau seret dan tempel foto ke sini.'}
 async function addMany(files){
@@ -244,6 +258,9 @@ async function run(push){
     await load();log((push?'Push':'Pull')+' selesai. '+n+' foto diproses.')
   }catch(e){log(e.message);await load()}
   $('kpush').disabled=$('kpull').disabled=false}
+$('kbtn').onclick=()=>{$('kcat').replaceChildren(new Option('Semua kategori',''),...folders.map(f=>new Option(f,f)));showLog();$('kd').showModal()};
+$('more').onclick=()=>{const h=$('panel').hidden=!$('panel').hidden;$('more').setAttribute('aria-expanded',!h)};
+$('unsel').onclick=()=>{sel.clear();render()};
 $('kpush').onclick=()=>run(true);
 $('kpull').onclick=()=>run(false);
 $('kopen').onclick=async()=>{try{const c=await dec(localStorage.gfKoofr,$('kcode').value);
@@ -271,12 +288,11 @@ let timer;
 function getLog(){try{return JSON.parse(localStorage.gfLog)||[]}catch(e){return[]}}
 function note(t){
   try{localStorage.gfLog=JSON.stringify([new Date().toLocaleString('id-ID')+': '+t,...getLog()].slice(0,100))}catch(e){}
+  showLog();
   const x=$('toast');x.textContent=t;if(!x.showPopover)return;
   if(x.matches(':popover-open'))x.hidePopover();x.showPopover();clearTimeout(timer);timer=setTimeout(()=>x.hidePopover(),3500)}
-function showLog(){const l=getLog();$('llist').replaceChildren(...(l.length?l:['Belum ada catatan.']).map(t=>{const li=document.createElement('li');li.textContent=t;return li}))}
-$('lbtn').onclick=()=>{showLog();$('ld').showModal()};
+function showLog(){ /* di dalam pop-up Koofr */const l=getLog();$('llist').replaceChildren(...(l.length?l:['Belum ada catatan.']).map(t=>{const li=document.createElement('li');li.textContent=t;return li}))}
 $('lclear').onclick=()=>{try{localStorage.removeItem('gfLog')}catch(e){}showLog()};
-$('lclose').onclick=()=>$('ld').close();
 const q=indexedDB.open('galeriFoto',1);
 q.onupgradeneeded=()=>q.result.createObjectStore('p',{keyPath:'id',autoIncrement:true});
 q.onsuccess=()=>{db=q.result;load()};
