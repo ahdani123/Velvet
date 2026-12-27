@@ -408,7 +408,7 @@
     </div>
 
     <div class="drop-banner" id="globalFileDrop" style="display:none;">
-      <p><strong>Mode Referensi:</strong> Memuat <code>prompts.backup-20261115-025719.txt</code> &amp; <code>prompts (1).txt</code>. Bisa drag &amp; drop file <code>.txt</code> ke sini.</p>
+      <p><strong>Mode Referensi:</strong> Memuat <code>prompts (1).txt</code> &amp; <code>prompts (2).txt</code>. Bisa drag &amp; drop file <code>.txt</code> ke sini.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <input type="file" id="txtFileInput" accept=".txt,.js" multiple hidden />
         <button class="btn btn-sm" onclick="document.getElementById('txtFileInput').click()">+ Muat .txt</button>
@@ -761,7 +761,7 @@
 
   <script>
     const MODEL_CHAIN=["gemini-3.5-flash-lite","gemini-3.1-flash-lite","gemini-2.5-flash-lite","gemini-2.5-flash"];
-    const DEFAULT_REPO_FILES = ["prompts.backup-20261115-025719.txt", "prompts (1).txt"];
+    const DEFAULT_REPO_FILES = ["prompts (1).txt", "prompts (2).txt"];
     const LOCK_PRESETS = {
       male: "Keep the face and identity exactly the same as the reference image, do not alter facial features. Thin wire metal glasses, exact same frame shape as the reference. Dark hair, clean middle part, shaved undercut sides. Lean ectomorph build, very low body fat, narrow waist, prominent collarbones, slim arms, no bulk, pale skin.",
       fem: "Same face and identity as reference, facial features unchanged, softened into a feminine version. Thin wire metal glasses, exact same frame shape as the reference. Dark hair, shaved undercut sides. Lean feminine ectomorph build, very low body fat, narrow waist, prominent collarbones, slim arms, no bulk, pale skin."
@@ -1493,7 +1493,7 @@ RULES:
       const cfg=getKoofrConfig(); if(!cfg.email||!cfg.pass)throw new Error("Isi Email & App Password Koofr dulu.");
       const mode=await autoDetectWorkerMode(cfg), auth="Basic "+btoa(unescape(encodeURIComponent(`${cfg.email}:${cfg.pass}`)));
       const h=new Headers(opt.headers||{}); h.set("Authorization",auth);
-      return fetch(buildUrlForMode(path,cfg,mode),{...opt,headers:h});
+      return fetch(buildUrlForMode(path,cfg,mode),{cache:"no-store",...opt,headers:h});
     }
     async function testKoofrConnection(){
       try{
@@ -1677,12 +1677,16 @@ RULES:
         for(const id of (man.imageIds||[])){
           if(loc.has(id))continue;
           try{
-            let r=await davFetch(`${cfg.folder}/images/${id}.t.enc`,{method:"GET"});
-            if(r.ok)await idbPut("images",await decryptJsonPayload(await r.text(),cfg.encKey));
+            let rec=null, r=await davFetch(`${cfg.folder}/images/${id}.t.enc`,{method:"GET"});
+            if(r.ok){try{rec=await decryptJsonPayload(await r.text(),cfg.encKey)}catch(e){logKoofr(`Thumbnail ${id} rusak, pakai file asli.`)}}
+            if(rec)await idbPut("images",rec);
             else{
               r=await davFetch(`${cfg.folder}/images/${id}.enc`,{method:"GET"});
               if(!r.ok)throw new Error(`HTTP ${r.status}`);
-              await slim(await decryptJsonPayload(await r.text(),cfg.encKey),cfg);
+              const teks=await r.text();
+              try{rec=await decryptJsonPayload(teks,cfg.encKey)}
+              catch(e){throw new Error(`file asli tidak terbaca (${teks.length} huruf diterima): ${e.message}`)}
+              await slim(rec,cfg);
             }
             pend.delete(id); setPending(pend); logKoofr(`🔓 Thumbnail: ${++dl}`);
           }catch(e){gagal++;logKoofr(`Gagal ${id}: ${e.message}`)}
