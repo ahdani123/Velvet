@@ -185,12 +185,19 @@ async function dec(raw,code){const e=JSON.parse(raw);
 const DAV='https://app.koofr.net/dav/Koofr';
 function davUrl(path,p,mode){const full=DAV+path;if(p.includes('='))return p+encodeURIComponent(full);const c=p.replace(/\/+$/,'');
   return mode=='root'?c+path:mode=='dav'?c+'/dav/Koofr'+path:mode=='query'?c+'/?url='+encodeURIComponent(full):c+'/'+full}
+async function retry(fn){
+  for(let i=0;;i++){
+    try{const r=await fn();if(![429,502,503,504].includes(r.status)||i==3)return r}
+    catch(e){if(i==3)throw new Error('Koneksi ke Worker gagal (Failed to fetch)')}
+    await new Promise(ok=>setTimeout(ok,[2000,6000,15000][i]))}}
+// cegah layar HP mati selama proses panjang (kalau didukung browser)
+const awake=async()=>{try{return await navigator.wakeLock.request('screen')}catch(e){return null}};
 async function connect(cfg){
   const auth='Basic '+btoa(unescape(encodeURIComponent(cfg.mail+':'+cfg.pass)));
   const call=(mode,path,method,body,depth='0')=>fetch(davUrl(path,cfg.proxy,mode),{method,body,cache:'no-store',headers:{Authorization:auth,Depth:depth}});
   for(const m of ['root','dav','query','path']){let r;try{r=await call(m,'/','PROPFIND')}catch(e){continue}
     if(r.status==401)throw new Error('Email atau app password salah.');
-    if(r.ok)return (path,method,body,depth)=>call(m,path,method,body,depth)}
+    if(r.ok)return (path,method,body,depth)=>retry(()=>call(m,path,method,body,depth))}
   throw new Error('Worker tidak bisa dihubungi. Periksa link-nya.')}
 const log=t=>{$('klog').textContent=t;if(!/^(Upload|Unduh|Menghubungkan)/.test(t))note(t)};
 const fields=()=>({proxy:$('kproxy').value.trim(),mail:$('kmail').value.trim(),pass:$('kpass').value,dir:'/'+$('kdir').value.trim().replace(/^\/+|\/+$/g,''),gkey:$('gkey').value.trim()});
@@ -284,7 +291,7 @@ async function checkDup(){
 async function clean(){
   if(!confirm('Bersihkan cache? Log dihapus, dan foto asli yang sudah aman di Koofr dilepas dari browser. Thumbnail dan pengaturan Koofr tetap.'))return;
   const code=$('kcode').value,cfg=fields(),ready=code&&cfg.proxy&&cfg.mail&&cfg.pass;let n=0,size=0,kept=0;
-  $('clean').disabled=true;
+  $('clean').disabled=true;const lock=await awake();
   // Progress: garis bergerak tanpa angka saat menghubungkan, lalu per foto
   $('up').hidden=false;$('upbar').removeAttribute('value');$('uptext').textContent='Menghubungkan…';
   try{const dav=ready?await connect(cfg):null,why={},known=new Map();
@@ -294,7 +301,7 @@ async function clean(){
     const show=now=>{const done=n+kept,left=done?Math.ceil((Date.now()-start)/done*(list.length-done)/1000):0;
       $('upbar').value=done;$('uptext').textContent='Selesai '+done+' dari '+list.length+' ('+Math.floor(done/(list.length||1)*100)+'%) · dilepas '+n+' foto ('+mb(size)+')'+(kept?' · tetap disimpan '+kept+': '+Object.entries(why).sort((x,y)=>y[1]-x[1]).map(([k,v])=>v+'× '+k).slice(0,2).join(', '):'')+(left?' · sisa ±'+(left<60?left+' detik':Math.ceil(left/60)+' menit'):'')+(now?' · memeriksa '+now:'')};
     $('upbar').max=list.length||1;show();
-    let next=0,stop=false;$('stop').hidden=false;$('stop').disabled=false;
+    let next=0,stop=false,putus=0;$('stop').hidden=false;$('stop').disabled=false;
     $('stop').onclick=()=>{stop=true;$('stop').disabled=true};
     const worker=async()=>{while(!stop&&next<list.length){const p=list[next++];
       show(p.title||p.name);
@@ -302,18 +309,19 @@ async function clean(){
       if(!dav)bad='pengaturan Koofr belum dibuka';else if(!x)bad='belum di-Push';
       else try{if(!p.thumb||!p.hash)Object.assign(p,await info(p.blob));
         if(await sha(await decBin(await getFile(dav,path),code,p.name))!=p.hash)bad='file di Koofr berbeda dengan di browser'}catch(e){bad=e.message}
+      putus=/fetch|network|Koneksi/i.test(bad)?putus+1:0;if(putus>=6&&!stop){stop=true;note('Koneksi ke Worker terus gagal, proses dihentikan. Coba lagi nanti.')}
       if(!bad){size+=p.blob.size;n++;await tx('readwrite',s=>{const g=s.get(p.id);g.onsuccess=()=>{if(g.result)s.put({...g.result,path,tpath:x.tpath,blob:null})}})}else{kept++;why[bad]=(why[bad]||0)+1}
       show();
       if((n+kept)%50==0){await load();note(n+' foto asli sudah dilepas, lanjut…')}}};
-    await Promise.all([worker(),worker(),worker(),worker()]);
+    await Promise.all([worker(),worker()]);
     try{localStorage.removeItem('gfLog')}catch(e){}
     await load();
     note((stop?'Dihentikan. ':'Cache dibersihkan: ')+n+' foto asli dilepas ('+(size/1048576).toFixed(1)+' MB).'+(kept?' '+kept+' tetap disimpan.\n'+Object.entries(why).map(([k,v])=>v+' foto: '+k).join('\n'):''))
-  }catch(e){note(e.message)}finally{$('clean').disabled=false;$('up').hidden=true;$('stop').hidden=true}}
+  }catch(e){note(e.message)}finally{$('clean').disabled=false;$('up').hidden=true;$('stop').hidden=true;lock?.release()}}
 async function run(push){
   const code=$('kcode').value,cfg=fields();
   if(!code||!cfg.proxy||!cfg.mail||!cfg.pass)return log('Lengkapi semua isian.');
-  $('kpush').disabled=$('kpull').disabled=true;
+  $('kpush').disabled=$('kpull').disabled=true;const lock=await awake();
   try{
     log('Menghubungkan…');const dav=await connect(cfg);
     if(push)await dav(cfg.dir,'MKCOL');
@@ -340,7 +348,19 @@ async function run(push){
           else{mine.add(same);const r=out.get(same);await tx('readwrite',s=>s.put({...p,uid:same,path:r.path,tpath:r.tpath}))}}
         else for(const k of keys(p))seen.set(k,p.uid)}
       await load();if(dup)note(dup+' duplikat persis dirapikan.');
+      const saveMan=async()=>putFile(dav,cfg.dir+'/manifest.enc',await enc({items:[...out.values()],deleted:[...dead],folders},code));
+      // Foto asli baru dilepas setelah salinan di Koofr terbukti sama persis
+      let pending=[],k=0;
+      const release=async()=>{await saveMan();
+        for(const p of pending){const x=out.get(p.uid);let blob=p.blob;
+          if($('klite').checked&&blob){log('Upload diperiksa '+(++k)+'…');
+            try{if(await sha(await decBin(await getFile(dav,x.path),code,p.name))==p.hash)blob=null;
+              else note(p.name+' di Koofr berbeda, foto asli tetap disimpan.')}
+            catch(e){note(p.name+' belum bisa diperiksa, foto asli tetap disimpan: '+e.message)}}
+          Object.assign(p,{path:x.path,tpath:x.tpath,blob});await tx('readwrite',s=>s.put({...p}))}
+        pending=[]};
       for(const p of photos){
+        if(pending.length>=50)await release();
         const r=out.get(p.uid);if(dead.has(p.uid))continue;
         if(r&&r.updated>p.updated){if(r.folder==p.folder)continue;
           Object.assign(p,{...r,folder:p.folder,updated:Date.now()})} // folder mengikuti aplikasi ini
@@ -352,18 +372,10 @@ async function run(push){
           else continue;
           if(r&&oldPath(r)!=path)old.push(oldPath(r))}
         if(moved||!r.tpath){await putFile(dav,tpath,await encBin(p.thumb,code));if(r&&r.tpath&&r.tpath!=tpath)old.push(r.tpath)}
-        const{id,blob,thumb,...meta}=p;out.set(p.uid,{...meta,path,tpath})}
-      await putFile(dav,cfg.dir+'/manifest.enc',await enc({items:[...out.values()],deleted:[...dead],folders},code));
+        const{id,blob,thumb,...meta}=p;out.set(p.uid,{...meta,path,tpath});pending.push(p)}
+      await release();
       for(const x of man.items)if(dead.has(x.uid)){await dav(oldPath(x),'DELETE');if(x.tpath)await dav(x.tpath,'DELETE')}
       for(const path of old)await dav(path,'DELETE');
-      let k=0;
-      for(const p of photos){const x=out.get(p.uid);if(!x)continue;
-        const next={...p,path:x.path,tpath:x.tpath};
-        // Foto asli baru dilepas setelah salinan di Koofr terbukti sama persis
-        if($('klite').checked&&p.blob){log('Upload diperiksa '+(++k)+'…');
-          if(await sha(await decBin(await getFile(dav,x.path),code,p.name))==p.hash)next.blob=null;
-          else note(p.name+' di Koofr berbeda, foto asli tetap disimpan.')}
-        await tx('readwrite',s=>s.put(next))}
     }else{
       for(const p of photos)if(dead.has(p.uid))await tx('readwrite',s=>s.delete(p.id));
       const local=new Map(photos.map(p=>[p.uid,p])),only=$('kcat').value;
@@ -383,7 +395,7 @@ async function run(push){
     await load();log((push?'Push':'Pull')+' selesai. '+n+' foto diproses.');
     const last=await dav(cfg.dir+'/manifest.enc','GET');if(last.ok)await report(dav,cfg,(await dec(await last.text(),code)).items)
   }catch(e){log(e.message);await load()}
-  $('kpush').disabled=$('kpull').disabled=false}
+  lock?.release();$('kpush').disabled=$('kpull').disabled=false}
 $('kbtn').onclick=()=>{$('kcat').replaceChildren(new Option('Semua kategori',''),...folders.map(f=>new Option(f,f)));showLog();$('kd').showModal()};
 $('more').onclick=()=>{const h=$('panel').hidden=!$('panel').hidden;$('more').setAttribute('aria-expanded',!h)};
 $('unsel').onclick=()=>{sel.clear();render()};
