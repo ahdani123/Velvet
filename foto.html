@@ -66,7 +66,7 @@ label.btn.utama{background:var(--acc);border-color:var(--acc);color:var(--on)}
 <input id="kcode" type="password" placeholder="Kode enkripsi"><button type="button" id="kopen">Buka pengaturan tersimpan</button>
 <input id="kproxy" type="url" placeholder="https://namaworker.workers.dev"><input id="kmail" type="email" placeholder="Email Koofr">
 <input id="kpass" type="password" placeholder="App password Koofr"><input id="kdir" value="/GaleriFoto" aria-label="Folder Koofr">
-<input id="gkey" type="password" placeholder="Gemini API key (untuk Judul AI)"><button type="button" id="ksave">Simpan pengaturan</button>
+<input id="gkey" type="password" placeholder="Gemini API key (untuk Judul AI)"><label><input type="checkbox" id="kingat"> Ingat di perangkat ini (isian tetap ada setelah reload)</label><button type="button" id="ksave">Simpan pengaturan</button>
 <label>Pull kategori <select id="kcat"></select></label><label><input type="checkbox" id="klite" checked> Setelah Push, simpan thumbnail saja</label>
 <button type="button" id="kpush">⬆ Push ke Koofr</button><button type="button" id="kpull">⬇ Pull dari Koofr</button><button type="button" id="kcount">Cek jumlah di Koofr</button><button type="button" id="kdup">Cek duplikat di Koofr</button><button>Tutup</button><output id="klog"></output>
 <details open><summary>Log aktivitas</summary><ul id="llist"></ul><button type="button" id="lclear">Bersihkan log</button></details></form></dialog>
@@ -235,6 +235,10 @@ async function report(dav,cfg,items){
   const lost=items.filter(x=>!files.has(path(x))).length,extra=[...files].filter(x=>!known.has(x)).length;
   if(lost)lines.push(lost+' gambar tercatat tetapi filenya hilang di Koofr');
   if(extra)lines.push(extra+' file di Koofr tidak tercatat (tidak dihapus otomatis)');
+  const now=new Map(items.map(x=>[x.uid,x]));
+  for(const p of photos){const x=now.get(p.uid);
+    if(!x)lines.push('Belum di-Push: '+p.name+' ('+p.folder+')');
+    else if(x.folder!=p.folder)lines.push('Beda folder: '+(p.title||p.name)+', di aplikasi '+p.folder+', di Koofr '+x.folder)}
   const ok=photos.length==files.size&&!lost&&!extra;
   note('Jumlah gambar: aplikasi '+photos.length+', Koofr '+files.size+(ok?' ✓ SAMA':' ✗ TIDAK SAMA')+'\n'+lines.join('\n'))}
 async function count(){
@@ -271,14 +275,19 @@ async function clean(){
   if(!confirm('Bersihkan cache? Log dihapus, dan foto asli yang sudah aman di Koofr dilepas dari browser. Thumbnail dan pengaturan Koofr tetap.'))return;
   const code=$('kcode').value,cfg=fields(),ready=code&&cfg.proxy&&cfg.mail&&cfg.pass;let n=0,size=0,kept=0;
   $('clean').disabled=true;
-  try{const dav=ready?await connect(cfg):null;
+  try{const dav=ready?await connect(cfg):null,why={},known=new Map();
+    if(dav){const res=await dav(cfg.dir+'/manifest.enc','GET');if(!res.ok)throw new Error('Daftar di Koofr gagal dibaca (HTTP '+res.status+').');
+      for(const x of (await dec(await res.text(),code)).items)known.set(x.uid,x)}
     for(const p of photos.filter(p=>p.blob)){
-      let safe=false;
-      if(dav&&p.path&&p.thumb)try{safe=await sha(await decBin(await getFile(dav,p.path),code,p.name))==p.hash}catch(e){}
-      if(safe){size+=p.blob.size;n++;await tx('readwrite',s=>s.put({...p,blob:null}))}else kept++}
+      const x=known.get(p.uid),path=x&&(x.path||cfg.dir+'/'+x.uid+'.enc');let bad='';
+      if(!dav)bad='pengaturan Koofr belum dibuka';else if(!x)bad='belum di-Push';
+      else try{if(!p.thumb||!p.hash)Object.assign(p,await info(p.blob));
+        if(await sha(await decBin(await getFile(dav,path),code,p.name))!=p.hash)bad='file di Koofr berbeda dengan di browser'}catch(e){bad=e.message}
+      if(!bad){size+=p.blob.size;n++;await tx('readwrite',s=>s.put({...p,path,tpath:x.tpath,blob:null}))}else{kept++;why[bad]=(why[bad]||0)+1}
+      $('toast').textContent='Memeriksa '+(n+kept)+'…'}
     try{localStorage.removeItem('gfLog')}catch(e){}
     await load();
-    note('Cache dibersihkan: '+n+' foto asli dilepas ('+(size/1048576).toFixed(1)+' MB).'+(kept?' '+kept+' tetap disimpan karena belum terbukti aman di Koofr.':'')+(ready?'':' Buka pengaturan Koofr dulu agar foto asli bisa diperiksa.'))
+    note('Cache dibersihkan: '+n+' foto asli dilepas ('+(size/1048576).toFixed(1)+' MB).'+(kept?' '+kept+' tetap disimpan.\n'+Object.entries(why).map(([k,v])=>v+' foto: '+k).join('\n'):''))
   }catch(e){note(e.message)}finally{$('clean').disabled=false}}
 async function run(push){
   const code=$('kcode').value,cfg=fields();
@@ -311,7 +320,9 @@ async function run(push){
         else for(const k of keys(p))seen.set(k,p.uid)}
       await load();if(dup)note(dup+' duplikat persis dirapikan.');
       for(const p of photos){
-        const r=out.get(p.uid);if(dead.has(p.uid)||(r&&r.updated>p.updated))continue;
+        const r=out.get(p.uid);if(dead.has(p.uid))continue;
+        if(r&&r.updated>p.updated){if(r.folder==p.folder)continue;
+          Object.assign(p,{...r,folder:p.folder,updated:Date.now()})} // folder mengikuti aplikasi ini
         const base=cfg.dir+'/'+encodeURIComponent(p.folder)+'/'+p.uid,path=base+'.bin',tpath=base+'.t.bin';
         const moved=!r||oldPath(r)!=path||(p.blob&&!have.has(path));
         if(moved){log('Upload '+(++n)+'…');
@@ -390,6 +401,11 @@ $('model').onchange=e=>{try{localStorage.gfModel=e.target.value}catch(x){}};
 $('kcount').onclick=count;
 $('kdup').onclick=checkDup;
 $('clean').onclick=clean;
+const IDS=['kcode','kproxy','kmail','kpass','kdir','gkey'];
+function remember(){try{if($('kingat').checked)localStorage.gfIngat=JSON.stringify(IDS.map(i=>$(i).value));else localStorage.removeItem('gfIngat')}catch(e){note('Browser tidak mengizinkan penyimpanan pengaturan.')}}
+try{const v=JSON.parse(localStorage.gfIngat||'null');if(v){IDS.forEach((i,n)=>$(i).value=v[n]);$('kingat').checked=true}}catch(e){}
+for(const i of [...IDS,'kingat'])$(i).addEventListener('change',remember);
+$('kopen').addEventListener('click',()=>setTimeout(remember,1500));
 $('kpush').onclick=()=>run(true);
 $('kpull').onclick=()=>run(false);
 $('kopen').onclick=async()=>{try{const c=await dec(localStorage.gfKoofr,$('kcode').value);
