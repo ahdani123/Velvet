@@ -183,8 +183,6 @@ async function dec(raw,code){const e=JSON.parse(raw);
   try{return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(e.iv)},await aes(code,un64(e.salt)),un64(e.ct))))}
   catch(x){throw new Error('Kode enkripsi salah atau file rusak.')}}
 const DAV='https://app.koofr.net/dav/Koofr';
-function davUrl(path,p,mode){const full=DAV+path;if(p.includes('='))return p+encodeURIComponent(full);const c=p.replace(/\/+$/,'');
-  return mode=='root'?c+path:mode=='dav'?c+'/dav/Koofr'+path:mode=='query'?c+'/?url='+encodeURIComponent(full):c+'/'+full}
 async function retry(fn){
   for(let i=0;;i++){
     try{const r=await fn();if(![429,502,503,504].includes(r.status)||i==3)return r}
@@ -194,11 +192,19 @@ async function retry(fn){
 const awake=async()=>{try{return await navigator.wakeLock.request('screen')}catch(e){return null}};
 async function connect(cfg){
   const auth='Basic '+btoa(unescape(encodeURIComponent(cfg.mail+':'+cfg.pass)));
-  const call=(mode,path,method,body,depth='0')=>fetch(davUrl(path,cfg.proxy,mode),{method,body,cache:'no-store',headers:{Authorization:auth,Depth:depth}});
-  for(const m of ['root','dav','query','path']){let r;try{r=await call(m,'/','PROPFIND')}catch(e){continue}
-    if(r.status==401)throw new Error('Email atau app password salah.');
-    if(r.ok)return (path,method,body,depth)=>retry(()=>call(m,path,method,body,depth))}
-  throw new Error('Worker tidak bisa dihubungi. Periksa link-nya.')}
+  // Format permintaan disamakan dengan PromptVault: ?url= + X-Target-Url + X-Dav-Method
+  const call=(path,method,body,depth)=>{
+    const safe=x=>{try{return decodeURIComponent(x)}catch(e){return x}};
+    const target=DAV+path.split('/').map(x=>encodeURIComponent(safe(x))).join('/'),w=cfg.proxy.replace(/\/+$/,'');
+    const headers={Authorization:auth,'X-Target-Url':target,'X-Dav-Method':method};
+    if(method=='PROPFIND')headers.Depth=depth||'0';
+    if(method=='PUT')headers['Content-Type']='application/octet-stream';
+    const url=cfg.proxy.includes('=')?cfg.proxy+encodeURIComponent(target):w+'?url='+encodeURIComponent(target);
+    return fetch(url,{method:method=='PROPFIND'||method=='MKCOL'?'POST':method,body,cache:'no-store',headers})};
+  let r;try{r=await retry(()=>call('/','PROPFIND'))}catch(e){throw new Error('Worker tidak bisa dihubungi. Periksa link-nya.')}
+  if(r.status==401)throw new Error('Email atau app password salah.');
+  if(!r.ok)throw new Error('Worker menjawab HTTP '+r.status+'. Periksa link-nya.');
+  return (path,method,body,depth)=>retry(()=>call(path,method,body,depth))}
 const log=t=>{$('klog').textContent=t;if(!/^(Upload|Unduh|Menghubungkan)/.test(t))note(t)};
 const fields=()=>({proxy:$('kproxy').value.trim(),mail:$('kmail').value.trim(),pass:$('kpass').value,dir:'/'+$('kdir').value.trim().replace(/^\/+|\/+$/g,''),gkey:$('gkey').value.trim()});
 const sha=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -353,6 +359,11 @@ async function run(push){
     const man=res.ok?await dec(await res.text(),code):{items:[],deleted:[],folders:[]};
     const dead=new Set([...man.deleted,...getDel()]),gone=new Set(getGone());
     const oldPath=x=>x.path||cfg.dir+'/'+x.uid+'.enc';
+    let gagal=0;
+    if(!push){const hapus=new Set(getDel()),back=man.items.filter(x=>hapus.has(x.uid)&&!man.deleted.includes(x.uid));
+      if(back.length&&confirm(back.length+' foto sudah dihapus di aplikasi ini tapi masih ada di Koofr. Kembalikan?'))
+        for(const x of back){dead.delete(x.uid);hapus.delete(x.uid);gone.delete(x.folder)}
+      saveDel([...hapus]);saveGone([...gone])}
     folders=[...new Set([...folders,...man.folders.filter(f=>!gone.has(f))])];saveF();
     let n=0;
     if(push){
@@ -408,13 +419,14 @@ async function run(push){
         if(p){if(x.updated>=p.updated)await tx('readwrite',s=>s.put({...p,...x}));continue}
         log('Unduh thumbnail '+(++n)+'…');
         let extra={blob:null};
-        if(x.tpath)extra.thumb=await decBin(await getFile(dav,x.tpath),code,'t.jpg');
+        try{if(x.tpath)extra.thumb=await decBin(await getFile(dav,x.tpath),code,'t.jpg');
         else{const full=await decBin(await getFile(dav,oldPath(x)),code,x.name);extra={...await info(full),blob:null}}
+        }catch(e){gagal++;continue}
         await tx('readwrite',s=>s.add({...x,path:oldPath(x),...extra}))}
     }
     saveDel([...dead]);
     try{localStorage.gfKoofr=await enc(cfg,code)}catch(e){}
-    await load();log((push?'Push':'Pull')+' selesai. '+n+' foto diproses.');
+    await load();log((push?'Push':'Pull')+' selesai. '+(n-gagal)+' foto diproses.'+(gagal?' '+gagal+' gagal diunduh, pakai Buka file .bin untuk mengembalikannya.':''));
     const last=await dav(cfg.dir+'/manifest.enc','GET');if(last.ok)await report(dav,cfg,(await dec(await last.text(),code)).items)
   }catch(e){log(e.message);await load()}
   lock?.release();$('kpush').disabled=$('kpull').disabled=false}
@@ -482,13 +494,19 @@ $('ksave').onclick=async()=>{const code=$('kcode').value;if(!code)return log('Is
 try{$('model').value=localStorage.gfModel||'gemini-3.5-flash-lite'}catch(e){}
 $('model').onchange=e=>{try{localStorage.gfModel=e.target.value}catch(x){}};
 $('bin').onchange=async e=>{const files=[...e.target.files];e.target.value='';const code=$('kcode').value;
-  if(!code)return log('Isi kode enkripsi dulu.');let n=0,bad=0;
+  if(!code)return log('Isi kode enkripsi dulu.');let n=0,bad=0,back=0;const known=new Map();
+  try{const cfg=fields(),dav=await connect(cfg),res=await dav(cfg.dir+'/manifest.enc','GET');
+    if(res.ok)for(const x of (await dec(await res.text(),code)).items)known.set(x.uid,{...x,path:x.path||cfg.dir+'/'+x.uid+'.enc'})}catch(e){}
   for(const f of files){try{
-    const p=byId(f.name.slice(0,36)),blob=await decBin(await f.arrayBuffer(),code,p?p.name:'foto.jpg');
+    const id=f.name.slice(0,36),p=byId(id),x=known.get(id),blob=await decBin(await f.arrayBuffer(),code,(p||x||{name:'foto.jpg'}).name);
+    if(!p&&x&&await sha(blob)==x.hash){const extra=await info(blob);
+      await tx('readwrite',s=>s.add({...x,...extra,blob}));saveDel(getDel().filter(u=>u!=id));
+      saveGone(getGone().filter(g=>g!=x.folder));try{localStorage.gfBinOk='1'}catch(e){}back++;continue}
     if(p&&await sha(blob)==p.hash)try{localStorage.gfBinOk='1'}catch(x){}
     const u=URL.createObjectURL(blob);download(u,p?p.name:f.name.slice(0,36)+'.jpg');setTimeout(()=>URL.revokeObjectURL(u),60000);n++;
     await new Promise(ok=>setTimeout(ok,400))}catch(x){bad++}}
-  log(n+' file dibuka dan diunduh'+(bad?', '+bad+' gagal (cek kode enkripsi)':'')+'.')};
+  if(back)await load();
+  log((back?back+' foto dikembalikan ke galeri. ':'')+n+' file dibuka dan diunduh'+(bad?', '+bad+' gagal (cek kode enkripsi)':'')+'.')};
 $('kcount').onclick=count;
 $('kdup').onclick=checkDup;
 $('clean').onclick=clean;
