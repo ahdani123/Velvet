@@ -3,9 +3,6 @@
 <style>
 [hidden]{display:none!important}
 :root{--bg:#f4f1fb;--card:#fff;--ink:#2a2140;--line:#ded6f0;--acc:#6d4bd1;--acc2:#c0549f;--on:#fff}
-:root[data-theme=sakura]{--bg:#fff0f4;--card:#fff;--ink:#46202f;--line:#f4cdd9;--acc:#c93d6e;--acc2:#e07a5f}
-:root[data-theme=laut]{--bg:#e9f6f7;--card:#fff;--ink:#0f2f38;--line:#bfe0e4;--acc:#0b7285;--acc2:#2563a8}
-:root[data-theme=malam]{color-scheme:dark;--bg:#0f1020;--card:#1b1d33;--ink:#ecebff;--line:#343761;--acc:#9d8cff;--acc2:#ff8ac2;--on:#14132b}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif;min-height:100vh}
 header{position:sticky;top:0;background:var(--card);padding:12px;z-index:2;box-shadow:0 4px 18px #0002;border-radius:0 0 18px 18px}
 h1{display:inline-block;margin:0 10px 0 0;font:700 24px Georgia,serif;color:var(--acc)}
@@ -50,20 +47,53 @@ label.btn.utama{background:var(--acc);border-color:var(--acc);color:var(--on)}
 #up{position:fixed;left:0;right:0;bottom:0;z-index:3;background:var(--card);padding:10px 14px;box-shadow:0 -3px 12px #0002}
 #up progress{width:100%;accent-color:var(--acc)}
 
-:root[data-theme=neon]{color-scheme:dark;--bg:#060a1c;--card:#0f1738;--ink:#e6f3ff;--line:#2a3c7a;--acc:#4fe9ff;--acc2:#a57bff;--on:#04101f}
-[data-theme=neon] body{background:linear-gradient(#4fe9ff0d 1px,transparent 1px) 0 0/100% 32px,linear-gradient(90deg,#4fe9ff0d 1px,transparent 1px) 0 0/32px 100%,radial-gradient(120% 70% at 50% 0,#1b1f5c,#060a1c 70%) fixed;font-family:'Chakra Petch',system-ui,sans-serif}
-[data-theme=neon] header{background:#0b1230e6;backdrop-filter:blur(12px);border-bottom:1px solid #4fe9ff80;box-shadow:0 6px 28px #4fe9ff26;border-radius:0}
-[data-theme=neon] h1{font:700 24px 'Chakra Petch',system-ui,sans-serif;color:var(--acc);text-shadow:0 0 14px #4fe9ffaa}
-[data-theme=neon] :is(button,select,input:not([type=checkbox]),label.btn){border-radius:6px;background:#111b42}
-[data-theme=neon] :is(button,label.btn):is(:active,:hover){border-color:var(--acc);box-shadow:0 0 12px #4fe9ff66}
-[data-theme=neon] button.on{background:linear-gradient(120deg,var(--acc),var(--acc2))}
-[data-theme=neon] figure{border-radius:4px 16px;border:1px solid var(--line);box-shadow:0 0 16px #4fe9ff1f}
-[data-theme=neon] dialog{border:1px solid #4fe9ff66;border-radius:6px 20px}
-[data-theme=neon] #dlg{background:#03060f;border:0;border-radius:0}
+:root[data-theme=kokpit]{color-scheme:dark;--bg:#03070f;--card:#0b1a2e;--ink:#bdf6ff;--line:#1f5670;--acc:#4fe9ff;--acc2:#7ab8ff;--on:#03070f}
+[data-theme=kokpit] body{font-family:'Chakra Petch',system-ui,sans-serif}
+[data-theme=kokpit] header{border-bottom:1px solid #4fe9ff;box-shadow:0 0 18px #4fe9ff55;border-radius:0}
+[data-theme=kokpit] h1{font:700 22px 'Chakra Petch',system-ui,sans-serif;text-shadow:0 0 12px #4fe9ff}
+[data-theme=kokpit] #grid{grid-template-columns:repeat(3,1fr);gap:5px;padding:8px}
+[data-theme=kokpit] figure{border-radius:0;box-shadow:none;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+[data-theme=kokpit] figure:first-child{grid-column:1/-1}
+[data-theme=kokpit] figure:first-child img{aspect-ratio:16/10}
+[data-theme=kokpit] figcaption{font-size:10px;padding:4px 6px}
+:root[data-theme=majalah]{color-scheme:light;--bg:#fbfaf7;--card:#fbfaf7;--ink:#151515;--line:#151515;--acc:#151515;--acc2:#a3341f;--on:#fbfaf7}
+[data-theme=majalah] body{font-family:'Fraunces',Georgia,serif}
+[data-theme=majalah] header{box-shadow:none;border-bottom:1px solid #151515;border-radius:0}
+[data-theme=majalah] h1{display:block;font:400 40px 'Fraunces',Georgia,serif}
+[data-theme=majalah] :is(button,select,input:not([type=checkbox]),label.btn){border-width:0 0 1px;border-radius:0}
+[data-theme=majalah] button.on{background:#151515}
+[data-theme=majalah] #grid{grid-template-columns:1fr 1fr;gap:18px 14px;padding:16px;align-items:start}
+[data-theme=majalah] figure{border-radius:0;box-shadow:none}
+[data-theme=majalah] figure:nth-child(4n+2) img{aspect-ratio:1}
+[data-theme=majalah] figure:nth-child(4n+3) img{aspect-ratio:2/3}
+[data-theme=majalah] figcaption{padding:5px 0}
+:root[data-theme=polaroid]{color-scheme:light;--bg:#cfe8e2;--card:#fff;--ink:#23324a;--line:#8fb8b0;--acc:#e4572e;--acc2:#d6336c;--on:#000}
+[data-theme=polaroid] body{font-family:'Kalam',cursive;background:radial-gradient(#ffffffaa 2px,transparent 3px) 0 0/22px 22px,var(--bg)}
+[data-theme=polaroid] header{background:#fffdf7;border-radius:0;border-bottom:8px solid #f4b942;box-shadow:0 4px 10px #0002}
+[data-theme=polaroid] h1{font:700 28px 'Kalam',cursive;color:#23324a}
+[data-theme=polaroid] #grid{grid-template-columns:1fr 1fr;gap:26px 16px;padding:26px 18px}
+[data-theme=polaroid] figure{overflow:visible;border-radius:2px;padding:9px 9px 4px;box-shadow:0 8px 18px #0004;transform:rotate(-2.5deg)}
+[data-theme=polaroid] figure:nth-child(even){transform:rotate(2deg) translateY(8px)}
+[data-theme=polaroid] figure::before{content:"";position:absolute;top:-10px;left:50%;translate:-50% 0;width:64px;height:20px;background:#f4d35ecc;rotate:-3deg;z-index:1;pointer-events:none}
+[data-theme=polaroid] figure img{aspect-ratio:1}
+[data-theme=polaroid] figcaption{font-size:14px;text-align:center;padding:8px 2px 6px}
+:root[data-theme=blok]{color-scheme:light;--bg:#ffd83d;--card:#fff;--ink:#000;--line:#000;--acc:#ff5a36;--acc2:#c2185b;--on:#000}
+[data-theme=blok] body{font-family:'Archivo',system-ui,sans-serif;font-weight:600}
+[data-theme=blok] header{border-bottom:3px solid #000;border-radius:0;background:var(--bg);box-shadow:none}
+[data-theme=blok] h1{font:400 24px 'Archivo Black',system-ui,sans-serif;color:#000;background:var(--acc);border:3px solid #000;box-shadow:4px 4px 0 #000;padding:4px 10px;transform:rotate(-1deg)}
+[data-theme=blok] :is(button,select,input:not([type=checkbox]),label.btn){border:2px solid #000;border-radius:0;box-shadow:3px 3px 0 #000;color:#000;background:#fff}
+[data-theme=blok] :is(button,label.btn):active{transform:translate(3px,3px);box-shadow:none}
+[data-theme=blok] button.on{background:var(--acc)}
+[data-theme=blok] #grid{gap:18px;padding:16px}
+[data-theme=blok] figure{border:3px solid #000;border-radius:0;box-shadow:6px 6px 0 #000;padding:5px;transform:rotate(-1deg)}
+[data-theme=blok] figure:nth-child(even){transform:rotate(1deg)}
+[data-theme=blok] figure .fav{box-shadow:none}
+[data-theme=blok] dialog{border:3px solid #000;border-radius:0}
+[data-theme=blok] #dlg{background:#000;border:0}
 </style>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&display=swap"></head><body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Archivo+Black&family=Kalam:wght@400;700&family=Chakra+Petch:wght@400;700&family=Fraunces:wght@400;700&display=swap"></head><body>
 <header><div class="top"><h1>✿ Galeri Foto</h1>
-<select id="theme" aria-label="Tema"><option value="neon">Neon</option><option value="">Lavender</option><option value="sakura">Sakura</option><option value="laut">Laut</option><option value="malam">Malam</option></select></div>
+<select id="theme" aria-label="Tema"><option value="blok">Blok tebal</option><option value="kokpit">Kokpit</option><option value="majalah">Majalah</option><option value="polaroid">Polaroid</option></select></div>
 <div class="row chips" id="folders"></div>
 <div class="row">
 <label class="btn utama">＋ Tambah<input id="file" type="file" accept="image/*" multiple hidden></label>
@@ -294,11 +324,23 @@ async function checkDup(){
   try{log('Menghubungkan…');const dav=await connect(cfg),res=await dav(cfg.dir+'/manifest.enc','GET');
     if(!res.ok)throw new Error('Belum ada data di Koofr, atau gagal dibaca (HTTP '+res.status+').');
     const man=await dec(await res.text(),code),files=await listKoofr(dav,cfg,man.items),path=x=>x.path||cfg.dir+'/'+x.uid+'.enc';
-    const tracked=new Map(man.items.map(x=>[path(x),x])),groups=new Map();let n=0,bad=0;
+    const tracked=new Map(man.items.map(x=>[path(x),x])),groups=new Map();let n=0,bad=0,why='';
+    const lama=[...files].filter(f=>f.endsWith('.bin')&&!tracked.has(f));
+    if(lama.length&&confirm(lama.length+' file .bin tidak tercatat. Ubah dulu menjadi .enc supaya bisa diperiksa? Tidak ada file yang ditimpa.')){
+      let ok=0;for(const f of lama){let t=f.slice(0,-4)+'.enc';if(files.has(t))t=f.slice(0,f.lastIndexOf('/')+1)+crypto.randomUUID()+'.enc';
+        $('klog').textContent='Mengubah '+(ok+1)+' dari '+lama.length+'…';
+        const r=await dav(f,'MOVE',undefined,t);if(r.ok){files.delete(f);files.add(t);ok++}}
+      note(ok+' dari '+lama.length+' file .bin diubah menjadi .enc.')}
     for(const f of files){const x=tracked.get(f);let h=x&&x.hash;
-      if(!h){$('klog').textContent='Memeriksa file '+(++n)+'…';try{h=await sha(await decBin(await getFile(dav,f),code,'x.jpg'))}catch(e){bad++;continue}}
+      if(!h){$('klog').textContent='Memeriksa file '+(++n)+'…';try{h=await sha(await decBin(await getFile(dav,f),code,'x.jpg'))}catch(e){bad++;why=why||e.message;continue}}
       if(!groups.has(h))groups.set(h,[]);groups.get(h).push({f,x})}
-    if(bad)note(bad+' file tidak bisa dibuka, jadi tidak diperiksa.');
+    if(bad)note(bad+' file tidak bisa dibuka, jadi tidak diperiksa. Contoh sebab: '+why);
+    const sendiri=[...groups.values()].filter(g=>g.every(d=>!d.x));
+    if(sendiri.length&&confirm(sendiri.length+' foto di Koofr tidak ada di daftar. Masukkan ke galeri? (Yang sudah ada dilewati.)')){
+      let masuk=0;for(const g of sendiri){const f=g[0].f,dir=decodeURIComponent(f.split('/').slice(-2)[0]);
+        try{const blob=await decBin(await getFile(dav,f),code,'x.jpg');
+          if(await add(blob,'pulih-'+f.split('/').pop().slice(0,8)+'.jpg',folders.includes(dir)?dir:folders[0])!==false)masuk++}catch(e){note(e.message)}}
+      await load();note(masuk+' foto dimasukkan ke galeri. Tekan Push supaya tercatat.')}
     const extra=[];
     for(const g of groups.values()){g.sort((a,b)=>(b.x?b.x.updated:0)-(a.x?a.x.updated:0));for(const d of g.slice(1))extra.push({...d,keep:g[0]})}
     if(!extra.length)return log('Tidak ada duplikat di Koofr.');
@@ -493,7 +535,7 @@ async function aiTitle(p,save=true){
   const key=$('gkey').value.trim();if(!key)throw new Error('Isi Gemini API key dulu di pop-up Koofr.');
   const data=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.readAsDataURL(p.thumb||p.blob)});
   const used=photos.map(x=>x.title).filter(Boolean).slice(-40).join('; ');
-  const text='Buat satu judul foto dalam bahasa Indonesia, maksimal 6 kata, tentang pakaian, latar, dan suasana. Sopan, tanpa nama orang. Jika orang di foto mungkin di bawah 18 tahun, gunakan judul netral. Jangan sama dengan: '+used+'. Balas judulnya saja.';
+  const text='Buat satu judul foto pendek dalam bahasa Indonesia, 2 sampai 3 kata, tentang pakaian, latar, dan suasana. Sopan, tanpa nama orang. Jika orang di foto mungkin di bawah 18 tahun, gunakan judul netral. Jangan sama dengan: '+used+'. Balas judulnya saja.';
   const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+$('model').value+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
     body:JSON.stringify({contents:[{parts:[{inline_data:{mime_type:'image/jpeg',data}},{text}]}]})});
   const j=await r.json();if(!r.ok)throw new Error('Gemini: '+(j.error&&j.error.message||r.status));
@@ -565,7 +607,7 @@ $('zip').onchange=e=>{try{localStorage.gfZip=e.target.checked?'1':'0'}catch(x){}
 $('dl').onclick=async()=>{const l=photos.filter(p=>sel.has(p.id));if(!l.length)return note('Centang foto dulu.');
   for(const p of l){try{await saveOriginal(p)}catch(e){return note(e.message)}await new Promise(ok=>setTimeout(ok,400))}};
 function theme(t){document.documentElement.dataset.theme=t;$('theme').value=t}
-try{theme(localStorage.gfTheme??'neon')}catch(e){}
+try{theme(['blok','kokpit','majalah','polaroid'].includes(localStorage.gfTheme)?localStorage.gfTheme:localStorage.gfTheme=='neon'?'kokpit':'blok')}catch(e){}
 $('theme').onchange=e=>{theme(e.target.value);try{localStorage.gfTheme=e.target.value}catch(x){}};
 let timer;
 function getLog(){try{return JSON.parse(localStorage.gfLog)||[]}catch(e){return[]}}
