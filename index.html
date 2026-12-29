@@ -382,6 +382,9 @@ body:not(.menu-open) .controls-panel .controls-row>:not(.search-wrap),body:not(.
 [data-theme="bento"] .card{border-radius:24px}
 [data-theme="bento"] .mine-grid>.card:nth-child(6n+1){background:#ffd9e8}
 [data-theme="bento"] .mine-grid>.card:nth-child(6n+4){background:#d5f5e3}
+  /* Menu terbuka: isi menu turun ke baris sendiri supaya Tema tidak terpotong di HP. */
+  body.menu-open .topbar-inner{flex-wrap:wrap}
+  body.menu-open .topbar-inner .status-pills{flex:1 0 100%;flex-wrap:wrap;overflow:visible;justify-content:flex-start}
 </style>
 </head>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=JetBrains+Mono:wght@400;700&family=Nunito:wght@600;800&display=swap">
@@ -396,11 +399,11 @@ body:not(.menu-open) .controls-panel .controls-row>:not(.search-wrap),body:not(.
           <span class="sub" id="subtitleText">Memuat...</span>
         </div>
       </div>
+      <button class="pill" type="button" onclick="openNewCardModal()" title="Tambah Kartu" style="margin-left:auto;white-space:nowrap;">+ Kartu</button>
       <button class="pill" id="menuBtn" type="button" aria-expanded="false" onclick="this.setAttribute('aria-expanded',document.body.classList.toggle('menu-open'))">☰ Menu</button>
       <div class="status-pills">
         <select id="themeSelect" class="pill" onchange="setTheme(this.value)" aria-label="Tema"><option value="light">☀ Terang</option><option value="neon">✦ Senja Neon</option><option value="brutal">⚡ Brutalis Studio</option><option value="analog">🎞 Arsip Analog</option><option value="jurnal">✎ Jurnal</option><option value="terminal">&gt;_ Terminal</option><option value="bento">▦ Bento Pastel</option></select>
         <button class="pill magic" onclick="openSuggestModal(null)" title="Sarankan Prompt">✦<span class="lbl"> Sarankan Prompt</span></button>
-        <button class="pill" onclick="openNewCardModal()" title="Kartu Manual">+<span class="lbl"> Kartu Manual</span></button>
         <button class="pill" onclick="openModal('koofrModal')"><span class="dot warn" id="dotKoofr"></span><span id="pillKoofr">🔒 Koofr Sync</span></button>
         <button class="pill" onclick="openModal('geminiModal')"><span class="dot" id="dotGemini"></span><span id="pillGemini">Gemini API</span></button>
       </div>
