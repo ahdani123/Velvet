@@ -1474,7 +1474,7 @@ RULES:
 1. ${pts.length?`The user gives a list of short POINTS (single words or phrases) that EVERY prompt must cover: ${JSON.stringify(pts)}. Weave all of them into each prompt as natural English sentences. Order: identity, face and body points first; outfit, pose and mood in the middle; camera, lens, background and realism points last.`:"No points were given: write freely."}
 2. If a point is vague, unclear or conflicts with another, interpret it sensibly and adjust the wording, but never drop it silently. When two points conflict, the later one in the list wins.
 3. Vary wardrobe, pose, lighting mood and framing between prompts unless a point fixes them. Never make the body muscular, bulky or broad-shouldered unless a point says so.
-4. Return ONLY JSON: {"items":[${count} objects {"title":"judul 3-6 kata: outfit dan latar saja, unik","prompt":"full single-paragraph prompt"}]}.`;
+4. Return ONLY JSON: {"items":[${count} objects {"title":"judul PERSIS 2 kata: profesi dewasa spesifik, bukan Model atau Atlet, unik","prompt":"full single-paragraph prompt"}]}.`;
       let msg=`Generate ${count} fresh prompts.\nTheme: ${themeDesc}.\n`;
       if(state.suggestBasisPrompt)msg+=`Inspiration:\n"${state.suggestBasisPrompt.text}"\n`; else if(ex.length)msg+=`Style examples:\n- ${ex[0]}\n- ${ex[1]||""}\n`;
       btn.disabled=true; st.textContent="Menghubungi Gemini..."; resEl.innerHTML="";
@@ -1952,7 +1952,7 @@ RULES:
 Return ONLY valid JSON:
 {"title":"2-4 Indonesian words, see Title rule","tags":["5-8 lowercase English tags covering style, outfit, lighting, lens, pose, mood"],"caption":"1 short sensual Indonesian sentence extending the title, under 70 characters."}
 
-Title rule: Judul 3-6 kata, Bahasa Indonesia, Title Case, HANYA outfit lalu latar (mis. Kemeja Linen Putih Teras Bambu). Tanpa profesi, nama orang, cerita, pose, atau kata suasana. Harus unik antar kartu.
+Title rule: Judul Bahasa Indonesia, Title Case, PERSIS 2 kata: profesi orang dewasa yang nyata dan spesifik, disimpulkan dari outfit, properti, dan latar (mis. Instruktur Renang, Koki Sushi, Arsitek Interior, Pramugara Kabin, Penjaga Pantai, Penulis Novel). DILARANG memakai kata Model atau Atlet. Beragam, jangan mengulang profesi yang sudah dipakai judul lain. Jangan memakai kata pelajar, siswa, atau sekolah.
 
 Caption rules:
 1. Casual INDONESIAN, ONE sentence that continues the mood of the given title (use your own title if none is given). Do not repeat the title words.
@@ -1970,7 +1970,7 @@ Caption rules:
       if(String(o.caption||"").trim()&&recentCaps.some(r=>capSimilar(o.caption,r)>=0.6)){try{const o2=await run();if(String(o2.caption||"").trim())o=o2}catch(e){}}
       const cap=String(o.caption||"").trim().slice(0,200);
       if(cap){recentCaps.push(cap);if(recentCaps.length>40)recentCaps.shift()}
-      return {title:String(o.title||"").trim().split(/\s+/).slice(0,6).join(" ").slice(0,60),tags:normTags(o.tags),caption:cap};
+      return {title:String(o.title||"").trim().split(/\s+/).slice(0,2).join(" ").slice(0,40),tags:normTags(o.tags),caption:cap};
     }
     /* Judul dari SEMUA foto kartu (maks. 4), dijaga tidak kembar dengan kartu lain. */
     async function aiTitleCard(c){
@@ -1978,18 +1978,18 @@ Caption rules:
       const used=state.myCards.filter(x=>x.key!==c.key&&x.title).map(x=>x.title);
       const sig=t=>t.toLowerCase().split(/\s+/).sort().join(" "), taken=new Set(used.map(sig));
       const sys=`You title a photo set. All attached photos belong to ONE card.
-Return ONLY JSON: {"title":"3-6 words"}
+Return ONLY JSON: {"title":"2 words"}
 Rules:
-1. Judul Bahasa Indonesia, Title Case, HANYA outfit lalu latar yang terlihat (mis. Kemeja Linen Putih Teras Bambu, Kebaya Hijau Sage Pendopo Jati). Tanpa profesi, nama orang, cerita, pose, ekspresi, atau kata suasana.
+1. Judul Bahasa Indonesia, Title Case, PERSIS 2 kata: profesi orang dewasa yang nyata dan spesifik, disimpulkan dari outfit, properti, dan latar (mis. Instruktur Renang, Koki Sushi, Arsitek Interior, Pramugara Kabin, Penjaga Pantai, Penulis Novel). DILARANG memakai kata Model atau Atlet. Beragam, jangan mengulang profesi yang sudah dipakai judul lain.
 2. Never sensual, explicit or vulgar in the title.
-3. If anyone could look under 18, title the setting only.
-4. It must differ from every existing title. If the outfit and setting are similar, add a concrete detail of them: color, material, pattern, or a background object.`;
+3. If anyone could look under 18, use a plain neutral title about the setting only.
+4. It must differ from every existing title. If a profession is taken, pick a clearly different one that still fits what is visible.`;
       let msg=(imgs.length?"Look at the attached photos.":`No photo. Base it on this prompt:\n${c.text}`)+`\nTags: ${(c.tags||[]).join(", ")}`+`\nExisting titles:\n${used.join(", ")}`;
       for(let i=0;i<5;i++){
         const o=parseJsonLoose(await window.GeminiBridge.generate(msg,sys,true,imgs));
-        const t=String(o.title||"").trim().split(/\s+/).slice(0,6).join(" ").slice(0,60);
-        if(t&&!taken.has(sig(t)))return t;
-        msg+=`\n"${t}" is already used. Give a clearly different one.`;
+        const t=String(o.title||"").trim().split(/\s+/).slice(0,2).join(" ").slice(0,40);
+        if(t&&!/\b(model|atlet)\b/i.test(t)&&!taken.has(sig(t)))return t;
+        msg+=`\n"${t}" is already used or not allowed. Give a clearly different one.`;
       }
       return "";
     }
