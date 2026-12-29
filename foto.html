@@ -254,7 +254,7 @@ async function connect(cfg){
   if(r.status==401)throw new Error('Email atau app password salah.');
   if(!r.ok)throw new Error('Worker menjawab HTTP '+r.status+'. Periksa link-nya.');
   return (path,method,body,depth)=>retry(()=>call(path,method,body,depth))}
-const log=t=>{$('klog').textContent=t;if(!/^(Upload|Unduh|Menghubungkan|Ganti)/.test(t))note(t)};
+const log=t=>{$('klog').textContent=t;if(!/^(Upload|Unduh|Menghubungkan|Ganti|Pindah)/.test(t))note(t)};
 const fields=()=>({proxy:$('kproxy').value.trim(),mail:$('kmail').value.trim(),pass:$('kpass').value,dir:'/'+$('kdir').value.trim().replace(/^\/+|\/+$/g,''),gkey:$('gkey').value.trim()});
 const sha=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('');
 async function info(blob){
@@ -292,10 +292,11 @@ $('dup').onclick=()=>{
 const keys=x=>[x.hash,x.src].filter(Boolean);
 const dirOf=(cfg,f)=>cfg.dir+'/'+encodeURIComponent(f);
 // Membaca isi folder Koofr yang sebenarnya (thumbnail tidak dihitung)
+const inBatch=async(list,fn)=>{for(let i=0;i<list.length;i+=4)await Promise.all(list.slice(i,i+4).map(fn))};
 async function listKoofr(dav,cfg,items){
   const dirs=new Set([cfg.dir,...folders.map(f=>dirOf(cfg,f)),...items.map(x=>x.path?x.path.slice(0,x.path.lastIndexOf('/')):cfg.dir)]),files=new Set();
-  for(const d of dirs){const r=await dav(d,'PROPFIND',undefined,'1');if(r.status==404)continue;if(!r.ok)throw new Error('Gagal membaca isi folder Koofr (HTTP '+r.status+').');
-    for(const m of (await r.text()).matchAll(/([0-9a-f-]{36}\.(?:bin|enc))(?=\s*<\/)/gi))files.add(d+'/'+m[1])}
+  await inBatch([...dirs],async d=>{const r=await dav(d,'PROPFIND',undefined,'1');if(r.status==404)return;if(!r.ok)throw new Error('Gagal membaca isi folder Koofr (HTTP '+r.status+').');
+    for(const m of (await r.text()).matchAll(/([0-9a-f-]{36}\.(?:bin|enc))(?=\s*<\/)/gi))files.add(d+'/'+m[1])});
   return files}
 async function report(dav,cfg,items){
   const files=await listKoofr(dav,cfg,items),path=x=>x.path||cfg.dir+'/'+x.uid+'.enc',known=new Set(items.map(path));
@@ -435,6 +436,7 @@ async function run(push){
   try{
     log('Menghubungkan…');const dav=await connect(cfg);
     if(push)await dav(cfg.dir,'MKCOL');
+    log('Menghubungkan: membaca daftar foto…');
     const res=await dav(cfg.dir+'/manifest.enc','GET');
     if(!res.ok&&res.status!=404)throw new Error('Gagal membaca Koofr (HTTP '+res.status+').');
     if(!res.ok&&!push)throw new Error('Belum ada data di Koofr. Tekan Push dulu.');
@@ -451,7 +453,9 @@ async function run(push){
     let n=0;
     if(push){
       const out=new Map(man.items.filter(x=>!dead.has(x.uid)).map(x=>[x.uid,x])),old=[];
-      for(const f of folders)await dav(cfg.dir+'/'+encodeURIComponent(f),'MKCOL');
+      log('Menghubungkan: menyiapkan '+folders.length+' folder…');
+      await inBatch(folders,f=>dav(cfg.dir+'/'+encodeURIComponent(f),'MKCOL'));
+      log('Menghubungkan: memeriksa file di Koofr…');
       const have=await listKoofr(dav,cfg,man.items),seen=new Map();let dup=0;
       for(const x of [...out.values()].sort((a,b)=>b.updated-a.updated)){
         if(keys(x).some(k=>seen.has(k))){out.delete(x.uid);dead.add(x.uid);dup++}else for(const k of keys(x))seen.set(k,x.uid)}
@@ -466,7 +470,7 @@ async function run(push){
       await load();if(dup)note(dup+' duplikat persis dirapikan.');
       const saveMan=async()=>putFile(dav,cfg.dir+'/manifest.enc',await enc({items:[...out.values()],deleted:[...dead],folders},code));
       // Foto asli baru dilepas setelah salinan di Koofr terbukti sama persis
-      let pending=[],k=0;
+      let pending=[],k=0,geser=0;
       const release=async()=>{await saveMan();
         for(const p of pending){const x=out.get(p.uid);let blob=p.blob;
           if($('klite').checked&&blob){log('Upload diperiksa '+(++k)+'…');
@@ -481,6 +485,13 @@ async function run(push){
         if(r&&r.updated>p.updated){if(r.folder==p.folder)continue;
           Object.assign(p,{...r,folder:p.folder,updated:Date.now()})} // folder mengikuti aplikasi ini
         const base=cfg.dir+'/'+encodeURIComponent(p.folder)+'/'+p.uid,path=base+'.enc',tpath=base+'.t.enc';
+        // Pindah kategori: cukup dipindah di server Koofr, tanpa unduh dan unggah ulang
+        if(r&&oldPath(r)!=path&&r.hash==p.hash){const from=oldPath(r);let ok=false;
+          if(have.has(from)&&!have.has(path)){ok=(await dav(from,'MOVE',undefined,path)).ok;if(ok){have.delete(from);have.add(path)}}
+          else ok=!have.has(from)&&have.has(path);
+          if(ok){log('Pindah '+(++geser)+'…');
+            if(!r.tpath||(r.tpath!=tpath&&!(await dav(r.tpath,'MOVE',undefined,tpath)).ok))await putFile(dav,tpath,await encBin(p.thumb,code));
+            const{id,blob,thumb,...meta}=p;out.set(p.uid,{...meta,path,tpath});pending.push(p);continue}}
         const moved=!r||oldPath(r)!=path||(p.blob&&!have.has(path));
         if(moved){log('Upload '+(++n)+'…');
           if(p.blob)await putFile(dav,path,await encBin(p.blob,code));
