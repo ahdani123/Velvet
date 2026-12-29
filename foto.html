@@ -448,7 +448,18 @@ async function run(push){
     for(let i=0;i<2&&res.ok;i++){try{JSON.parse(await res.clone().text());break}catch(e){await new Promise(ok=>setTimeout(ok,3000));res=await dav(cfg.dir+'/manifest.enc','GET')}}
     if(!res.ok&&res.status!=404)throw new Error('Gagal membaca Koofr (HTTP '+res.status+').');
     if(!res.ok&&!push)throw new Error('Belum ada data di Koofr. Tekan Push dulu.');
-    const man=res.ok?await dec(await res.text(),code):{items:[],deleted:[],folders:[]};
+    let raw=res.ok?await res.text():null,man;
+    if(raw!==null&&!raw.trim()){
+      if(!push)throw new Error('Daftar di Koofr kosong. Tekan Push dari HP yang fotonya lengkap untuk membangunnya lagi.');
+      const bak=await dav(cfg.dir+'/manifest.bak.enc','GET'),cad=bak.ok?await bak.text():'';
+      if(cad.trim())raw=cad;
+      else{
+        if(!confirm('Daftar di Koofr kosong. Bangun ulang dari HP ini? Di sini ada '+photos.length+' foto. Kalau jumlahnya kurang dari seharusnya, tekan Batal.'))throw new Error('Dibatalkan, tidak ada yang diubah.');
+        // foto yang aslinya sudah dilepas tetap dicatat memakai lokasi filenya di Koofr
+        man={items:photos.filter(p=>p.path).map(({id,blob,thumb,...m})=>m),deleted:[],folders:[]};
+      }
+    }
+    if(!man)man=raw!==null?await dec(raw,code):{items:[],deleted:[],folders:[]};
     const dead=new Set([...man.deleted,...getDel()]),gone=new Set(getGone());
     const oldPath=x=>x.path||cfg.dir+'/'+x.uid+'.enc';
     let gagal=0;
@@ -476,7 +487,8 @@ async function run(push){
           else{mine.add(same);const r=out.get(same);await tx('readwrite',s=>s.put({...p,uid:same,path:r.path,tpath:r.tpath}))}}
         else for(const k of keys(p))seen.set(k,p.uid)}
       await load();if(dup)note(dup+' duplikat persis dirapikan.');
-      const saveMan=async()=>putFile(dav,cfg.dir+'/manifest.enc',await enc({items:[...out.values()],deleted:[...dead],folders},code));
+      const saveMan=async()=>{const isi=await enc({items:[...out.values()],deleted:[...dead],folders},code);
+        await putFile(dav,cfg.dir+'/manifest.bak.enc',isi);await putFile(dav,cfg.dir+'/manifest.enc',isi)};
       // Foto asli baru dilepas setelah salinan di Koofr terbukti sama persis
       let pending=[],k=0,geser=0;
       const release=async()=>{await saveMan();
