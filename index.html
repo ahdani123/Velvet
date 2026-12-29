@@ -425,7 +425,7 @@ body:not(.menu-open) .controls-panel .controls-row>:not(.search-wrap),body:not(.
     </div>
 
     <div class="drop-banner" id="globalFileDrop" style="display:none;">
-      <p><strong>Mode Referensi:</strong> Memuat <code>prompts (1).txt</code> &amp; <code>prompts (2).txt</code>. Bisa drag &amp; drop file <code>.txt</code> ke sini.</p>
+      <p><strong>Mode Referensi:</strong> Memuat semua file <code>.txt</code> di repo. Bisa drag &amp; drop file <code>.txt</code> ke sini.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <input type="file" id="txtFileInput" accept=".txt,.js" multiple hidden />
         <button class="btn btn-sm" onclick="document.getElementById('txtFileInput').click()">+ Muat .txt</button>
@@ -459,6 +459,7 @@ body:not(.menu-open) .controls-panel .controls-row>:not(.search-wrap),body:not(.
         <button class="btn btn-purple" id="btnAiTitle" onclick="aiTitleAll()">✦ Judul Unik Semua</button>
         <select id="sheetSize" title="Jumlah prompt per gambar"><option value="10">10 prompt / lembar</option><option value="5">5 prompt / lembar (lebih terbaca)</option></select>
         <button class="btn btn-green" id="btnSheet" onclick="exportScoreSheets()">🖼 Lembar Nilai</button>
+        <button class="btn" onclick="renumberAll()">🔢 Urutkan Nomor</button>
         <button class="btn" id="btnExportTxt" onclick="exportPromptsOnly()">📄 Ekspor Prompt</button>
       </div>
       <div class="chips-row" id="quickChips"></div>
@@ -502,6 +503,7 @@ body:not(.menu-open) .controls-panel .controls-row>:not(.search-wrap),body:not(.
             <input type="file" id="modalImgInput" accept="image/*" multiple hidden />
           </div>
         </div>
+        <div class="field"><label>Nomor Kartu</label><div style="display:flex;gap:8px;"><input type="number" id="detailNoInput" min="1" inputmode="numeric" style="flex:1;min-width:0;" /><button class="btn btn-sm" onclick="changeCardNo()">Ubah nomor</button></div></div>
         <div class="field"><label>Judul / Konsep</label><input type="text" id="detailTitleInput" /></div>
         <div class="field"><label>Caption (outfit, pose, latar, cahaya)</label><input type="text" id="detailCaption" maxlength="200" placeholder="Tatapan tenang di balik kemeja putih, cahaya sore lembut." /></div>
         <div class="field"><label>Teks Prompt</label><textarea id="detailTextInput" rows="5"></textarea></div>
@@ -862,10 +864,20 @@ body:not(.menu-open) .controls-panel .controls-row>:not(.search-wrap),body:not(.
       const s=localStorage.getItem("ps2_repo_files");
       return s?s.split(/\r?\n/).map(x=>x.trim()).filter(Boolean):DEFAULT_REPO_FILES;
     }
+    /* Di GitHub Pages: ambil daftar semua .txt di folder utama repo. Gagal/offline = daftar kosong. */
+    async function listRepoTxt(){
+      const h=location.hostname; if(!h.endsWith(".github.io"))return [];
+      const owner=h.split(".")[0], seg=location.pathname.split("/").filter(Boolean)[0];
+      const repo=seg&&!seg.includes(".")?seg:h;
+      try{
+        const r=await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/`,{cache:"no-store"});
+        return r.ok?(await r.json()).filter(x=>x.type==="file"&&/\.txt$/i.test(x.name)).map(x=>x.name):[];
+      }catch{return []}
+    }
     async function loadReferenceFiles(){
       const map=new Map();
       (await idbGetAll("cachedFiles")).forEach(c=>map.set(c.name,{content:c.content,origin:"cache"}));
-      for(const f of getConfiguredRepoFiles()){
+      for(const f of new Set([...getConfiguredRepoFiles(),...await listRepoTxt()])){
         try{
           const res=await fetch("./"+f.split("/").map(encodeURIComponent).join("/"),{cache:"no-store"});
           if(res.ok){const txt=await res.text();if(txt.includes("|"))map.set(f,{content:txt,origin:"repo"});}
@@ -1051,8 +1063,8 @@ body:not(.menu-open) .controls-panel .controls-row>:not(.search-wrap),body:not(.
         if(q&&!`${c.num} ${c.title||""} ${c.caption||""} ${c.refNum||""} ${c.text} ${(c.tags||[]).join(" ")} ${meta?.note||""}`.toLowerCase().includes(q))return false;
         return true;
       });
-      if(sort==="num-asc")list.sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
-      else if(sort==="num-desc")list.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+      if(sort==="num-asc")list.sort((a,b)=>cardNo(a)-cardNo(b));
+      else if(sort==="num-desc")list.sort((a,b)=>cardNo(b)-cardNo(a));
       else if(sort==="img-desc")list.sort((a,b)=>(state.imagesByKey[b.key]?.length||0)-(state.imagesByKey[a.key]?.length||0));
 
       state.filteredMineKeys=list.map(c=>c.key);
@@ -1145,6 +1157,7 @@ body:not(.menu-open) .controls-panel .controls-row>:not(.search-wrap),body:not(.
       const c=state.myCards.find(x=>x.key===key); if(!c)return;
       state.currentDetailKey=key;
       document.getElementById("detailNum").textContent=c.num;
+      document.getElementById("detailNoInput").value=cardNo(c)||"";
       const ref=document.getElementById("detailRef");
       if(c.refNum){ref.style.display="inline-block";ref.textContent=`ref:${c.refNum}`}else ref.style.display="none";
       document.getElementById("detailTitleHead").textContent=c.title||"";
@@ -1172,6 +1185,37 @@ body:not(.menu-open) .controls-panel .controls-row>:not(.search-wrap),body:not(.
           <button class="gallery-btn" onclick="dlFull('${img.id}')" title="Unduh foto">⬇</button>
           <button class="gallery-btn del" onclick="deleteImage('${key}','${img.id}')" title="Hapus">✕</button>
         </div></div>`).join("");
+    }
+    /* === NOMOR KARTU (foto terikat ke c.key, jadi tidak ikut terpengaruh) === */
+    function cardNo(c){return parseInt(String(c.num).replace(/\D/g,""),10)||0}
+    const cardNumStr=n=>`CARD-${String(n).padStart(3,"0")}`;
+    async function setCardNo(c,n){
+      const old=c.num, num=cardNumStr(n); if(old===num)return false;
+      if(c.title===old)c.title=num;
+      c.num=num; c.updatedAt=Date.now(); await idbPut("myCards",c); return true;
+    }
+    async function changeCardNo(){
+      const c=state.myCards.find(x=>x.key===state.currentDetailKey); if(!c)return;
+      const n=Number(document.getElementById("detailNoInput").value);
+      if(!Number.isInteger(n)||n<1||n>9999)return toast("Isi nomor 1-9999.");
+      if(n===cardNo(c))return;
+      const other=state.myCards.find(x=>x.key!==c.key&&cardNo(x)===n), old=cardNo(c);
+      if(other&&!confirm(`${other.num} sudah dipakai. Tukar nomor dengan ${c.num}?`))return;
+      /* Judul yang sedang diketik tetap dipertahankan. */
+      const ti=document.getElementById("detailTitleInput"), auto=ti.value===c.num;
+      if(other)await setCardNo(other,old);
+      await setCardNo(c,n);
+      if(auto)ti.value=c.num;
+      document.getElementById("detailNum").textContent=c.num;
+      document.getElementById("detailTitleHead").textContent=c.title||"";
+      renderCurrentView(); toast(other?"Nomor ditukar.":"Nomor diubah.");
+    }
+    async function renumberAll(){
+      const list=[...state.myCards].sort((a,b)=>cardNo(a)-cardNo(b)||(a.createdAt||0)-(b.createdAt||0));
+      if(!list.length)return toast("Belum ada kartu.");
+      if(!confirm(`Urutkan ulang ${list.length} kartu jadi 001 sampai ${String(list.length).padStart(3,"0")}? Nomor di ekspor lama tidak akan cocok lagi.`))return;
+      let n=0; for(let i=0;i<list.length;i++)if(await setCardNo(list[i],i+1))n++;
+      renderCurrentView(); toast(n?`${n} kartu berganti nomor. Jangan lupa Push.`:"Nomor sudah urut.");
     }
     function navigateDetail(dir){
       const arr=state.filteredMineKeys; if(!state.currentDetailKey||!arr.length)return;
