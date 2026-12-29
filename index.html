@@ -385,6 +385,11 @@ body:not(.menu-open) .controls-panel .controls-row>:not(.search-wrap),body:not(.
   /* Menu terbuka: isi menu turun ke baris sendiri supaya Tema tidak terpotong di HP. */
   body.menu-open .topbar-inner{flex-wrap:wrap}
   body.menu-open .topbar-inner .status-pills{flex:1 0 100%;flex-wrap:wrap;overflow:visible;justify-content:flex-start}
+  /* Tombol menu dibuat ringkas. */
+  body.menu-open :is(.status-pills>*,.tabs-bar>.btn,.drop-banner .btn,.controls-panel .btn,.controls-panel select){min-height:0;padding:4px 8px;font-size:11.5px;line-height:1.3;border-radius:8px}
+  body.menu-open .controls-panel .controls-row{gap:5px}
+  body.menu-open .controls-panel .controls-row>:not(.search-wrap){flex:0 1 auto;width:auto}
+  body.menu-open .status-pills,body.menu-open .tabs-bar{gap:5px}
 </style>
 </head>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=JetBrains+Mono:wght@400;700&family=Nunito:wght@600;800&display=swap">
@@ -462,7 +467,7 @@ body:not(.menu-open) .controls-panel .controls-row>:not(.search-wrap),body:not(.
         <button class="btn btn-purple" id="btnAiTitle" onclick="aiTitleAll()">✦ Judul Unik Semua</button>
         <select id="sheetSize" title="Jumlah prompt per gambar"><option value="10">10 prompt / lembar</option><option value="5">5 prompt / lembar (lebih terbaca)</option></select>
         <button class="btn btn-green" id="btnSheet" onclick="exportScoreSheets()">🖼 Lembar Nilai</button>
-        <button class="btn" onclick="renumberAll()">🔢 Urutkan Nomor</button>
+        <button class="btn" onclick="swapCardNo()">🔢 Tukar Nomor</button>
         <button class="btn" id="btnExportTxt" onclick="exportPromptsOnly()">📄 Ekspor Prompt</button>
       </div>
       <div class="chips-row" id="quickChips"></div>
@@ -1213,12 +1218,13 @@ body:not(.menu-open) .controls-panel .controls-row>:not(.search-wrap),body:not(.
       document.getElementById("detailTitleHead").textContent=c.title||"";
       renderCurrentView(); toast(other?"Nomor ditukar.":"Nomor diubah.");
     }
-    async function renumberAll(){
-      const list=[...state.myCards].sort((a,b)=>cardNo(a)-cardNo(b)||(a.createdAt||0)-(b.createdAt||0));
-      if(!list.length)return toast("Belum ada kartu.");
-      if(!confirm(`Urutkan ulang ${list.length} kartu jadi 001 sampai ${String(list.length).padStart(3,"0")}? Nomor di ekspor lama tidak akan cocok lagi.`))return;
-      let n=0; for(let i=0;i<list.length;i++)if(await setCardNo(list[i],i+1))n++;
-      renderCurrentView(); toast(n?`${n} kartu berganti nomor. Jangan lupa Push.`:"Nomor sudah urut.");
+    async function swapCardNo(){
+      const v=prompt("Tukar nomor dua kartu. Ketik dua nomor, contoh: 25 7"); if(v===null)return;
+      const n=(v.match(/\d+/g)||[]).map(Number); if(n.length!==2||n[0]===n[1])return toast("Ketik dua nomor yang berbeda.");
+      const [a,b]=n.map(x=>state.myCards.find(c=>cardNo(c)===x));
+      if(!a||!b)return toast(`Kartu nomor ${!a?n[0]:n[1]} tidak ada.`);
+      await setCardNo(a,n[1]); await setCardNo(b,n[0]);
+      renderCurrentView(); toast("Nomor ditukar. Jangan lupa Push.");
     }
     function navigateDetail(dir){
       const arr=state.filteredMineKeys; if(!state.currentDetailKey||!arr.length)return;
