@@ -224,17 +224,23 @@ const aes=async(code,salt)=>crypto.subtle.deriveKey({name:'PBKDF2',salt,iteratio
 async function enc(obj,code){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
   const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await aes(code,salt),new TextEncoder().encode(JSON.stringify(obj)));
   return JSON.stringify({v:1,salt:b64(salt),iv:b64(iv),ct:b64(new Uint8Array(ct))})}
-async function dec(raw,code){const e=JSON.parse(raw);
+async function dec(raw,code){let e;
+  try{e=JSON.parse(raw)}catch(x){throw new Error('manifest.enc di Koofr '+(raw.trim()?'terpotong atau rusak':'kosong')+' ('+raw.length+' karakter). Jangan hapus apa pun, coba lagi sebentar.')}
   try{return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(e.iv)},await aes(code,un64(e.salt)),un64(e.ct))))}
   catch(x){throw new Error('Kode enkripsi salah atau file rusak.')}}
 const DAV='https://app.koofr.net/dav/Koofr';
+// tab disembunyikan: browser bisa memutus koneksi, jadi tunggu sampai tab dibuka lagi
+const shown=()=>new Promise(ok=>{if(!document.hidden)return ok();const f=()=>{if(!document.hidden){document.removeEventListener('visibilitychange',f);ok()}};document.addEventListener('visibilitychange',f)});
 async function retry(fn){
   for(let i=0;;i++){
-    let tahap='permintaan ditolak';
+    let tahap='permintaan ditolak',pindah=document.hidden;
+    const tandai=()=>{if(document.hidden)pindah=true};document.addEventListener('visibilitychange',tandai);
     try{const r=await fn();tahap='isi file terputus, HTTP '+r.status;
       const buf=await r.arrayBuffer();
       if(![429,502,503,504].includes(r.status)||i==3)return new Response([204,205,304].includes(r.status)?null:buf,{status:r.status})}
-    catch(e){if(i==3)throw new Error('Koneksi ke Worker gagal ('+tahap+': '+e.message+')')}
+    catch(e){if(pindah){await shown();i--;continue}
+      if(i==3)throw new Error('Koneksi ke Worker gagal ('+tahap+': '+e.message+')')}
+    finally{document.removeEventListener('visibilitychange',tandai)}
     await new Promise(ok=>setTimeout(ok,[2000,6000,15000][i]))}}
 // cegah layar HP mati selama proses panjang (kalau didukung browser)
 const awake=async()=>{try{return await navigator.wakeLock.request('screen')}catch(e){return null}};
@@ -437,7 +443,9 @@ async function run(push){
     log('Menghubungkan…');const dav=await connect(cfg);
     if(push)await dav(cfg.dir,'MKCOL');
     log('Menghubungkan: membaca daftar foto…');
-    const res=await dav(cfg.dir+'/manifest.enc','GET');
+    let res=await dav(cfg.dir+'/manifest.enc','GET');
+    // unduhan kosong/terpotong: coba ulang sampai 2 kali
+    for(let i=0;i<2&&res.ok;i++){try{JSON.parse(await res.clone().text());break}catch(e){await new Promise(ok=>setTimeout(ok,3000));res=await dav(cfg.dir+'/manifest.enc','GET')}}
     if(!res.ok&&res.status!=404)throw new Error('Gagal membaca Koofr (HTTP '+res.status+').');
     if(!res.ok&&!push)throw new Error('Belum ada data di Koofr. Tekan Push dulu.');
     const man=res.ok?await dec(await res.text(),code):{items:[],deleted:[],folders:[]};
